@@ -1,0 +1,219 @@
+#HELPS
+
+0 Azuviir 'House Azuviir'~
+#0 Once we walked the surface world.  The open sky, vast expanses of land, we 
+ruled it all.  Then one day we were forced to decend into the depths of the 
+world.  We have suffered, but we have grown strong. It is time for us to move 
+into the night above.  To conquer the land which is rightfully ours, and rule 
+the lesser races as we are meant too.  Lloth is foolish and fails to see this.  
+By her will our people waste their energies murdering each other instead of 
+uniting to regain what is ours.  Vhaeraun is wiser than this.  Thus our 
+followers must cast off Lloth's tyranny and destroy the matron mothers.  Once 
+we are united with Vhaeraun's guidance we will once again reign supreme over 
+all the world.
+
+ #R-#CJeralerin Azuviir#0, Orthae Ultrin D'Vhaeraun#R-#n
+~
+
+0 DeVir 'House DeVir'~
+An old and proud house, ever plotting to regain its former rank.
+
+Drow join with: autoclass drow devir
+House business uses the clan commands (dinduct, promotion, failure).
+
+Related Helps: Houses, Drow, and Clans.
+~
+
+0 Arabani 'House Arabani'~
+A martial house whose sons and daughters are trained for war from birth.
+
+Drow join with: autoclass drow arabani
+House business uses the clan commands (dinduct, promotion, failure).
+
+Related Helps: Houses, Drow, and Clans.
+~
+
+0 Baenrae 'House Baenrae'~
+The first house of the city, devoted to Lloth and jealous of its power.
+
+Drow join with: autoclass drow baenrae
+House business uses the clan commands (dinduct, promotion, failure).
+
+Related Helps: Houses, Drow, and Clans.
+~
+
+0 Oblodra 'House Oblodra'~
+A house of psionicists, feared for minds as sharp as their blades.
+
+Drow join with: autoclass drow oblodra
+House business uses the clan commands (dinduct, promotion, failure).
+
+Related Helps: Houses, Drow, and Clans.
+~
+
+0 Xorlarrin 'House Xorlarrin'~
+A house of wizards, where arcane skill counts for more than birth.
+
+Drow join with: autoclass drow xorlarrin
+House business uses the clan commands (dinduct, promotion, failure).
+
+Related Helps: Houses, Drow, and Clans.
+~
+
+0 Houses 'Drow Houses'~
+Every Drow may belong to a house, chosen with autoclass drow <house>:
+
+  House DeVir, House Arabani, House Azuviir, House Baenrae,
+  House Oblodra, House Xorlarrin
+
+The house is the Drow's clan.  Staff can adopt a managed clan under the house
+name, and its members recruit into the same house.  dinduct, promotion and
+failure are the house's clan commands.
+
+Related Helps: Drow, Clans, and 'help <house name>'.
+~
+
+0 Bishamon~
+A Ninja clan.  Warriors who pray to the god of war before every blade is drawn.
+
+Ninja join with: autoclass ninja bishamon
+Clan business uses the clan commands (humble, promote, demote, noutcast).
+
+Related Helps: 'Ninja Clans', Ninja, and Clans.
+~
+
+0 Hotei~
+A Ninja clan.  Smiling infiltrators who are welcome everywhere and trusted nowhere.
+
+Ninja join with: autoclass ninja hotei
+Clan business uses the clan commands (humble, promote, demote, noutcast).
+
+Related Helps: 'Ninja Clans', Ninja, and Clans.
+~
+
+0 Jurojin~
+A Ninja clan.  Patient elders who wait out their foes and strike at the end.
+
+Ninja join with: autoclass ninja jurojin
+Clan business uses the clan commands (humble, promote, demote, noutcast).
+
+Related Helps: 'Ninja Clans', Ninja, and Clans.
+~
+
+0 Mudevi~
+A Ninja clan.  Shadows who serve misfortune itself, and bring it to others.
+
+Ninja join with: autoclass ninja mudevi
+Clan business uses the clan commands (humble, promote, demote, noutcast).
+
+Related Helps: 'Ninja Clans', Ninja, and Clans.
+~
+
+0 Kotaro~
+A Ninja clan.  An ancient line of shinobi who keep the old ways.
+
+Ninja join with: autoclass ninja kotaro
+Clan business uses the clan commands (humble, promote, demote, noutcast).
+
+Related Helps: 'Ninja Clans', Ninja, and Clans.
+~
+
+0 'Ninja Clans'~
+Every Ninja may belong to a clan, chosen with autoclass ninja <clan>:
+
+  Bishamon, Hotei, Jurojin, Mudevi, Kotaro
+
+Nightstalkers (autoclass ninja nightstalker) are a separate build with no
+clan.  Staff can adopt a managed clan under the clan name.
+
+Related Helps: Ninja, Nightstalker, Clans, and 'help <clan name>'.
+~
+
+0 Shar~
+A Monk order.  An order that seeks enlightenment in darkness and silence.
+
+Monks join with: autoclass monk shar
+Monks of an order use mclan, decide and expel.
+
+Related Helps: 'Monk Orders', Monks, and Clans.
+~
+
+0 Marduk~
+A Monk order.  An order of warrior-monks who fight for order against chaos.
+
+Monks join with: autoclass monk marduk
+Monks of an order use mclan, decide and expel.
+
+Related Helps: 'Monk Orders', Monks, and Clans.
+~
+
+0 Heaven~
+A Monk order.  An order that seeks to perfect body and soul in heaven's light.
+
+Monks join with: autoclass monk heaven
+Monks of an order use mclan, decide and expel.
+
+Related Helps: 'Monk Orders', Monks, and Clans.
+~
+
+0 'Monk Orders'~
+Every Monk may belong to an order, chosen with autoclass monk <order>:
+
+  Shar, Marduk, Heaven
+
+The order is the Monk's clan and is shown in your title ("Saint of Heaven").
+
+Related Helps: Monks, Clans, and 'help <order name>'.
+~
+
+0 'Sorcerer Orders' 'Purple Order' 'Red Order' 'Blue Order' 'Green Order' 'Yellow Order' 'Black Order'~
+Every Sorcerer may join an order named for their main colour of magic,
+chosen with autoclass sorcerer <colour>:
+
+  Purple Order, Red Order, Blue Order, Green Order, Yellow Order, Black Order
+
+The order is the Sorcerer's clan and is shown in your title.  It does not
+change colour training; see help colors.
+
+Related Helps: Sorcerers, Clans, and Colors.
+~
+
+0 Circles 'Elementalist Circles' 'Circle of Fire' 'Circle of Water' 'Circle of Earth' 'Circle of Wind' 'Circle of the Sun' 'Circle of the Moon' 'Circle of Time' 'Circle of Infinity'~
+Every Elementalist may join a circle named for an element, chosen with
+autoclass elementalist <fire|water|earth|wind|sun|moon|time|infinity>:
+
+  Circle of Fire, Circle of Water, Circle of Earth, Circle of Wind,
+  Circle of the Sun, Circle of the Moon, Circle of Time, Circle of Infinity
+
+The circle is the Elementalist's clan.  It does not change element training
+or focus; see help elements.
+
+Related Helps: Elementalists, Elements, and Clans.
+~
+
+0 Mercenary Mercenaries Hire 'Clan Hire'~
+Highlanders, Gargoyles and Nightstalkers have no clans of their own.  A
+leader or officer of any managed clan of another class may hire one as a
+mercenary:
+
+  clan hire <player>     - offer a contract to a mercenary in the room.
+  clan sign <hirer>      - the mercenary accepts, within 120 seconds.
+  clan dismiss <player>  - a leader or officer ends the contract.
+  clan resign            - the mercenary ends their own contract.
+
+A clan of the mercenary's own class (Highlander for Highlanders, Vampire for
+Gargoyles, Ninja for Nightstalkers) invites them as members instead.  Clan
+members cannot be hired, and a mercenary must resign before joining a clan.
+A mercenary serves one clan at a time.  A contract is not membership: it
+gives no clan role or authority.  It is shown on 'clan' and 'clan roster' for
+both sides and on the who list.  A mercenary under contract cannot change
+class or name until the contract ends.  Disbanding the clan ends its
+contracts.
+
+Related Helps: Highlanders, Gargoyle, Nightstalker, Clans, and Leaders.
+~
+
+0 $~
+
+#$
+
