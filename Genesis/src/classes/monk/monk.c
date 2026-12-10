@@ -383,13 +383,13 @@ void do_invite( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_MONK(ch))
+    if (!hybrid_power_parent(ch, CLASS_MONK))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (get_monk(ch, MONK_TECH) < 4)
+    if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_TECH) < 4)
     {
 	stc("You need Tech 4 for Invite Beast.\n\r", ch);
 	return;
@@ -429,9 +429,9 @@ void do_invite( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    max_invite = get_monk(ch, MONK_TECH) * 20;
-    max_invite += get_monk(ch, MONK_ART) * 10;
-    max_invite += get_monk(ch, MONK_MANTRA) * 10;
+    max_invite = hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_TECH) * 20;
+    max_invite += hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_ART) * 10;
+    max_invite += hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_MANTRA) * 10;
     max_invite += ch->max_hit / 500;
 
     if (victim->level > max_invite)
@@ -679,41 +679,48 @@ return;
     return;
 }
 
+/* Ends Chimera Form if active. POLY_CHIMERA is set only by the Monk parent,
+ * native or secondary, so it never belongs to another class's form. */
+bool monk_chimera_revert( CHAR_DATA *ch )
+{
+    if (ch == NULL || IS_NPC(ch) || !IS_POLYAFF(ch, POLY_CHIMERA)) return FALSE;
+    free_string(ch->morph);
+    ch->morph = str_dup("");
+    REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
+    REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
+    REMOVE_BIT(ch->polyaff, POLY_CHIMERA);
+    stc("Your body changes back to its normal form.\n\r", ch);
+    act("A menacing chimera's body changes into the form of $n.", ch, NULL, NULL, TO_ROOM);
+    return TRUE;
+}
+
 void do_chimera( CHAR_DATA *ch, char *argument )
 {
     char buf[MSL];
 
-    if (!IS_MONK(ch))
+    if (!hybrid_power_parent(ch, CLASS_MONK))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (get_monk(ch, MONK_TECH) < 8)
+    if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_TECH) < 8)
     {
 	stc("You need Tech 8 for Chimera Form.\n\r", ch);
 	return;
     }
 
-    if (IS_AFFECTED(ch,AFF_POLYMORPH) && !IS_VAMPAFF(ch,VAM_DISGUISED))
+    /* A hybrid's Phoenix (or any other) form first: forms never stack. */
+    if ((IS_AFFECTED(ch,AFF_POLYMORPH) && !IS_VAMPAFF(ch,VAM_DISGUISED))
+     || (ch->polyaff & ~POLY_CHIMERA) != 0)
     {
 	stc("Not while polymorphed.\n\r", ch);
 	return;
     }
 
-    if (IS_POLYAFF(ch, POLY_CHIMERA))
-    {
-	free_string(ch->morph);
-	ch->morph = str_dup("");
-	REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
-	REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
-	REMOVE_BIT(ch->polyaff, POLY_CHIMERA);
+    if (monk_chimera_revert(ch)) return;
 
-	stc("Your body changes back to its normal form.\n\r", ch);
-        act("A menacing chimera's body changes into the form of $n.", ch, NULL, NULL, TO_ROOM);
-	return;
-    }
-    
+
     stc("Your body changes into a menacing chimera.\n\r", ch);
     act("$n's body changes into a menacing chimera.", ch, NULL, NULL, TO_ROOM);
     SET_BIT(ch->affected_by, AFF_POLYMORPH);
@@ -1064,7 +1071,8 @@ void do_monkarmor( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_MONK(ch))
+    /* Original or valid secondary Monk; identical prices and items. */
+    if (!hybrid_power_parent(ch, CLASS_MONK))
     {
 	stc("Huh?\n\r", ch);
 	return;

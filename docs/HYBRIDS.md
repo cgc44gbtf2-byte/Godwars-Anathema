@@ -7,6 +7,321 @@
 > layouts are unchanged. Follow `deploy/UPDATING.md`: do not downgrade to an epoch3
 > binary after running an epoch4 release.
 
+## Player conversion: open per completed second class
+
+Conversion is now player-facing, one **second class** at a time. A second
+parent opens only when every native power, passive, resource, gear rule and
+channel it has works through a tested secondary adapter
+(`hybrid_secondary_complete` in `classes/hybrid/conversion.c`).
+
+**Open now: every class — Highlander, Monk, Sorcerer, Drow, Ninja, Elementalist, Dragon, Werewolf, Mage and Vampire.** Any other original class can take
+one of them as its second class: Highlander (Wyrmblade, Gloomblade,
+Stormforged, Spellblade, Iron Disciple, Silent Blade, Runebreaker, Crimson
+Duelist, Fangblade), Monk (Draconic Ascetic, Spider Sage, Elemental Fist, Iron
+Disciple, Astral Adept, Shadow Disciple, Mystic Channeler, Blood Ascetic,
+Spirit Claw), Sorcerer (every pair with a Sorcerer parent) or Drow (Umbral
+Drake, Venomweaver, Gloomblade, Shadow Arcanist, Spider Sage, Nightfang, Web
+Hexer, Bloodshade, Moonstalker) or Ninja (Phantom Wyrm, Nightfang, Gale Shadow,
+Silent Blade, Riftstalker, Shadow Disciple, Spellshade, Night Reaver,
+Ghostfang) or Elementalist (Primal Tempest, Venomweaver, Stormforged, Primal
+Arcanist, Elemental Fist, Gale Shadow, Chaos Conduit, Crimson Tempest,
+Stormfang) or Dragon (Umbral Drake, Primal Tempest, Wyrmblade, Astral Dragon,
+Draconic Ascetic, Phantom Wyrm, Runebound Dragon, Bloodwyrm, Dire Wyrm) or
+Werewolf (Dire Wyrm, Moonstalker, Stormfang, Fangblade, Lunar Invoker, Spirit
+Claw, Ghostfang, Hexfang, Bloodmoon Revenant) or Mage (Astral Dragon, Shadow
+Arcanist, Primal Arcanist, Spellblade, Astral Adept, Riftstalker, Grand
+Thaumaturge, Night Arcanist, Lunar Invoker) or Vampire (Bloodwyrm, Bloodshade,
+Crimson Tempest, Crimson Duelist, Night Arcanist, Blood Ascetic, Night Reaver,
+Blood Thaumaturge, Bloodmoon Revenant). With Vampire complete no second class
+is closed; the closed-pair refusal remains for any future class.
+
+- `selfbrid list` marks open hybrids with `(open)`; `selfbrid info` says
+  whether conversion is open.
+- `selfbrid convert <name>` shows the price, what is kept, what starts
+  untrained, and the full prerequisite report. Nothing changes.
+- `selfbrid convert <name> confirm` calls `hybrid_player_convert_commit`, which
+  rechecks every prerequisite at the commit boundary, charges 50,000 quest
+  points and saves atomically. Refusals charge nothing. A hybrid cannot convert
+  again; staff `clearclass` still removes the record.
+
+### Secondary Highlander completion
+
+These previously native-only Highlander features now follow the Highlander
+parent (original or valid secondary). Original Highlanders are unchanged.
+
+| Feature | Secondary behavior |
+|---|---|
+| `htwist` | Needs secondary Powers 4 (so the Powers focus). Duration 5 x rank seconds on the **secondary-owned** speed timer; a Vampire original's Celerity timer is never read or extended. |
+| Twist DEX | +2 DEX while the secondary timer runs; ticks once per second beside native Celerity, with the native "movements slow down" message. |
+| `forge` | Same 50 primal + 100 QP katana creation and upgrade rules. |
+| Katanas | May be wielded without being zapped; +50 anti-magic while worn, through the same recompute as natives. |
+| Weaponry multiplier | `class_weapon_damage()`: the hybrid keeps the **larger** of the original's class multiplier and Highlander's 1 + 0.3 x Weaponry. They never compound. |
+| Hightalk, area sense | Channel access/listing and sensing unseen players in the area for `where`. |
+| `heighten` | Truesight from learned secondary Powers 1, sharing the native toggle. |
+
+Counter stays unavailable to secondaries (Defense 4 **and** Powers 4 cannot
+both be reached under the one-full-path rule). Who-list Highlander titles
+(`vampgen`) and native stat caps follow the original class. There is no
+Master/Elite ranking code yet, so nothing needed excluding.
+
+Tests: `tests/test_hybrid_highlander_powers.c` and `tests/test_hybrid_convert.c`.
+These are mechanics checks; PvP balance is not yet measured.
+
+### Secondary Monk completion
+
+Monk's ten earlier secondary adapters (Repeat, Aura Shot, Blitz, Cripple,
+Dark Blaze, Stun Fist, Healing Touch, Almighty Favor, Celestial Path, Cloak of
+Life, plus Spirit Guardian, Heighten/Scry/Read Aura/Shield and Arts passives)
+are joined by:
+
+| Feature | Secondary behavior |
+|---|---|
+| `chimera` | Needs secondary Tech 8 (the Tech focus). Refused while any form is active, as natively. The Werewolf rage shift ends Chimera first, so the two bodies never stack. Dispelling polymorph removes it. |
+| Chimera bonuses | +200 hitroll/damroll/damage cap, +375 armor, +10 avoid, +5 avoid-breaking through the passives layer, only with learned Tech 8: the flag alone grants nothing. |
+| `invite` | Tech 4; the possession level limit uses the secondary Tech/Arts/Mantra ranks. The single familiar slot stays shared, so only one possession at a time. |
+| `monkarmor` | Same 100 primal + 400 QP items; Monk gear no longer zaps a secondary Monk. |
+| Rejuvenation | Mantra 3 gives the native x1.5 HP and mana regeneration. |
+| Adamantium Hands, Wave Fist | Arts 6 unarmed blows and Arts 8 extra attack, as natively. |
+| Arts multiplier | x1.5 (Arts 1-6) or x2.5 (Arts 7) joins the same larger-of-two rule as Highlander's Weaponry; never compounded. |
+| Monk channel, `meditate` | Available to secondary Monks. |
+
+Not inherited, by policy: Favor's +15 Monk avoidance (a native class
+baseline; any Favored character still gets the general soak/damage-cap
+bonus), Monk clan management (`mclan`, `decide`, `expel`: clans follow the
+original class) and native `monklearn` (secondaries train with `selfbrid monk`).
+
+Tests: `tests/test_hybrid_monk_powers.c`.
+
+### Secondary Sorcerer completion
+
+Native Sorcerers hold level `LEV_SOR`, which the command table and seven
+spells use as the Sorcerer tier (`chant`, `colors`, `learn`, `recipe`,
+`apprentice`, `enchant`, `sorccreate`, `vision`, `unpolymorph`; charm person,
+mass invis, summon, transport, insert/remove page, find familiar). Earlier
+stages wired secondary adapters for materials, writing, enchant, vision, books
+and colors, but a secondary at `LEV_AWA` could not reach them.
+
+| Feature | Secondary behavior |
+|---|---|
+| Sorcerer tier | Conversion to a Sorcerer second class raises level to `LEV_SOR` inside the same atomic save as the record and payment (`hybrid_conversion_native_setup`). Staff `delevel` keeps it for any Sorcerer parent; `clearclass` still resets to `LEV_AWA`. |
+| Apprenticeship | A converted secondary starts as an apprentice, like a new native Sorcerer, so it cannot mentor before graduating. Graduation counts the secondary's own color ranks. A previously paid graduation reward is never paid twice. |
+| Casting speed | Color ranks shorten spell waits as natively; with an original's own speed-up (Dragon Magic, Elementalist Time 8) the shorter wait applies, never both. |
+| Mana regeneration | The Sorcerer/Mage x1.5 applies once. |
+| Sorctalk, Umbra | Channel access/listing; entering the Umbra from anywhere. |
+
+Runes, glyphs, sigils and recipes already accepted any Sorcerer parent and use
+storage no other class touches. Native `colors` stays the original-Sorcerer
+trainer; secondaries train with `selfbrid colors`. The 6/4/3-page hybrid book
+budget is unchanged.
+
+Tests: `tests/test_hybrid_sorcerer_powers.c`; conversion in
+`tests/test_hybrid_convert.c`.
+
+### Secondary Drow completion
+
+A secondary Drow learns powers with `selfbrid drow` and keeps its own Drow
+point pool in the hybrid record. The original's class points (a Dragon's, for
+example) never pay for Drow powers, and Drow points never pay for the
+original's.
+
+| Feature | Secondary behavior |
+|---|---|
+| Drow points | Kills pay the secondary pool from the same roll and message; a Dragon+Drow fills both pools. `score` shows the secondary pool. |
+| Spells and toggles | Acid, fire, web, darkness, attune, globe, skip disc and the other learned powers check the secondary's own bits. Skip disc flight is stored in the record and survives save/reload. |
+| Crafting | `drowarmor` bolts and armor, and `shoot`, charge the secondary pool. |
+| Travel, summons | `dimensiondoor`, `summonspider`. |
+| Combat | Might (x2.5 weapon damage; with another class multiplier the larger applies, never both), dual wield, Spider Bite fangs. |
+| Gear | Drow relics (`SITEM_DROW`) are worn without zapping and give the +10 resistance. |
+| Social | `sign` channel and listing, meditation, `drowupkeep` lists secondary powers. |
+
+Native `prayer` stays the original-Drow trainer, and Drow clan management
+(`dinduct`, `promotion`, `failure`) follows the original class (policy). The
+`look` fangs line now describes the person looked at; it used to check the
+onlooker's own Spider Bite.
+
+Tests: `tests/test_hybrid_drow_powers.c`; Spider Sage conversion in
+`tests/test_hybrid_convert.c`.
+
+### Secondary Ninja completion
+
+A secondary Ninja trains Sora, Chikyu and Ningenno with `selfbrid ninja`
+(one confirmed full principle cap 10, the others cap 5; 10 x next rank
+primal, as native `principle`). Its Ki, Michi and Harakiri live in the hybrid
+record, never in the original's fields.
+
+| Feature | Secondary behavior |
+|---|---|
+| Ki | Its own 0-300 pool: +2 a tick, +5 meditating, none while in Kakusu; every Ki power spends it. `score` and GMCP show it. |
+| Michi | Stored as the record's rage, never `pcdata->wolf` (a Werewolf's rage, a Vampire's beast). Adds hitroll, damroll and damage cap, ignores wound penalties, decays out of combat. `calm` ends it, except for Werewolf originals, whose `calm` stays their own. |
+| Sora | Michi, Kanzuite (free `heighten`, `scry`, `readaura`), Kakusu (combat ends it; Ninjas see through it), Bomuzite, Mizotamouyo, silent movement at 6. |
+| Chikyu | Mienaku, Orimasu, `web`, Tsumazuku, Harakiri (+5 Strength); weapon damage x(1 + 0.2 x Chikyu), the larger of it and any original multiplier. |
+| Orimasu | Its own timer, never `pcdata->regenerate`, which drives a Vampire original's blood regeneration. |
+| Ningenno | Tsume, Shuurai, Shuriken, Tsuin Ittou dual wield, Hakunetsu; trap dodge. |
+| Gear, social | `ninjaarmor`, Ninja relics without zapping, the `miktalk` channel, meditation. |
+
+Tsume claws share the Vampire/Werewolf claws flag, so a Vampire or Werewolf
+original cannot toggle them and gets no tsume attack from its own claws.
+Clan management and Nightstalker identity follow the original class.
+
+Tests: `tests/test_hybrid_ninja_powers.c`; Shadow Disciple conversion in
+`tests/test_hybrid_convert.c`; the shared `web` route in
+`tests/test_hybrid_web.c`.
+
+### Secondary Elementalist completion
+
+A secondary Elementalist trains with `selfbrid element`: one confirmed full
+element trains to 8 and the other seven to 4, at 10 x next rank primal, as
+native `elemskill`. With every element at its cap, `selfbrid element attune
+confirm` (free, permanent) raises the full element to 10, lowers its opposite
+to 3 and ends training, like the native focus. Ranks live in the hybrid record:
+the original's `pcdata->powers[]` holds its own class's powers (a Vampire's
+disciplines, for example) and is never read as elements.
+
+| Feature | Secondary behavior |
+|---|---|
+| Powers | All 25 element commands, from Flare Arrow to Night Blade, check the record's ranks and spend mana as natively. |
+| Flame Aura | Fire 5+ weapon damage x(0.3 x Fire); with an original multiplier, the larger applies. |
+| Quick Chant | Time 8 casts 30% faster; with an original speed-up (Sorcerer colors, Dragon Magic), the shorter wait applies. |
+| Active effects | Holy Aura (damroll Sun x Sun x 2.5, avoidance-breaking +Sun), Aqua Barrier (avoidance +Water), Solar Light (soak +100), only with the learned rank that grants each: the same flag set by another parent (a Werewolf's Sun Shield) adds nothing. |
+| Phoenix Form | Never stacks with another body: refused in Chimera or any other form, Chimera is refused in Phoenix Form, and the Werewolf rage shift ends it first. |
+| Gear, social | `elemarmor`, Elementalist relics without zapping, the `spiritspeak` channel. |
+
+Also fixed natively: `windwings` decided whether to lift or land from an
+item-affect bit, so it could fail either way; it now reads the flight bit.
+The `upkeep` listing still follows the original class.
+
+Tests: `tests/test_hybrid_elem_powers.c`; Elemental Fist conversion in
+`tests/test_hybrid_convert.c`.
+
+### Secondary Dragon completion
+
+A converted secondary Dragon starts as a Hatchling with no colour, skills or
+points. `selfbrid dragon color <colour> confirm` (free, permanent) makes its
+powers live; `selfbrid dragon <skill> learn` and `selfbrid dragon age learn`
+buy skills and ages at native `dragonskill` prices, from the secondary's own
+Dragon points (and quest points for later ages). Its age, colour, skills,
+wings/horns state and points live in the hybrid record, never in the
+original's `vampgen` (a Vampire's generation), `dragskills`, `dragcol` or
+class points.
+
+| Feature | Secondary behavior |
+|---|---|
+| Dragon Form (`morph`) | Needs one bought age: a Hatchling secondary (its free starting age) has no form, so the form flag alone grants nothing. Named by the record's colour and age. Every form bonus (hitroll, damroll, armor, speed, soak, avoidance, damage cap, resistance, weapon damage) scales with the record's age. |
+| Form skills | Fangs, claws and nightsight use the shared toggles (bypassing a Vampire original's Protean requirement); wings and horns are stored in the record; breath, tail, dust, horn and wing attacks as natively. Only artifacts can be worn in the form. |
+| Exclusive bodies | Refused in Chimera, Phoenix or any other form; Chimera and Phoenix are refused in Dragon Form; the Werewolf rage shift ends it first. |
+| Senses, shield | Truesight (`heighten`), scry, readaura and shield are free with the learned skill. |
+| Dragon Magic | Casts 30% faster; with an original speed-up, the shorter wait applies. |
+| Points, social | Kills pay the secondary pool (a Drow+Dragon fills both); `score`, GMCP and the `telepathy` channel. |
+
+Clan colour membership and the native immunity to Dispel Magic follow the
+original class.
+
+Also in this stage: `selfbrid drow` now teaches every native prayer power,
+including Spider Bite, Dual Wield, Summon Spider, Skip Disc and Might, which
+the Drow stage completed but did not list; GMCP shows a secondary Drow's or
+Dragon's points.
+
+Tests: `tests/test_hybrid_dragon_powers.c`; Draconic Ascetic conversion in
+`tests/test_hybrid_convert.c`.
+
+### Secondary Werewolf completion
+
+A converted secondary Werewolf starts at rank 1 with no family, gifts or rage.
+`selfbrid wolf` chooses the full family and each family's gift and trains gift
+ranks (as before), and `selfbrid wolf advance` now raises the rank at native
+`advance` prices (doubled for hybrids, as natively). Gift ranks, rank and rage
+live in the hybrid record, never in the original's gift arrays,
+`pcdata->rank` or `pcdata->wolf` (a Vampire's beast, a Ninja's Michi).
+
+| Feature | Secondary behavior |
+|---|---|
+| Gift ranks | `get_breed`, `get_auspice` and `get_tribe` return a secondary's capped record rank, so every gift check and learned gift effect follows it (Uktena darkness sight, Get of Fenris resistances, Black Furies knockdown, Wendigo rain, Helios, Guardian bypass, and so on). Class-switch passives stay native-only; the hybrid passives layer adds the secondary's. |
+| Gift commands | Every Breed, Auspice and Tribe command from Persuasion to Invoke, and the `wwpowers` listing. Totem gifts (Metis 5) stay native. |
+| Rage and form | `rage`, `shift` and `calm` use the record's rage; at 100 the werewolf form (fangs, claws, morph, the howl attack) as natively. In combat rage builds by the native rules (Red Talons and Ahroun included) and forces the shift; out of combat it ebbs and the form ends below 100. In form, rage adds hitroll, damroll and 1.5 x rage damage cap; `score` shows it. High rage still blocks fleeing. |
+| Shared powers | Heighten (Lupus 1), scry (Lupus 2), readaura (Glass Walkers 2), nightsight (Metis 3), shield (Silver Fangs 4), Shroud of Night (Uktena 1), Spirit Guardian (Children of Gaia 4) and Beast Life (Lupus 4), also for a Vampire original that lacks the discipline. |
+| Social, gear | The `howl` channel; Werewolf relics without zapping. |
+
+The native rank baseline (the per-rank damage cap and regeneration) is a
+class baseline and is not granted. Clan management follows the original
+class.
+
+The behavior snapshots in the six `test_werewolf_*` suites now cover only
+originals and Werewolf-original hybrids: their hashes were recomputed from
+the unchanged engine over those modes, and the secondary-Werewolf modes moved
+to the new test.
+
+Tests: `tests/test_hybrid_werewolf_powers.c`; Spirit Claw conversion in
+`tests/test_hybrid_convert.c`.
+
+### Secondary Mage completion
+
+A converted secondary Mage starts at Arete 1 with no tradition, spheres,
+quintessence or paradox. The new `selfbrid mage` trainer chooses the tradition
+(free, permanent; it makes the Mage powers live), affinity spheres (Hollow
+Ones choose all three), the full sphere, buys sphere ranks for primal
+(affinity spheres cheaper) and Arete for experience, at native prices. The
+full sphere trains to its native cap (5 for an affinity sphere), the others to
+half. Spheres, Arete, quintessence, paradox and paradox ward live in the hybrid
+record, never in the original's `spheres[]`, `arete`, `quint[]` or `paradox`.
+
+| Feature | Secondary behavior |
+|---|---|
+| Sphere powers | Every Mage command from Rift to Double Cast checks the record's spheres and spends its own quintessence; paradox builds and backlashes on the record. `magepowers` lists them. |
+| Resources | Body quintessence refills to Arete and paradox fades out of combat each tick, as natively; `score` and GMCP show them. |
+| Entropy | Entropy 1+ doubles weapon damage; with an original multiplier, the larger applies. |
+| Senses | Heighten (Mind 1), nightsight (Forces 1) and shield (Mind 3) as natively. Scry (Mind 2) and readaura (Life 1) cost the native Mage's 500 mana, and are used only when the original's own route is missing. A secondary Mage's shield pays the native mana upkeep unless the original class has its own shield. |
+| Combat, social | Holy Smite attacks, Spirit Caress, Contingency on death or flight; the `magetalk` channel; Mage relics without zapping. |
+
+The native sphere and Arete trainers, the Mage `upkeep` listing and clan
+spheres follow the original class.
+
+Tests: `tests/test_hybrid_mage_powers.c`; Astral Adept conversion in
+`tests/test_hybrid_convert.c`.
+
+### Native subclasses as originals
+
+Gargoyle (a Vampire build) and Nightstalker (a Ninja build) convert like their
+class. Gargoyle conversion mastery uses its own caps (every discipline and
+Visceratika at 5, no clan disciplines). A Nightstalker's 60 Ki heighten is
+charged only when no learned secondary source supplies it. A Gargoyle statue
+makes a secondary Werewolf's rage shift wait, and an untrained Gargoyle can
+camouflage through a secondary Werewolf's Wendigo 1. Neither build can be a
+secondary. Tests: `tests/test_hybrid_subclasses.c`, Gargoyle mastery in
+`tests/test_hybrid_mastery.c` and conversion in `tests/test_hybrid_convert.c`.
+
+### Secondary Vampire completion
+
+A converted secondary Vampire starts at generation 9 with an empty 300 blood
+pool, the native starting beast (20) and no clan. The new `selfbrid vampire`
+trainer chooses the clan (free, permanent; it is a build, not clan membership,
+and it makes the Vampire powers live), the full discipline, and buys
+discipline ranks for primal at native prices (5 x rank for the clan's three
+disciplines, 15 x rank otherwise). The full discipline trains to its native
+cap (7 in clan, 5 otherwise, Thaumaturgy 5), the others to half. A discipline
+outside the clan's basics starts locked: `teachdisc` from any Vampire with it at
+rank 3 unlocks it in the record. Disciplines, blood, beast, frenzy and the
+Celerity timer live in the hybrid record, never in the original's `powers[]`,
+`blood[]`, `beast`, `pcdata->wolf`, `pcdata->celerity` or `vampgen`.
+
+| Feature | Secondary behavior |
+|---|---|
+| Discipline powers | Every discipline command checks the record's ranks (`get_disc` falls back to them) and spends the record's blood. `powers` lists them. |
+| Blood | Feeding (`embrace`) fills the record's pool; Obfuscate, Shadow Body and Majesty drain it each tick as natively. Potency widens the record's pool while it lasts (gear blood bonuses stay on the native pool). Diablerie never changes a secondary's generation. Hunger, sunlight and torpor stay with the original body: an empty secondary pool never harms the character. `score`, the prompt and GMCP show the record's pool. |
+| Beast, frenzy | Frenzy (`frenzytrigger`, the beast) is the record's own rage: hitroll, damroll and damage cap + beast, decays by tick, `serenity` ends it; the beast drifts back toward its true value at midnight. |
+| Celerity | Its own timer (never a Highlander's `pcdata->celerity`), 10 blood for 50 seconds, renewed in combat as natively; speed, avoidance, breaking and hitroll while it runs. The native +1 speed baseline is not granted. |
+| Passives | Fortitude soak/armor and Potence damroll/damage cap once (the native lines stay native-only); Potence weapon damage takes the larger of the two parents' multipliers. Serpent form and Tenebrous count only with their power trained. |
+| Senses | Heighten (Auspex 1), readaura (2), scry (3, shield bypass at 6), nightsight (Protean 1) and shield (Obfuscate 6), free as natively, used when the original's own route is missing. Fangs and Protean claws unless the original has its own (Werewolf, Dragon). Beckon, Shroud of Night and Spirit Guardian take either parent's route. |
+| Forms | Bat/wolf/mist, Zuloform, Chiroptean, Serpent, Shadow Body, Spirit Form, Beastform, Plasma Form, Mask and True Disguise are refused while a Werewolf shift, Dragon Form, Chimera or Phoenix Form is held; a held Vampire form makes the Werewolf shift wait. Those other forms already refuse a Vampire form. |
+| Regeneration | `regenerate` heals from the record's blood; refused for a Ninja original, whose Orimasu owns that timer. |
+| Social, gear | The `vamptalk` channel, Dominate `command`, `varmor` and Vampire items. |
+
+The native `discipline` and `clandisc` trainers, `upkeep`, generation
+(`update_gen`, diablerie) and clan identity follow the original class. A
+Gargoyle build is native-only.
+
+Tests: `tests/test_hybrid_vampire_powers.c`; Blood Ascetic conversion in
+`tests/test_hybrid_convert.c`.
+
 ## Colors, help and approved book policy
 
 Class labels follow **HELP CLASS**, not a separate autoclass palette. Dragon
@@ -768,16 +1083,16 @@ callbacks outside these paths remain native-only until separately adapted.
 
 | Secondary parent | Learned contributions in this stage | Still excluded |
 |---|---|---|
-| Vampire | Fortitude armor/soak; Potence damroll/damage cap | Celerity activation, blood/rage, form/bodycraft flags, damage multipliers and advanced damage callbacks |
-| Werewolf | Learned Breed/Auspice/Tribe combat bonuses and injury protection | Rank-based class baseline, rage, forms and activated gifts |
-| Mage | Time speed/avoidance; Entropy avoidance-breaking/damage cap | Spellcasting, quint/paradox and physical damage multiplier |
-| Highlander | Weapon/Attack/Defense combat bonuses | Speed timer/DEX boost and forge/gear ownership |
-| Ninja | Ningenno speed/avoidance-breaking; Chikyu avoidance/damage cap | Ki, Harakiri, weapon multipliers and toggles |
-| Monk | Learned Arts speed, armor, soak, accuracy, damroll, avoidance and damage cap | Chimera flags, weapon multipliers and activated techniques |
-| Drow | Trained speed and learned Skip/Tough/Eyes/Might/Bite bonuses | Spells, active shields, flight and shape ownership |
-| Elementalist | Learned Wind/Time/Earth/Moon/Fire/Infinity combat bonuses | Aura/shield ownership, forms, weapon multipliers and active powers |
-| Sorcerer | Checked color-rank API; no learned-only bonus in these eight native paths | Color spellcasting and resources |
-| Dragon | Checked learned-skill query; no form-free bonus in these paths | All form-dependent effects and lifecycle/resource handlers |
+| Vampire | Fortitude armor/soak; Potence damroll/damage cap; now complete (see "Secondary Vampire completion") | Native discipline/clandisc trainers, `upkeep`, generation, clan identity |
+| Werewolf | Learned Breed/Auspice/Tribe combat bonuses and injury protection; now complete (see "Secondary Werewolf completion") | Rank-based class baseline (policy), Metis totem gifts, clan management |
+| Mage | Time speed/avoidance; Entropy avoidance-breaking/damage cap; now complete (see "Secondary Mage completion") | Native sphere/Arete trainers, `upkeep` listing, clan spheres |
+| Highlander | Weapon/Attack/Defense combat bonuses; now complete (see "Secondary Highlander completion") | Counter (policy) |
+| Ninja | Ningenno speed/avoidance-breaking; Chikyu avoidance/damage cap; now complete (see "Secondary Ninja completion") | Native `principle` trainer, clan management (policy) |
+| Monk | Learned Arts speed, armor, soak, accuracy, damroll, avoidance and damage cap; now complete (see "Secondary Monk completion") | Favor class baseline, clan management (policy) |
+| Drow | Trained speed and learned Skip/Tough/Eyes/Might/Bite bonuses; now complete (see "Secondary Drow completion") | Native `prayer` trainer, clan management (policy) |
+| Elementalist | Learned Wind/Time/Earth/Moon/Fire/Infinity combat bonuses; now complete (see "Secondary Elementalist completion") | Native `elemskill` trainer, `upkeep` listing |
+| Sorcerer | Checked color-rank API; now complete (see "Secondary Sorcerer completion") | Native `colors` trainer (policy) |
+| Dragon | Form bonuses by the record's age; now complete (see "Secondary Dragon completion") | Native `dragonskill` trainer, clan colour, Dispel Magic immunity (policy) |
 
 There are no free Vampire/Werewolf class baseline bonuses, inferred shared
 activation flags, copied primary resources or compounded weapon multipliers.
@@ -1632,8 +1947,7 @@ only the secondary record is attached and 50,000 quest points are charged.
 The next normal backup checkpoint remains separate, so there is no
 multi-destination atomicity or power-loss journal guarantee.
 
-`selfbrid` deliberately does not call this API yet. Secondary ability/command
-coverage, class-specific resource upkeep, clan identity and live forms are not
-complete; enabling conversion now would expose a hybrid with a partial power
-set. Existing hybrids are also blocked from repeating the transaction. Player
-conversion remains disabled until those runtime gaps are closed and audited.
+`selfbrid convert` now calls this API, but only for hybrids whose second
+parent is complete (see "Player conversion" above). Other second classes
+still lack ability coverage, resource upkeep, clan identity or live forms, so
+they remain closed. Existing hybrids are blocked from repeating the transaction.

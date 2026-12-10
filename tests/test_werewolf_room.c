@@ -50,6 +50,13 @@ void werewolf_room_interpret(CHAR_DATA *ch,char *argument)
     callback(ch);
 }
 
+/* Commanded actions (obedience, mastery) go through interpret_as. */
+void werewolf_room_interpret_as(CHAR_DATA *commander,CHAR_DATA *ch,char *argument)
+{
+    if(!callback_action){interpret_as(commander,ch,argument);return;}
+    callback(ch);
+}
+
 static void setup(int mode,unsigned seed,bool npc)
 {
     if(successor)unlink_heap(&successor);
@@ -91,7 +98,10 @@ static uint64_t hash_text(const char *s,uint64_t h)
 static uint64_t native_cases(bool dump)
 {
     uint64_t hash=UINT64_C(1469598103934665603);unsigned count=0;
-    for(int mode=0;mode<19;mode++)for(int gift=0;gift<3;gift++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for(int mode=0;mode<10;mode++)for(int gift=0;gift<3;gift++)
     for(int npc=0;npc<2;npc++)for(unsigned seed=0;seed<8;seed++) {
         setup(mode,seed,npc);
         char command[MAX_INPUT_LENGTH],row[1024];size_t used=0;
@@ -110,7 +120,7 @@ static uint64_t native_cases(bool dump)
         assert(used<sizeof row);if(dump)fputs(row,stdout);
         hash=hash_text(row,hash);++count;
     }
-    assert(count==912);return hash;
+    assert(count==480);return hash;
 }
 
 static void make_heap_actor(void)
@@ -218,7 +228,7 @@ int main(int argc,char **argv)
         callback_case(!strcmp(argv[1],"--obey"),atoi(argv[2]),argc>3);
         return 0;
     }
-    assert(native_cases(FALSE)==UINT64_C(16022392963781972845));
+    assert(native_cases(FALSE)==UINT64_C(4378663328433611669));
     healing_boundary();entry_guards();
     long_command(FALSE);long_command(TRUE);
     for(int action=1;action<=6;action++) {

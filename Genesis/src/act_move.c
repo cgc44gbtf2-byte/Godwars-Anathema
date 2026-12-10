@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 
 
@@ -169,7 +170,7 @@ void move_char( CHAR_DATA *ch, long door )
     {
 	if (in_room->sector_type == SECT_AIR || to_room->sector_type == SECT_AIR )
 	{
-	    if (!IS_AFFECTED(ch, AFF_FLYING) && !IS_NPC(ch) && !IS_VAMPAFF(ch, VAM_FLYING) && !IS_DRAGAFF(ch, DRAG_WINGSOUT))
+	    if (!IS_AFFECTED(ch, AFF_FLYING) && !IS_NPC(ch) && !IS_VAMPAFF(ch, VAM_FLYING) && !hybrid_dragon_out(ch, DRAG_WINGSOUT))
 	    {
 		send_to_char( "You can't fly.\n\r", ch );
 		return;
@@ -190,7 +191,7 @@ void move_char( CHAR_DATA *ch, long door )
 	    {
                 if (IS_BUI(ch))
                     found = TRUE;
-		else if (IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_UKTENA) > 1)
+		else if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_UKTENA) > 1)
 		    found = TRUE;
 		else if ( IS_VAMPAFF(ch, VAM_FLYING) )
 		    found = TRUE;
@@ -234,7 +235,7 @@ void move_char( CHAR_DATA *ch, long door )
             {
 		if (IS_BUI(ch))
 		    found = TRUE;
-                else if (IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_UKTENA) > 1)
+                else if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_UKTENA) > 1)
                     found = TRUE;
                 else if ( IS_VAMPAFF(ch, VAM_FLYING) )
                     found = TRUE;
@@ -311,7 +312,7 @@ void move_char( CHAR_DATA *ch, long door )
     else
 	strcpy(leave, "walks");
 
-    if (IS_WEREWOLF(ch) && IS_ITEMAFF(ch,ITEMA_BLISSFUL)) do_blissful(ch, "");
+    if (hybrid_power_parent(ch, CLASS_WEREWOLF) && IS_ITEMAFF(ch,ITEMA_BLISSFUL)) do_blissful(ch, "");
     if (ch->stance[0] != 0) do_stance(ch,"");
     for ( d = descriptor_list; d != NULL; d = d->next )
     {
@@ -327,8 +328,8 @@ void move_char( CHAR_DATA *ch, long door )
 	if ( d->connected != CON_PLAYING || !can_see( ch, victim ) )
 	    continue;
 	if (IS_AFFECTED(ch, AFF_SNEAK)) continue;
-	else if (!IS_NPC(ch) && IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) >= 6) continue;
-	else if (!IS_NPC(ch) && IS_WEREWOLF(ch) && get_auspice(ch,AUSPICE_RAGABASH) >= 3) continue;
+	else if (!IS_NPC(ch) && hybrid_ninja_rank(ch, NINJA_SORA) >= 6) continue;
+	else if (!IS_NPC(ch) && hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch,AUSPICE_RAGABASH) >= 3) continue;
 	else if (can_see(victim,ch))
 	{
 	    if (IS_AFFECTED(ch,AFF_FLYING) || (!IS_NPC(ch) && IS_VAMPAFF(ch,VAM_FLYING)))
@@ -362,8 +363,8 @@ void move_char( CHAR_DATA *ch, long door )
 	    continue;
 
         if (IS_AFFECTED(ch, AFF_SNEAK)) continue;
-        else if (!IS_NPC(ch) && IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) >= 6) continue;
-        else if (!IS_NPC(ch) && IS_WEREWOLF(ch) && get_auspice(ch,AUSPICE_RAGABASH) >= 3) continue;
+        else if (!IS_NPC(ch) && hybrid_ninja_rank(ch, NINJA_SORA) >= 6) continue;
+        else if (!IS_NPC(ch) && hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch,AUSPICE_RAGABASH) >= 3) continue;
 	else if (can_see(victim,ch))
 	{
 	    if (IS_AFFECTED(ch,AFF_FLYING) || (!IS_NPC(ch) && IS_VAMPAFF(ch,VAM_FLYING)))
@@ -1388,7 +1389,7 @@ void do_sit( CHAR_DATA *ch, char *argument )
 
 void do_meditate( CHAR_DATA *ch, char *argument )
 {
-    if (IS_NPC(ch) || (!IS_NINJA(ch) && !IS_MONK(ch) && !IS_DROW(ch) && !IS_MAGE(ch)))
+    if (IS_NPC(ch) || (!hybrid_power_parent(ch, CLASS_NINJA) && !hybrid_power_parent(ch, CLASS_MONK) && !hybrid_power_parent(ch, CLASS_DROW) && !IS_MAGE(ch)))
     {
 	stc("You are unable to attain the correct state of mind.\n\r", ch);
 	return;

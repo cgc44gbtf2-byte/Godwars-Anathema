@@ -251,7 +251,7 @@ static void help_topics(void)
     for (size_t i = 0; i < hybrid_count(); i++) {
         const HYBRID_DEFINITION *h = hybrid_at(i);
         help_request((char *)h->name);
-        assert(strstr(output, h->name) && strstr(output, "no playable conversion"));
+        assert(strstr(output, h->name) && strstr(output, "selfbrid convert <name>"));
         assert(strstr(output, hybrid_parent_name(h->parents[0])));
         assert(strstr(output, hybrid_parent_name(h->parents[1])));
         assert(!!strstr(output, "book-chain policy") == !!hybrid_book_chain_policy(h));
@@ -261,7 +261,7 @@ static void help_topics(void)
     custom.text = "CUSTOM HYBRID HELP TAKES PRIORITY";
     help_first = &custom;
     help_request("Bloodmoon Revenant");
-    assert(strstr(output, custom.text) && !strstr(output, "planned hybrid"));
+    assert(strstr(output, custom.text) && !strstr(output, " - hybrid ["));
     help_request("unrecognizedword");
     assert(strstr(output, "No help on that word"));
     help_first = saved;
@@ -272,7 +272,7 @@ static void commands(void)
     for (size_t p = 0; p < 10; p++) {
         fresh(parents[p]);
         preview("list \t");
-        assert(strstr(output, "conversion is not enabled"));
+        assert(strstr(output, "the rest are previews"));
         size_t choices = 0;
         for (size_t i = 0; i < hybrid_count(); i++) {
             const HYBRID_DEFINITION *h = hybrid_at(i);

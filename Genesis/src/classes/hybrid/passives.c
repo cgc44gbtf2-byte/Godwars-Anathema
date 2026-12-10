@@ -40,13 +40,29 @@ long hybrid_secondary_passive(CHAR_DATA *ch,
     switch (parent) {
     case CLASS_VAMPIRE:
         a=R(DISCIPLINE,DISC_FORTITUDE);b=R(DISCIPLINE,DISC_POTENCE);
+        /* Celerity only while the record's own Celerity timer runs, and
+         * frenzy (the record's rage) adds the record's beast, as natively;
+         * the native speed +1 baseline is not granted. */
+        c=hybrid_speed_timer(ch,CLASS_VAMPIRE)>0?R(DISCIPLINE,DISC_CELERITY):0;
+        d=s->secondary_rage>0?s->secondary_beast:0;
         if (m==HYBRID_PASSIVE_SOAK) value+=a*75;
         if (m==HYBRID_PASSIVE_ARMOR) value+=a*100;
-        if (m==HYBRID_PASSIVE_DAMROLL) value+=b*20;
+        if (m==HYBRID_PASSIVE_DAMROLL) value+=b*20+d;
+        if (m==HYBRID_PASSIVE_HITROLL) value+=c*20+d;
         if (m==HYBRID_PASSIVE_DAMCAP) {
-            value+=b*145;
+            value+=b*145+d;
             if (b>=7) value+=50;
         }
+        if (m==HYBRID_PASSIVE_SPEED) {
+            value-=c;
+            /* Form flags count only with the power that grants them. */
+            if (IS_POLYAFF(ch,POLY_SERPENT) && R(DISCIPLINE,DISC_SERPENTIS)>=4) value-=3;
+        }
+        if (m==HYBRID_PASSIVE_AVOID) {
+            value+=c*5;
+            if (IS_XTRA(ch,XTRA_TENEBROUS) && R(DISCIPLINE,DISC_OBTENEBRATION)>=7) value+=10;
+        }
+        if (m==HYBRID_PASSIVE_BREAK) value+=c*(a>5?7:5);
         break;
     case CLASS_WEREWOLF:
         if (m==HYBRID_PASSIVE_SPEED) {
@@ -73,6 +89,12 @@ long hybrid_secondary_passive(CHAR_DATA *ch,
             a=R(TRIBE,TRIBE_STARGAZERS);
             if (a>=2) value+=a*10;
         }
+        /* Rage in werewolf form: the record's own rage, never pcdata->wolf. */
+        if (IS_SET(ch->act,PLR_WOLFMAN) && s->secondary_rage>0) {
+            if (m==HYBRID_PASSIVE_HITROLL || m==HYBRID_PASSIVE_DAMROLL)
+                value+=s->secondary_rage;
+            if (m==HYBRID_PASSIVE_DAMCAP) value+=(long)(s->secondary_rage*1.5);
+        }
         break;
     case CLASS_MAGE:
         a=R(SPHERE,MTIM);b=R(SPHERE,MENT);
@@ -97,6 +119,12 @@ long hybrid_secondary_passive(CHAR_DATA *ch,
         if (m==HYBRID_PASSIVE_AVOID) value+=b;
         if (m==HYBRID_PASSIVE_BREAK) value+=a*4;
         if (m==HYBRID_PASSIVE_DAMCAP) value+=b*50;
+        /* Michi lives in the secondary's own rage scalar, never pcdata->wolf. */
+        if (s->secondary_rage>0) {
+            if (m==HYBRID_PASSIVE_HITROLL || m==HYBRID_PASSIVE_DAMROLL)
+                value+=s->secondary_rage;
+            if (m==HYBRID_PASSIVE_DAMCAP) value+=s->secondary_rage*4;
+        }
         break;
     case CLASS_MONK:
         a=R(MONK,MONK_ART);
@@ -116,6 +144,16 @@ long hybrid_secondary_passive(CHAR_DATA *ch,
         if (m==HYBRID_PASSIVE_DAMROLL) {
             if (a>=1) value+=100;
             if (a>=7) value+=100;
+        }
+        /* Chimera Form bonuses need the learned Tech 8 that grants the form;
+         * the flag alone grants nothing. Favour's +15 avoidance is a native
+         * Monk class baseline and, like other baselines, is not inherited. */
+        if (IS_POLYAFF(ch,POLY_CHIMERA) && R(MONK,MONK_TECH)>=8) {
+            if (m==HYBRID_PASSIVE_HITROLL || m==HYBRID_PASSIVE_DAMROLL ||
+                m==HYBRID_PASSIVE_DAMCAP) value+=200;
+            if (m==HYBRID_PASSIVE_ARMOR) value+=375;
+            if (m==HYBRID_PASSIVE_AVOID) value+=10;
+            if (m==HYBRID_PASSIVE_BREAK) value+=5;
         }
         break;
     case CLASS_DROW:
@@ -147,24 +185,41 @@ long hybrid_secondary_passive(CHAR_DATA *ch,
             if (c>=5) value+=c-5;
         } else if (m==HYBRID_PASSIVE_SOAK) {
             if (c>=5) value+=c*35;
+            /* Active effects count only with the learned rank that grants
+             * them, so another parent's identical flag adds nothing here. */
+            if (IS_ITEMAFF(ch,ITEMA_SUNSHIELD) && R(ELEMENT,ELEM_SUN)>=10) value+=100;
         } else if (m==HYBRID_PASSIVE_AVOID) {
             if (a>4) value+=a;
             if (b>4) value+=b;
             long moon=R(ELEMENT,ELEM_MOON);
             if (moon>4) value+=moon;
             if (c>5) value-=c;
+            long water=R(ELEMENT,ELEM_WATER);
+            if (IS_ITEMAFF(ch,ITEMA_AQUABARRIER) && water>=8) value+=water;
         } else if (m==HYBRID_PASSIVE_BREAK) {
             if (b>2) value+=b;
             if (a>4) value+=a;
+            long sun=R(ELEMENT,ELEM_SUN);
+            if (IS_ITEMAFF(ch,ITEMA_AURA) && sun>=5) value+=sun;
+        } else if (m==HYBRID_PASSIVE_DAMROLL) {
+            long sun=R(ELEMENT,ELEM_SUN);
+            if (IS_ITEMAFF(ch,ITEMA_AURA) && sun>=5) value+=(long)(sun*sun*2.5);
         } else if (m==HYBRID_PASSIVE_DAMCAP) {
             if (d>=5) value+=d*60;
             long infinity=R(ELEMENT,ELEM_INFIN);
             if (infinity>=8) value+=infinity*30;
         }
         break;
+    case CLASS_DRAGON:
+        /* Dragon Form, scaled by the secondary's own age (13 - age). */
+        a=hybrid_dragon_form_bonus(ch);
+        if (m==HYBRID_PASSIVE_SPEED) value-=a;
+        if (m==HYBRID_PASSIVE_SOAK) value+=a*25;
+        if (m==HYBRID_PASSIVE_AVOID || m==HYBRID_PASSIVE_BREAK) value+=a*2;
+        if (m==HYBRID_PASSIVE_DAMCAP) value+=a*100;
+        break;
     default:
-        /* Sorcerer has no learned-only contribution in these five paths;
-         * Dragon bonuses require its owned form/lifecycle adapter. */
+        /* Sorcerer has no learned-only contribution in these paths. */
         break;
     }
 #undef R

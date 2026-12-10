@@ -78,10 +78,19 @@ static void vampire(const CHAR_DATA *ch,HYBRID_MASTERY *r)
         "Protean","Quietus","Serpentis","Reserved discipline 16","Thaumaturgy",
         "Vicissitude","Reserved discipline 19"};
     const PC_DATA *pc=ch->pcdata;
-    int clanless=ch->clan&&(!str_cmp(ch->clan,"Caitiff")||!str_cmp(ch->clan,"Panders"));
+    /* A Gargoyle's build identity occupies cland[0] (not a discipline): no
+     * clan disciplines, every discipline at 5, Visceratika (the Thaumaturgy
+     * slot) at 5. Its caps never depend on a clan name. */
+    const int gargoyle=IS_GARGOYLE(ch);
+    int clanless=!gargoyle&&ch->clan&&(!str_cmp(ch->clan,"Caitiff")||!str_cmp(ch->clan,"Panders"));
+    if(gargoyle){
+        item(r,HYBRID_MASTERY_CHOICE,3,"Gargoyle build",1,1,0,0);
+        for(long i=1;i<3;i++)if(pc->cland[i]!=-1)
+            item(r,HYBRID_MASTERY_RESERVED,i,"Gargoyle clan discipline slot",1,0,0,0);
+    }else
     item(r,HYBRID_MASTERY_CHOICE,3,"Vampire clan/profile",
          ch->clan&&*ch->clan?1:0,1,0,0);
-    if(!clanless){
+    if(!clanless&&!gargoyle){
         branches(r,pc->cland,DISC_MAX);
         for(long i=0;i<3;i++)if(pc->cland[i]>=0&&!discipline_known(pc->cland[i]))
             item(r,HYBRID_MASTERY_RESERVED,i,"Unavailable clan discipline",1,0,0,0);
@@ -98,10 +107,11 @@ static void vampire(const CHAR_DATA *ch,HYBRID_MASTERY *r)
         int basic=i==DISC_ANIMALISM||i==DISC_AUSPEX||i==DISC_CELERITY||
             i==DISC_DOMINATE||i==DISC_FORTITUDE||i==DISC_OBFUSCATE||
             i==DISC_POTENCE||i==DISC_PRESENCE;
-        long cap=clanless?6:selected(pc->cland,i)?7:5;
+        long cap=gargoyle?5:clanless?6:selected(pc->cland,i)?7:5;
         if(i==DISC_THAUMATURGY)cap=5;
-        item(r,HYBRID_MASTERY_DISCIPLINE,i,names[i],rank,cap,-1,
-             rank==0&&!basic&&(clanless||!selected(pc->cland,i)));
+        item(r,HYBRID_MASTERY_DISCIPLINE,i,gargoyle&&i==DISC_THAUMATURGY?
+             "Visceratika":names[i],rank,cap,-1,
+             rank==0&&!basic&&(gargoyle||clanless||!selected(pc->cland,i)));
     }
 }
 

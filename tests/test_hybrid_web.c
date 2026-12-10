@@ -34,6 +34,12 @@ static void web_fixture(long primary,long secondary,int learned,int ninja,long k
     pcs[0].ninja[NINJA_KI]=ki;
     if(secondary==CLASS_DROW)
         pcs[0].hybrid.secondary_progression.drow[DROW_POWERS]=learned?DROW_WEB:0;
+    if(secondary==CLASS_NINJA) {
+        /* A secondary Ninja's Chikyu and Ki live in its own record. */
+        pcs[0].hybrid.secondary_progression.full_branch=NINJA_CHIKYU;
+        pcs[0].hybrid.secondary_progression.ninja[NINJA_CHIKYU]=ninja;
+        pcs[0].hybrid.secondary_progression.ninja[NINJA_KI]=ki;
+    }
     gsn_web=skill_lookup("web");assert(gsn_web>=0);
     web_calls=web_callback=0;
 }
@@ -55,8 +61,13 @@ static void web_run(int mode,WEB_SNAPSHOT *s)
     }
     PC_DATA before=pcs[0];
     interpret(actors,command);
-    long ki=pcs[0].ninja[NINJA_KI];pcs[0].ninja[NINJA_KI]=before.ninja[NINJA_KI];
-    assert(!memcmp(&before,&pcs[0],sizeof before));pcs[0].ninja[NINJA_KI]=ki;
+    /* The acting Ninja parent's own Ki: native, or a secondary's record. */
+    long *pool=pcs[0].hybrid_present&&pcs[0].hybrid.secondary_class==CLASS_NINJA?
+        &pcs[0].hybrid.secondary_progression.ninja[NINJA_KI]:&pcs[0].ninja[NINJA_KI];
+    long *was=pool==&pcs[0].ninja[NINJA_KI]?&before.ninja[NINJA_KI]:
+        &before.hybrid.secondary_progression.ninja[NINJA_KI];
+    long ki=*pool;*pool=*was;
+    assert(!memcmp(&before,&pcs[0],sizeof before));*pool=ki;
     memset(s,0,sizeof *s);
     long values[]={actors[0].mana,actors[0].wait,ki,actors[0].hit,
         actors[1].hit,actors[1].position,actors[1].affected_by,
@@ -99,7 +110,9 @@ static void web_pairs(void)
         long primary=order?CLASS_DROW:parents[p],secondary=order?parents[p]:CLASS_DROW;
         web_fixture(primary,secondary,trained,ninja,ki,npc);
         WEB_SNAPSHOT actual,expected;web_run(mode,&actual);
-        web_fixture(trained||primary!=CLASS_NINJA?CLASS_DROW:primary,0,trained,ninja,ki,npc);
+        /* Learned Drow web is free; otherwise either Ninja parent's route. */
+        web_fixture(!trained&&(primary==CLASS_NINJA||secondary==CLASS_NINJA)?
+                    CLASS_NINJA:CLASS_DROW,0,trained,ninja,ki,npc);
         web_run(mode,&expected);
         if(memcmp(&actual,&expected,sizeof actual)) {
             fprintf(stderr,"web mismatch p=%d order=%d trained=%d ninja=%d npc=%d mode=%d ki=%ld\n",

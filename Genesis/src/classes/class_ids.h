@@ -17,5 +17,6 @@
 #define CLASS_NINJA      128
 #define CLASS_MONK       256
 #define CLASS_ELEM       512
+#define CLASS_FAE        1024
 
 #endif

@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 from nightstalker_source import PROOFS, without_nightstalker_stage
 from gargoyle_source import without_gargoyle_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,7 +16,7 @@ class NightstalkerCatalog(unittest.TestCase):
     def test_all_six_native_modules_restore_exact_base(self):
         for path, expected, _ in PROOFS:
             with self.subTest(path=path):
-                text = (ROOT / path).read_text()
+                text = sweep_text(ROOT / path)
                 old = without_nightstalker_stage(text)
                 self.assertEqual(blob(old), expected)
                 self.assertEqual(without_nightstalker_stage(old), old)
@@ -28,7 +29,7 @@ class NightstalkerCatalog(unittest.TestCase):
                 if needle is not None:
                     # Mutate the earlier stage after undoing the later,
                     # separately pinned edits whose context may overlap it.
-                    text = without_gargoyle_stage((ROOT / path).read_text())
+                    text = without_gargoyle_stage(sweep_text(ROOT / path))
                     self.assertIn(new, text)
                     changed = text.replace(new, new.replace(needle, "9999", 1), 1)
                     self.assertNotEqual(blob(without_nightstalker_stage(changed)), expected)

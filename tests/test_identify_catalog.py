@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from identify_source import without_identify_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class IdentifyCatalog(unittest.TestCase):
     def test_only_identify_scope_changes_in_magic(self):
-        text=without_identify_stage((SRC/"magic.c").read_text()).encode()
+        text=without_identify_stage(sweep_text(SRC/"magic.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(text)).encode()+b"\0"+text).hexdigest(),
                          "ff6670721b45989e1e24b8c337f4e8ad766a8b18")
 

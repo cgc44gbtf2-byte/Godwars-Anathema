@@ -52,8 +52,10 @@ BAN <site> prohibits players from that site from logging in.  BAN with
 no arguments lists the banned sites.  ALLOW <site> removes a site from
 the ban list.
 
-The site ban test works by suffix comparison, so if you ban 'foo.edu',
-all sites within 'foo.edu' are banned as well.
+A site is a numeric IP address or the start of one.  'ban 203.0.113.7'
+bans one address; 'ban 203.0.113' bans 203.0.113.0 to 203.0.113.255.
+Host names are not looked up (a lookup would stall the game, and the name
+is chosen by whoever runs that address), so a host-name ban matches nothing.
 
 Site bans are now saved; so every time the server is rebooted, the site
 ban list remains in effect.
@@ -395,6 +397,231 @@ The following are a few examples of quest types:
   example you could require that the player brings you 3 small green 
   eggs, then load mob 30005 into the players room.  Another battle might 
   involve no melee - all combat must be with missile weapons.
+~
+
+6 ANULL~
+Syntax: anull <player>
+
+Annuls a marriage or engagement.
+Group: Staff.  See also: commands staff
+~
+
+6 CDEST~
+Syntax: cdest <player> [message]
+
+Destroys a player's connection, optionally with a message.
+Group: Staff.  See also: commands staff
+~
+
+5 CLANADMIN~
+Syntax: clanadmin <create|disband> ...
+
+Creates or disbands clans.
+Group: Staff.  See also: commands staff
+~
+
+5 CLANNAME~
+Syntax: clanname <player> <name>
+
+Changes or names a player's clan.
+Group: Staff.  See also: commands staff
+~
+
+6 CLEARCLASS~
+Syntax: clearclass <player>
+
+Clears a player's class.
+Group: Staff.  See also: commands staff
+~
+
+5 CLEARREPLY~
+Syntax: clearreply
+
+Clears who you reply to.
+Group: Staff.  See also: commands staff
+~
+
+6 DELEVEL~
+Syntax: delevel
+
+Drops your own staff level.
+Group: Staff.  See also: commands staff
+~
+
+6 DISABLE~
+Syntax: disable [command]
+
+Disables or re-enables a command. With no argument, lists disabled commands.
+Group: Staff.  See also: commands staff
+~
+
+5 DIVORCE~
+Syntax: divorce <person> <person>
+
+Divorces two players.
+Group: Staff.  See also: commands staff
+~
+
+5 GENERATION~
+Syntax: generation <player> <1-13>
+
+Sets a player's generation.
+Group: Staff.  See also: commands staff
+~
+
+6 GODSTRIKE~
+Syntax: godstrike <player> <voltage>
+
+Strikes a player with lightning.
+Group: Staff.  See also: commands staff
+~
+
+5 INCOG~
+Syntax: incog
+
+Toggles staff incognito.
+Group: Staff.  See also: commands staff
+~
+
+5 INVIS~
+Syntax: invis
+
+Toggles staff invisibility.
+Group: Staff.  See also: commands staff
+~
+
+5 LEADERCLEAR~
+Syntax: leaderclear
+
+Clears the leader board.
+Group: Staff.  See also: commands staff
+~
+
+5 MARRY~
+Syntax: marry <person> <person>
+
+Marries two players.
+Group: Staff.  See also: commands staff
+~
+
+5 NEWBIELOCK~
+Syntax: newbielock
+
+Locks or unlocks new character creation.
+Group: Staff.  See also: commands staff
+~
+
+7 NUKE~
+Syntax: nuke <full character name> confirm
+
+Deletes a character permanently. Needs the exact full name and the word
+confirm.
+Group: Staff.  See also: commands staff
+~
+
+6 PREPFOR~
+Syntax: prepfor <event>
+
+Prepares everyone online for an event: stands, calls and saves them.
+Group: Staff.  See also: commands staff
+~
+
+5 PSET~
+Syntax: pset <player> <field> <value> [value]
+
+Sets a player field. Only on lower-ranked staff.
+Group: Staff.  See also: commands staff
+~
+
+5 QMAKE~
+Syntax: qmake <machine|card>
+
+Makes a quest machine or card.
+Group: Staff.  See also: commands staff
+~
+
+5 RANDOMLOAD~
+Syntax: randomload <vnum>
+
+Loads an object in a random room.
+Group: Staff.  See also: commands staff
+~
+
+5 RELEASE~
+Syntax: release <item>
+
+Releases a claimed item.
+Group: Staff.  See also: commands staff
+~
+
+5 RENAME~
+Syntax: rename <player> <newname>
+
+Renames a player.
+Group: Staff.  See also: commands staff
+~
+
+5 SETCLANDISC~
+Syntax: setclandisc <player> <clan|sire|personal> <disc> <level>
+
+Sets clan disciplines.
+Group: Staff.  See also: commands staff
+~
+
+5 SETCLANSPHERE~
+Syntax: setclansphere <player> <clan|avatar|personal> <sphere> <level>
+
+Sets clan spheres.
+Group: Staff.  See also: commands staff
+~
+
+5 SETDISC~
+Syntax: setdisc <player> <disc|all> <level>
+
+Sets a player's disciplines.
+Group: Staff.  See also: commands staff
+~
+
+5 SETFLAG~
+Syntax: setflag <player> <flag>
+
+Toggles a player flag such as PK, RP or Tester.
+Group: Staff.  See also: commands staff
+~
+
+5 SETGIFT~
+Syntax: setgift <player> <gift|all> <level>
+
+Sets a player's gifts.
+Group: Staff.  See also: commands staff
+~
+
+5 SETSPHERE~
+Syntax: setsphere <player> <clan|avatar|personal> <sphere> <level>
+
+Sets a player's spheres.
+Group: Staff.  See also: commands staff
+~
+
+5 STATCHECK~
+Syntax: statcheck <player>
+
+Shows a player's avoid, break and speed numbers.
+Group: Staff.  See also: commands staff
+~
+
+4 WIZHELP~
+Syntax: wizhelp [group]
+
+Lists staff commands by group.
+Group: Staff.  See also: commands staff
+~
+
+5 WORLDAFF~
+Syntax: worldaff <affect>
+
+Toggles a world effect such as fog or rain.
+Group: Staff.  See also: commands staff
 ~
 
 0 $~

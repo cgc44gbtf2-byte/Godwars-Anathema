@@ -68,6 +68,10 @@ jobs:
           python3 tests/smoke_copyover.py --vision
           python3 tests/smoke_nightstalker.py
           python3 tests/smoke_gargoyle.py
+          python3 tests/smoke_help.py
+          python3 tests/smoke_login_guard.py
+          python3 tests/smoke_network_fuzz.py
+          python3 tests/smoke_mudforge.py
           python3 tests/smoke_owner.py
           python3 tests/smoke_numbers.py
           python3 tests/smoke_words.py
@@ -94,6 +98,10 @@ jobs:
             python3 tests/smoke_copyover.py --vision &&
             python3 tests/smoke_nightstalker.py &&
             python3 tests/smoke_gargoyle.py &&
+            python3 tests/smoke_help.py &&
+            python3 tests/smoke_login_guard.py &&
+            python3 tests/smoke_network_fuzz.py &&
+            python3 tests/smoke_mudforge.py &&
             python3 tests/smoke_owner.py &&
             python3 tests/smoke_numbers.py &&
             python3 tests/smoke_words.py &&

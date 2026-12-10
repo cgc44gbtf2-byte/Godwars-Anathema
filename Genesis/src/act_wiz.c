@@ -55,6 +55,15 @@ extern bool newbielock;
 extern bool wizlock;
 
 
+bool staff_outranks( CHAR_DATA *ch, CHAR_DATA *victim )
+{
+    if ( ch == NULL || victim == NULL ) return FALSE;
+    if ( IS_NPC(victim) || victim == ch || get_trust( ch ) > get_trust( victim ) )
+	return TRUE;
+    send_to_char( "You failed.\n\r", ch );
+    return FALSE;
+}
+
 void do_tick( CHAR_DATA *ch, char *argument )
 {
     AREA_DATA *pArea;
@@ -103,6 +112,7 @@ void do_setdisc( CHAR_DATA *ch, char *argument )
         send_to_char( "They aren't here.\n\r", ch );
         return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if ( IS_NPC(victim ) )
     {
@@ -197,6 +207,7 @@ void do_setclandisc( CHAR_DATA *ch, char *argument )
         send_to_char( "They aren't here.\n\r", ch );
         return;
     }
+    if (!staff_outranks(ch, victim)) return;
         
     if ( IS_NPC(victim) )
     {
@@ -270,6 +281,7 @@ void do_setclansphere( CHAR_DATA *ch, char *argument)
         send_to_char( "They aren't here.\n\r", ch );
         return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if ( IS_NPC(victim) )
     {
@@ -337,6 +349,7 @@ CHAR_DATA   *victim;
         send_to_char( "They aren't here.\n\r", ch );
         return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if ( IS_NPC(victim) )
     {
@@ -378,27 +391,6 @@ CHAR_DATA   *victim;
 
 }
 
-void do_wizhelp( CHAR_DATA *ch, char *argument )
-{
-    char buf[MAX_STRING_LENGTH];
-    long cmd;
-    long col;
- 
-    col = 0;
-    for ( cmd = 0; cmd_table[cmd].name[0] != '\0'; cmd++ )
-    {
-        if ( cmd_table[cmd].level >= LEV_BUI && cmd_table[cmd].level <= get_trust( ch ) )
-	{
-	    sprintf( buf, "%-12s", cmd_table[cmd].name );
-	    send_to_char( buf, ch );
-	    if ( ++col % 6 == 0 ) send_to_char( "\n\r", ch );
-	}
-    }
- 
-    if ( col % 6 != 0 )
-	send_to_char( "\n\r", ch );
-    return;
-}
 
 void do_bamfin( CHAR_DATA *ch, char *argument )
 {
@@ -434,15 +426,22 @@ void do_cdest( CHAR_DATA *ch, char *argument )
     smash_tilde( argument );
     argument = one_argument(argument, arg);
 
-    if ((victim = get_char_world(ch, arg)) == NULL)
+    if (arg[0] == '\0')
     {
-	stc("They ain't here ho.\n\r", ch);
+	stc("Syntax: cdest <player> <message>  (blank message clears it)\n\r", ch);
 	return;
     }
 
+    if ((victim = get_char_world(ch, arg)) == NULL)
+    {
+	stc("They aren't here.\n\r", ch);
+	return;
+    }
+    if (!staff_outranks(ch, victim)) return;
+
     if (IS_NPC(victim))
     {
-	stc("Dey be gud target j0.\n\r", ch);
+	stc("Not on NPCs.\n\r", ch);
 	return;
     }
 
@@ -868,6 +867,7 @@ void do_transfer( CHAR_DATA *ch, char *argument )
 	send_to_char( "They aren't here.\n\r", ch );
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if ( victim->in_room == NULL )
     {
@@ -1005,9 +1005,9 @@ void do_ostat( CHAR_DATA *ch, char *argument )
     }
 
     if (obj->questmaker != NULL && strlen(obj->questmaker) > 1)
-	sprintf(nm1,obj->questmaker); else sprintf(nm1,"None");
+	snprintf(nm1,sizeof(nm1),"%s",obj->questmaker); else sprintf(nm1,"None");
     if (obj->questowner != NULL && strlen(obj->questowner) > 1)
-	sprintf(nm2,obj->questowner); else sprintf(nm2,"None");
+	snprintf(nm2,sizeof(nm2),"%s",obj->questowner); else sprintf(nm2,"None");
 
     sprintf( buf, "Name: %s.\n\r",
 	obj->name );
@@ -1649,6 +1649,26 @@ void do_mload( CHAR_DATA *ch, char *argument )
 
 
 
+/* Linkdead players stay in char_list; players still logging in exist only
+ * on a descriptor, and a switched immortal is reached through 'original'. */
+bool pload_target_in_use( const char *name )
+{
+    CHAR_DATA *wch;
+    DESCRIPTOR_DATA *d;
+
+    for ( wch = char_list; wch != NULL; wch = wch->next )
+	if ( !IS_NPC(wch) && wch->name != NULL && !str_cmp(wch->name, name) )
+	    return TRUE;
+
+    for ( d = descriptor_list; d != NULL; d = d->next )
+    {
+	CHAR_DATA *dch = d->original ? d->original : d->character;
+	if ( dch != NULL && dch->name != NULL && !str_cmp(dch->name, name) )
+	    return TRUE;
+    }
+    return FALSE;
+}
+
 void do_pload( CHAR_DATA *ch, char *argument )
 {
     char buf[MAX_STRING_LENGTH];
@@ -1676,7 +1696,15 @@ void do_pload( CHAR_DATA *ch, char *argument )
 	send_to_char( "That player doesn't exist.\n\r", ch );
 	return;
     }
-    
+
+    /* A second in-memory copy of an active player would let whichever
+     * copy saves last overwrite the other (item duplication or rollback). */
+    if ( pload_target_in_use(argument) )
+    {
+	send_to_char( "That player is already in the game.\n\r", ch );
+	return;
+    }
+
     argument[0] = UPPER(argument[0]);
 
     sprintf(buf,"You transform into %s.\n\r",argument);
@@ -1964,6 +1992,7 @@ void do_log( CHAR_DATA *ch, char *argument )
 	send_to_char( "They aren't here.\n\r", ch );
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if ( IS_NPC(victim) )
     {
@@ -2324,6 +2353,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	send_to_char( "They aren't here.\n\r", ch );
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
     if (!IS_NPC(victim) && ch != victim )
     {
         if (ch->level <= victim->level)
@@ -3579,7 +3609,14 @@ void do_oclone( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    pObjIndex = get_obj_index( obj->pIndexData->vnum);
+    /* The object's own prototype: a vnum lookup can miss (and
+     * create_object() would exit the server). */
+    pObjIndex = obj->pIndexData;
+    if ( pObjIndex == NULL )
+    {
+	send_to_char( "That object has no prototype to clone.\n\r", ch );
+	return;
+    }
     obj2 = create_object( pObjIndex, obj->level );
     /* Copy any changed parts of the object. */
     free_string(obj2->name);
@@ -4172,6 +4209,7 @@ void do_mclear( CHAR_DATA *ch, char *argument )
 	stc("That player is not here.\n\r", ch);
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (IS_NPC(victim))
     {
@@ -4442,6 +4480,7 @@ stc("Range: 1-13. Class generation is separate from managed clan office.\n\r", c
 	stc("That player is not here.\n\r", ch);
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (IS_NPC(victim) || victim->pcdata == NULL || !is_number(arg2))
     {
@@ -4601,6 +4640,7 @@ void do_wizdox( CHAR_DATA *ch, char *argument )
 	stc("They aren't here.\n\r", ch);
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (IS_IMM(victim) || IS_NPC(victim))
     {

@@ -4,16 +4,17 @@ import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_vision_catalog import without_vision_info_adapter
 from test_hybrid_creation_catalog import without_sorcerer_creation_adapter
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class HybridColorsCatalog(unittest.TestCase):
     def test_preview_route_is_explicit_and_conversion_stays_off(self):
-        text=(SRC/"classes/hybrid/selfbrid.c").read_text()
+        text=sweep_text(SRC/"classes/hybrid/selfbrid.c")
         self.assertIn("hybrid_colors_command(ch, argument)",text)
         self.assertLess(text.index("hybrid_colors_command("),text.index("Hybrid preview only"))
         self.assertNotIn("hybrid_training_commit(",text)
         self.assertNotIn("hybrid_player_attach(",text)
-        ui=(SRC/"classes/hybrid/colors.c").read_text()
+        ui=sweep_text(SRC/"classes/hybrid/colors.c")
         self.assertIn('strcmp(args[0],"colors")',ui)
         self.assertIn("s->secondary_class!=CLASS_SORCERER",ui)
         self.assertIn("get_trust(ch)<LEV_SOR",ui)
@@ -43,7 +44,7 @@ class HybridColorsCatalog(unittest.TestCase):
             "act_info.c":"b24546978b3f3cf3a2191c8ec0803383bb89dea1",
             "interp.c":"cd18b4a21c44e1c1dc9db1caf42caffd35235c67",
         }.items():
-            data=(SRC/path).read_bytes()
+            data=sweep_bytes(SRC/path)
             if path=="interp.c":
                 from reader_fields_source import without_reader_fields_stage
                 data=without_reader_fields_stage(data.decode()).encode()

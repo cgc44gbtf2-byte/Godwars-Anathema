@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from room_display_source import without_room_display_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class RoomDisplayCatalog(unittest.TestCase):
     def test_only_room_display_scopes_changed(self):
-        data=without_room_display_stage((SRC/"act_info.c").read_text()).encode()
+        data=without_room_display_stage(sweep_text(SRC/"act_info.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
                          "7fad52f6e6da6626ea1f307c6b604ede8ab3af0c")
 

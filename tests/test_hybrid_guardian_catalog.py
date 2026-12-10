@@ -6,6 +6,7 @@ from test_class_layout import ROOT,SRC,make_values
 from test_guardian_lifecycle_catalog import without_guardian_lifecycle_save,without_hybrid_forms_save
 from aura_source import without_aura_stage
 from item_info_source import without_item_info_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def once(text,old,new):
     assert text.count(old)==1,repr(old)
@@ -54,7 +55,7 @@ def blob(text):
 
 class GuardianCatalog(unittest.TestCase):
     def test_whole_module_restores_exact_base(self):
-        self.assertEqual(blob(without_guardian_stage((SRC/"more.c").read_text())),
+        self.assertEqual(blob(without_guardian_stage(sweep_text(SRC/"more.c"))),
                          "903ad14ae6d4c6de1a90bf25cb9134191f3cc18b")
 
     def test_macro_getters_consumers_serializers_and_interpreter_unchanged(self):
@@ -63,14 +64,14 @@ class GuardianCatalog(unittest.TestCase):
                          ("clan.c","dd41ceb4fba4583b96c90e33cafb627a2e411392"),
                          ("interp.c","cd18b4a21c44e1c1dc9db1caf42caffd35235c67"),
                          ("save.c","ad40ba98301fc9b515b856771732a7ed27425152")):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             if path=="save.c":
                 text=without_hybrid_forms_save(without_guardian_lifecycle_save(text))
             if path=="clan.c":text=without_aura_stage(text)
             if path=="merc.h":
                 text=text.replace("    int                 hybrid_forms_present;\n","")
             self.assertEqual(blob(text),sha)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text(ROOT/"deploy/update_compat.json")),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
     def test_single_native_toggle_zero_cost_no_new_actors_or_forms(self):

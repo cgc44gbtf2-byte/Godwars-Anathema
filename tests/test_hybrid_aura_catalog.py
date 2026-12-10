@@ -6,6 +6,7 @@ from test_class_layout import ROOT,SRC,make_values
 from aura_source import without_aura_stage
 from item_info_source import without_item_info_stage
 from drow_aura_source import without_drow_aura_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def blob(text):
     from file_numbers_source import without_file_number_save
@@ -17,12 +18,12 @@ def blob(text):
 class AuraCatalog(unittest.TestCase):
     def test_entire_shared_module_restores_exact_previous_source(self):
         from scry_source import without_scry_stage
-        text=without_scry_stage((SRC/"clan.c").read_text())
+        text=without_scry_stage(sweep_text(SRC/"clan.c"))
         self.assertEqual(blob(without_aura_stage(text)),"dd41ceb4fba4583b96c90e33cafb627a2e411392")
         self.assertEqual(text.count("hybrid_power_rank("),1)
 
     def test_independent_learned_source_and_native_fallbacks(self):
-        body=without_drow_aura_stage((SRC/"clan.c").read_text()).split("void do_readaura(",1)[1].split("\nvoid do_shield(",1)[0]
+        body=without_drow_aura_stage(sweep_text(SRC/"clan.c")).split("void do_readaura(",1)[1].split("\nvoid do_shield(",1)[0]
         for part in ("HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2",
                      "if (IS_MAGE(ch) && !monk_ready)","ch->mana -= 500",
                      "|| (IS_WEREWOLF(ch) && !monk_ready)",
@@ -51,7 +52,7 @@ class AuraCatalog(unittest.TestCase):
                          ("save.c","844f819af14166cee2cb73e1462c1037cab5c991"),
                          ("classes/monk/monk.c","051fe16da87e9b7647c819512e833893c22762b0"),
                          ("classes/hybrid/training.c","4646c2494470f6427efbba6da69752b32590c2a2")):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             if path=="merc.h":
                 text=text.replace("    int                 hybrid_forms_present;\n","")
             if path=="save.c":
@@ -69,7 +70,7 @@ class AuraCatalog(unittest.TestCase):
                     '        break;\n'
                     '    }\n',"")
             self.assertEqual(blob(text),sha)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text(ROOT/"deploy/update_compat.json")),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
     def test_real_dispatch_independent_projection_native_matrix_and_loaders(self):

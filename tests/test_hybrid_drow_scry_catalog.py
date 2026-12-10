@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from drow_scry_source import without_drow_scry_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class DrowScryCatalog(unittest.TestCase):
     def test_exact_previous_module_and_negative_mutations(self):
-        raw=(SRC/"clan.c").read_text()
+        raw=sweep_text(SRC/"clan.c")
         restored=without_drow_scry_stage(raw).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest(),
                          "70abcd2626d15d5fca0ce335e01b2d70196348b5")
@@ -18,7 +19,7 @@ class DrowScryCatalog(unittest.TestCase):
 
     def test_grant_only_not_native_policy_or_state(self):
         body=(SRC/"clan.c").read_text().split("void do_scry(",1)[1].split("\nvoid do_readaura(",1)[0]
-        self.assertEqual(body.count("!free_scry"),3)
+        self.assertEqual(body.count("!free_scry"),4)
         self.assertIn("hybrid_power_drow(ch, DROW_EYES)",body)
         for token in ("MORE_SHIELDED","ITEMA_VISION","guardian_message( victim )",
                       "get_breed(ch,BREED_HOMID) < 5","ch->in_room = chroom",

@@ -5,6 +5,7 @@ import pathlib
 import re
 import subprocess
 import unittest
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "Genesis" / "src"
@@ -20,11 +21,12 @@ EXPECTED = {
     "ninja": ("ninja",),
     "monk": ("monk", "favour"),
     "elemental": ("elemental",),
-    "hybrid": ("registry", "selfbrid", "state", "player", "progression", "specialization", "forms", "build", "training", "access", "drow_globe", "passives", "resources", "readiness", "mastery", "help", "books", "colors", "drow_training", "monk_training", "highlander_training", "werewolf_training"),
+    "fae": ("fae",),
+    "hybrid": ("registry", "selfbrid", "state", "player", "progression", "specialization", "forms", "build", "training", "access", "drow_globe", "passives", "resources", "readiness", "mastery", "help", "books", "colors", "drow_training", "monk_training", "highlander_training", "werewolf_training", "ninja_training", "elem_training", "dragon_training", "mage_training", "vampire_training", "conversion"),
 }
 IDS = {"NONE": 0, "VAMPIRE": 1, "WEREWOLF": 2, "SORCERER": 4,
        "DROW": 8, "HIGHLANDER": 16, "MAGE": 32, "DRAGON": 64,
-       "NINJA": 128, "MONK": 256, "ELEM": 512}
+       "NINJA": 128, "MONK": 256, "ELEM": 512, "FAE": 1024}
 
 
 def manifest():
@@ -164,7 +166,7 @@ class ClassLayoutChecks(unittest.TestCase):
             self.assertEqual(owners[fn], ["clan.c"], fn)
 
     def test_presence_extraction_preserves_exact_handler_bytes(self):
-        source = (SRC / "classes/vampire/presence.c").read_text()
+        source = sweep_text(SRC / "classes/vampire/presence.c")
         for name, expected in (
             ("entrancement", "511161f9f1c529501ef52b3b07d231523f9eef74272d301c7eb526086b29769f"),
             ("dreadgaze", "e1564526df10f16971b99a412c292db6ab8c192c6cb542075577a5f3d72f92c1"),
@@ -173,13 +175,13 @@ class ClassLayoutChecks(unittest.TestCase):
             self.assertEqual(hashlib.sha256(body.encode()).hexdigest(), expected)
 
     def test_beast_within_extraction_preserves_exact_handler_bytes(self):
-        source = (SRC / "classes/vampire/beast.c").read_text()
+        source = sweep_text(SRC / "classes/vampire/beast.c")
         body = re.search(r"^void do_beastwithin\(.*?^\}", source, re.M | re.S)[0]
         self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),
                          "fedde214c996ce66537b23ad27d295b9df64f63e3edb7a9bcfc1d74016c26edf")
 
     def test_true_disguise_extraction_preserves_exact_handler_bytes(self):
-        source = (SRC / "classes/vampire/chimerstry.c").read_text()
+        source = sweep_text(SRC / "classes/vampire/chimerstry.c")
         body = source[source.index("void do_truedisguise("):].strip()
         normalized = "\n".join(line.strip() for line in body.splitlines())
         self.assertEqual(hashlib.sha256(normalized.encode()).hexdigest(),

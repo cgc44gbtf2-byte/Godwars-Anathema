@@ -55,7 +55,10 @@ static void native_cases(bool dump)
 {
     const int metis[]={0,2,3,5},ahroun[]={0,2,3,4,5};
     unsigned count=0;uint64_t h=UINT64_C(1469598103934665603);
-    for(int mode=0;mode<19;mode++)for(int m=0;m<4;m++)for(int a=0;a<5;a++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for(int mode=0;mode<10;mode++)for(int m=0;m<4;m++)for(int a=0;a<5;a++)
     for(int features=0;features<3;features++)for(int dead=0;dead<2;dead++) {
         setup(mode,metis[m],ahroun[a],features);
         for(int cycle=0;cycle<2;cycle++) {
@@ -68,8 +71,8 @@ static void native_cases(bool dump)
             h=snapshot(mode,metis[m],ahroun[a],features,dead,cycle,1,h,dump);++count;
         }
     }
-    assert(count==9120);
-    assert(h==UINT64_C(3967719075077048123));
+    assert(count==4800);
+    assert(h==UINT64_C(1490006148755644139));
     if(!dump)printf("native Werewolf reversion rows=%u hash=%llu\n",
                    count,(unsigned long long)h);
 }

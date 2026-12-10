@@ -23,7 +23,7 @@ long hybrid_drow_points_current(const CHAR_DATA *ch)
     return s->secondary_classpoints[CP_CURRENT];
 }
 
-static long *drow_globe_bits(CHAR_DATA *ch)
+long *hybrid_drow_power_bits(CHAR_DATA *ch)
 {
     if (!ch || IS_NPC(ch) || !ch->pcdata) return NULL;
     if (IS_DROW(ch)) return &ch->pcdata->drow[DROW_POWERS];
@@ -34,7 +34,7 @@ static long *drow_globe_bits(CHAR_DATA *ch)
 
 int hybrid_drow_globe_set(CHAR_DATA *ch, int active)
 {
-    long *bits=drow_globe_bits(ch);
+    long *bits=hybrid_drow_power_bits(ch);
     if (!bits) return 0;
     if (active) SET_BIT(*bits,DROW_GLOBE);
     else REMOVE_BIT(*bits,DROW_GLOBE);

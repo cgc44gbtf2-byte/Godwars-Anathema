@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import unittest
 from admin_saves_source import without_admin_saves_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 class AdminSavesCatalog(unittest.TestCase):
@@ -17,7 +18,7 @@ class AdminSavesCatalog(unittest.TestCase):
         }
         for name,expected in pins.items():
             with self.subTest(name=name):
-                data=without_admin_saves_stage((SRC/name).read_text()).encode()
+                data=without_admin_saves_stage(sweep_text(SRC/name)).encode()
                 self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),expected)
     def test_fixed_names_and_checked_deletion(self):
         code=(SRC/"atomic_save.c").read_text().split("/* Administrative policy fixed-name atomic APIs. */",1)[1]

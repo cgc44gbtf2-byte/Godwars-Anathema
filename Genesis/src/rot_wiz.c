@@ -64,6 +64,7 @@ stc("Gargoyle: pset <victim> class vampire gargoyle (unclassed, awakened only).\
 	send_to_char( "They aren't here.\n\r", ch );
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (IS_NPC(victim))
     {
@@ -186,6 +187,11 @@ if ( !str_cmp( arg3, "vampire" ) || !str_cmp( arg3, "gargoyle" ) )
 	    victim->class = CLASS_ELEM;
 	    stc("You are now an Elementalist.\n\r",victim);
 	}
+	else if ( !str_cmp( arg3, "fae" ) )
+	{
+	    fae_initialize(victim, FAE_CLAN_NONE);   /* they choose with 'faepower court' */
+	    stc("You are now one of the Fae.\n\r",victim);
+	}
 	else
 	{
 	    do_pset( ch, "" );
@@ -281,6 +287,7 @@ if ( !str_cmp( arg3, "vampire" ) || !str_cmp( arg3, "gargoyle" ) )
             return;
         }
 	victim->vampgen = value;
+	update_gen(victim);   /* blood pool and willpower follow, as in generation */
     }
     else if ( !str_cmp( arg2, "status" ) )
     {

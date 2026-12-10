@@ -25,6 +25,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
+#include "classes/hybrid/resources.h"
 
 void group_gain( CHAR_DATA *ch, CHAR_DATA *victim )
 {
@@ -140,7 +142,13 @@ void dp_gain( CHAR_DATA *ch, CHAR_DATA *victim )
     long dp = 0;
     char buf[MSL];
 
-    if (IS_NPC(victim) && (IS_DROW(ch) || IS_DRAGON(ch)))
+    /* Each class-point parent earns into its own pool from the same kill:
+     * native Drow/Dragon into the native field, a secondary Drow into its
+     * record. One roll, one message. */
+    const bool native_points = IS_DROW(ch) || IS_DRAGON(ch);
+    const bool secondary_drow = !IS_DROW(ch) && hybrid_power_parent(ch, CLASS_DROW);
+    const bool secondary_dragon = !IS_DRAGON(ch) && hybrid_power_parent(ch, CLASS_DRAGON);
+    if (IS_NPC(victim) && (native_points || secondary_drow || secondary_dragon))
     {
 if ((vnum = victim->pIndexData->vnum) > 29000)
 {
@@ -169,8 +177,15 @@ else if (dp > 1)
     stc(buf, ch);
 }
 
-ch->pcdata->classpoints[CP_CURRENT] += dp;
-ch->pcdata->classpoints[CP_TOTAL] += dp;
+if (native_points)
+{
+    ch->pcdata->classpoints[CP_CURRENT] += dp;
+    ch->pcdata->classpoints[CP_TOTAL] += dp;
+}
+if (secondary_drow && dp > 0)
+    hybrid_secondary_resource_gain(ch, CLASS_DROW, HYBRID_RESOURCE_DROW_DP, dp);
+if (secondary_dragon && dp > 0)
+    hybrid_secondary_resource_gain(ch, CLASS_DRAGON, HYBRID_RESOURCE_DRAGON_DP, dp);
  }
     return;
 }

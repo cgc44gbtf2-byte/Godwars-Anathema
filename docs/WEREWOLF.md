@@ -88,11 +88,18 @@ rooms. Silent Striders 5 `reach <target>` pulls an eligible, non-fighting target
 from the near Umbra,
 while the caster stays in the normal plane. Safe rooms, deep Umbra, protected
 NPCs, and non-PK, AFK, link-dead, or staff players are rejected. It retains the
-existing no-cost/no-recovery behavior; no new saved state is added. The old
-Mastery implementation still needs a separate review of forced-command and
-staff-target protections before use.
-Mastery still has a source handler but remains **unavailable** because it
-is not registered as a player command.
+existing no-cost/no-recovery behavior; no new saved state is added.
+
+Silver Fangs 5 `mastery <garou> <action>` is registered again. It orders a
+lower-ranked, awake, connected Garou who could be attacked here, and only to
+move (north, east, south, west, up, down), stand, sit, rest, follow or flee;
+every other order is refused before any recovery is charged. Staff, non-PK,
+link-dead and sleeping targets, safe rooms and sleeping casters are refused.
+Dominate resistance and willpower apply as for Obedience, a successful order
+leaves the target briefly resistant, and the order runs at mortal trust
+through `interpret_as`. It costs no mana and imposes 12 pulses of recovery
+once the target and order pass every check. Commands that were never
+implemented stay marked unavailable in the gift help.
 
 Uktena 4 `invisibility` grants ordinary timed invisibility, not Obfuscate or
 Mage mind concealment. It costs no mana, DP or primal and imposes 12 pulses of

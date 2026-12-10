@@ -4,14 +4,15 @@ import unittest
 from test_class_layout import ROOT,SRC,make_values
 from heighten_source import without_heighten_stage
 from drow_heighten_source import without_drow_heighten_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class HeightenCatalog(unittest.TestCase):
     def body(self):
-        return without_drow_heighten_stage((SRC/"clan.c").read_text()).split("void do_truesight(",1)[1].split(
+        return without_drow_heighten_stage(sweep_text(SRC/"clan.c")).split("void do_truesight(",1)[1].split(
             "\nvoid do_soulmask(",1)[0]
 
     def test_shared_module_restores_exact_parent(self):
-        source=(SRC/"clan.c").read_text()
+        source=sweep_text(SRC/"clan.c")
         restored=without_heighten_stage(source).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest(),
                          "e04e2de9372b1d5795bee0b473b445b8cc4e23d7")

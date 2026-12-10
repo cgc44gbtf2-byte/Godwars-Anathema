@@ -88,7 +88,7 @@ void do_pcrename(CHAR_DATA *ch, char *argument)
 
    if (valid_name(arg2))
       {
-		sprintf(old_name, victim->name);
+		snprintf(old_name, sizeof(old_name), "%s", victim->name);
 		sprintf(buf, "%s renamed to %s\n\r", old_name, arg2);
 		send_to_char(buf,ch);
 		sprintf(buf, "%s renamed %s to %s", ch->name, old_name, arg2);

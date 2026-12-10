@@ -5,22 +5,23 @@ from pathlib import Path
 import re
 import unittest
 from werewolf_forms_source import without_werewolf_forms_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/"Genesis/src/classes/werewolf/wwauspice.c"
 
 class FormsCatalog(unittest.TestCase):
     def test_exact_prior_source_restored(self):
-        raw=without_werewolf_forms_stage(SOURCE.read_text()).encode()
+        raw=without_werewolf_forms_stage(sweep_text(SOURCE)).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
                          "542d17a963ab2a3c53ae8e342d85575a73d75332")
 
     def test_unreviewed_edit_detected(self):
-        text=SOURCE.read_text().replace("LONG_MAX - increase","LONG_MAX / increase")
+        text=sweep_text(SOURCE).replace("LONG_MAX - increase","LONG_MAX / increase")
         with self.assertRaises(AssertionError):without_werewolf_forms_stage(text)
 
     def test_source_scope_and_policy(self):
-        source=SOURCE.read_text()
+        source=sweep_text(SOURCE)
         from drow_globe_source import without_drow_globe_stage
         source=without_drow_globe_stage(source)
         def body(name):
@@ -36,7 +37,7 @@ class FormsCatalog(unittest.TestCase):
             self.assertIn(token,song)
         self.assertIn("LONG_MAX - increase",song)
         self.assertNotIn("hybrid_",wyrm+song)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text((ROOT/"deploy/update_compat.json"))),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
 if __name__=="__main__":unittest.main()

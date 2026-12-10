@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 #include "classes/hybrid/passives.h"
 
 void dam_message( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long type, char *message );
@@ -163,7 +164,7 @@ void damage( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long dt, char *message 
 	    REMOVE_BIT( ch->affected_by, AFF_HIDE );
 	    act( "$n leaps from $s concealment.", ch, NULL, NULL, TO_ROOM );
 	}
-        if (!IS_NPC(ch) && IS_NINJA(ch) && IS_AFFECTED(ch, AFF_KAKUSU))
+        if (!IS_NPC(ch) && hybrid_power_parent(ch, CLASS_NINJA) && IS_AFFECTED(ch, AFF_KAKUSU))
         {
             if (!can_see(victim, ch)) dam *= 1.5;
 	    stc("You leap from the shadows.\n\r",ch);
@@ -189,7 +190,7 @@ void damage( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long dt, char *message 
 	    act( "$n fades into existance.", ch, NULL, NULL, TO_ROOM );
 	}
 
-	if (IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_STARGAZERS) >= 5 && number_range(1, 8) == 1)
+	if (hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_STARGAZERS) >= 5 && number_range(1, 8) == 1)
 	{
 	    CHAR_DATA *temp;
 	    stc("Your attack is redirected back at you!\n\r", ch);
@@ -222,7 +223,8 @@ void damage( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long dt, char *message 
     hurt_person(ch, victim, dam);
 #endif
     if (!combat_pair_in_room(combat_room, ch, victim)) return;
-    if (IS_ELEM(victim) && IS_POLYAFF(victim, POLY_PHOENIXFORM) && victim != ch)
+    /* Only the Elementalist parent (native or secondary) takes this form. */
+    if (hybrid_power_parent(victim, CLASS_ELEM) && IS_POLYAFF(victim, POLY_PHOENIXFORM) && victim != ch)
     {
 	act("Your burning form singes $n!", ch, NULL, victim, TO_VICT);
 	act("$N's burning form singes you!", ch, NULL, victim, TO_CHAR);
@@ -230,7 +232,7 @@ void damage( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long dt, char *message 
 	hurt_person(victim, ch, number_range(200, 250));
         if (!combat_pair_in_room(combat_room, ch, victim)) return;
     }
-    if (IS_VAMPIRE(victim) && IS_CRAFT(victim, CRAFT_BONEQUILLS) && victim != ch && number_range(1, 6) == 1)
+    if (VAMP_PARENT(victim) && IS_CRAFT(victim, CRAFT_BONEQUILLS) && victim != ch && number_range(1, 6) == 1)
     {
 	act("Your bone quills slice into $n!", ch, NULL, victim, TO_VICT);
 	act("$N's bone quills slice into you!", ch, NULL, victim, TO_CHAR);
@@ -286,6 +288,8 @@ void hurt_person( CHAR_DATA *ch, CHAR_DATA *victim, long dam )
      * Never discount signed healing or self-inflicted costs. */
     if (ch != victim) dam = gargoyle_damage(victim, dam);
     if (ch != victim) dam = werewolf_totem_absorb(victim, dam);
+    /* Fae Elemental Defence: 2% per rank, Earthshield another 10%. */
+    if (ch != victim) dam = fae_resist(victim, dam);
     /* Preserve legacy signed healing without overflowing the HP subtraction. */
     if (dam > 0 && victim->hit < LONG_MIN + dam) victim->hit = LONG_MIN;
     else if (dam < 0 && victim->hit > LONG_MAX + dam) victim->hit = LONG_MAX;
@@ -409,10 +413,10 @@ long mod_damcap( CHAR_DATA *ch, CHAR_DATA *victim )
     soak = get_soak(victim);
 
     if (IS_VAMPIRE(victim) && IS_ITEMAFF(ch, ITEMA_SUNSHIELD)) max_dam += 500;
-    if (IS_VAMPIRE(victim) && get_disc(victim, DISC_FORTITUDE) > 6) soak += max_dam / 4;
-    if (IS_WEREWOLF(victim) && get_auspice(victim, AUSPICE_RAGABASH) < 5)
+    if (VAMP_PARENT(victim) && get_disc(victim, DISC_FORTITUDE) > 6) soak += max_dam / 4;
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF) && get_auspice(victim, AUSPICE_RAGABASH) < 5)
     {
-	if (IS_WEREWOLF(ch) && get_auspice(ch, AUSPICE_AHROUN) >= 3 && IS_VAMPAFF(ch, VAM_CLAWS)) max_dam += 500;
+	if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch, AUSPICE_AHROUN) >= 3 && IS_VAMPAFF(ch, VAM_CLAWS)) max_dam += 500;
 	else
 	{
 	    if (IS_ITEMAFF(ch, ITEMA_RIGHT_SILVER)) max_dam += 250;
@@ -420,7 +424,7 @@ long mod_damcap( CHAR_DATA *ch, CHAR_DATA *victim )
 	}
     }
 
-    if (IS_VAMPIRE(ch) && IS_VAMPAFF(ch, VAM_CLAWS) && get_disc(ch, DISC_PROTEAN) >= 1) soak -= 400;
+    if (VAMP_PARENT(ch) && IS_VAMPAFF(ch, VAM_CLAWS) && get_disc(ch, DISC_PROTEAN) >= 1) soak -= 400;
 
     if (IS_NPC(victim)) soak /= 2;
 

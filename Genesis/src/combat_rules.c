@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 bool is_safe( CHAR_DATA *ch, CHAR_DATA *victim )
 {
@@ -77,7 +78,7 @@ bool is_safe( CHAR_DATA *ch, CHAR_DATA *victim )
     }
     if (!IS_AFFECTED(ch, AFF_SHADOWPLANE) && IS_AFFECTED(victim, AFF_SHADOWPLANE))
     {
-	if (!IS_MAGE(ch) || !IS_SET(ch->xtra, XTRA_MAGE_CARESS))
+	if (!hybrid_power_parent(ch, CLASS_MAGE) || !IS_SET(ch->xtra, XTRA_MAGE_CARESS))
 	{
 	    act("$E is too insubstantial!", ch, NULL, victim, TO_CHAR);
 	    return TRUE;

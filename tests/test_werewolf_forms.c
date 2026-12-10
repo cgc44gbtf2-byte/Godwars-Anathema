@@ -107,7 +107,10 @@ static uint64_t hash_text(const char *s,uint64_t hash)
 static void native_cases(bool dump)
 {
     uint64_t hash=UINT64_C(1469598103934665603);unsigned count=0;
-    for(int mode=0;mode<19;mode++)for(int kind=0;kind<8;kind++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for(int mode=0;mode<10;mode++)for(int kind=0;kind<8;kind++)
     for(int path=0;path<4;path++)for(unsigned seed=0;seed<4;seed++) {
         setup(mode,kind,seed);
         if(path==1)room.room_flags=ROOM_SAFE;
@@ -133,8 +136,8 @@ static void native_cases(bool dump)
         assert(used<sizeof row);hash=hash_text(row,hash);++count;
         if(dump)fputs(row,stdout);
     }
-    assert(count==2432);
-    assert(hash==UINT64_C(1761630710869323801));
+    assert(count==1280);
+    assert(hash==UINT64_C(8727366799006566545));
     if(!dump)printf("native forms cases=%u hash=%llu\n",count,(unsigned long long)hash);
 }
 

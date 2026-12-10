@@ -27,13 +27,20 @@
 #include <stdio.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 void do_regenerate( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r",ch);
+	return;
+    }
+    /* pcdata->regenerate is a Ninja original's own Orimasu timer. */
+    if (IS_NINJA(ch))
+    {
+	stc("Your Ninja regeneration already governs your healing.\n\r",ch);
 	return;
     }
     if (ch->pcdata->regenerate == 0)
@@ -53,7 +60,7 @@ void do_earthmeld( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && get_disc(ch, DISC_PROTEAN) < 3)
+    if (!VAMP_PARENT(ch) && get_disc(ch, DISC_PROTEAN) < 3)
     {
 	send_to_char("Huh?\n\r",ch);
 	return;

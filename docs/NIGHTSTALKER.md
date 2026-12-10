@@ -50,6 +50,8 @@ Ninja. No new player record, save epoch, handoff or donor class ID is introduced
 
 Renaming a social clan, leaving, or being Exiled does not change the variant.
 Naming a clan “Nightstalkers” does not grant it. Legacy clan labels are not
-automatically migrated. No NPC or secondary hybrid parent gets these powers.
+automatically migrated. No NPC or secondary hybrid parent gets these powers. A Nightstalker original
+can convert to a hybrid; a learned secondary heighten source (Auspex 1, Lupus 1,
+Mantra 1 and the like) supplies the toggle free and never spends its Ki.
 The existing clan-registry compatibility guard still governs binary rollback;
 keep the registry and player files together. No live host migration is implied.

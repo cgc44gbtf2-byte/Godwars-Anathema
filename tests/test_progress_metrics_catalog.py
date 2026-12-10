@@ -4,6 +4,7 @@ import re
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from progress_metrics_source import without_progress_metrics_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class ProgressMetricsCatalog(unittest.TestCase):
     def test_all_other_source_in_six_modules_unchanged(self):
@@ -14,7 +15,7 @@ class ProgressMetricsCatalog(unittest.TestCase):
                   "more.c":"94245671b79931e1749010e1779411d42f9bea83",
                   "act_info.c":"416f38b1b50f7cea9d3a0dc53cd3c2011eea7750"}
         for path,sha in expected.items():
-            data=without_progress_metrics_stage((SRC/path).read_text()).encode()
+            data=without_progress_metrics_stage(sweep_text(SRC/path)).encode()
             self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),sha,path)
 
     def test_shared_checked_apis_and_legacy_rounding(self):

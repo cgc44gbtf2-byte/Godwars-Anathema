@@ -12,6 +12,7 @@
 #include <limits.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 static const struct {
     const char *name;
@@ -48,7 +49,7 @@ static bool same_plane(CHAR_DATA *ch, CHAR_DATA *victim)
 static bool vampire_ready(CHAR_DATA *ch)
 {
     return ch != NULL && !IS_NPC(ch) && ch->pcdata != NULL
-        && IS_VAMPIRE(ch) && ch->in_room != NULL && ch->hit > 0
+        && VAMP_PARENT(ch) && ch->in_room != NULL && ch->hit > 0
         && ch->level >= LEV_AWA && ch->position >= POS_FIGHTING
         && !IS_MORE(ch, MORE_NPC) && !IS_MORE(ch, MORE_HEAD)
         && !IS_EXTRA(ch, EXTRA_OSWITCH) && !IS_COMBAT_PAUSED(ch);
@@ -60,6 +61,15 @@ static bool teaching_ready(CHAR_DATA *ch)
         && !gargoyle_statue(ch)
         && ch->fighting == NULL && ch->desc != NULL
         && ch->desc->connected == CON_PLAYING && ch->desc->original == NULL;
+}
+
+/* The discipline bank of the Vampire parent: native powers[] for an
+ * original, the record's own bank for a secondary. Teaching unlocks the same
+ * zero (locked) slot either way; it never touches another parent's storage. */
+static long *disc_store(CHAR_DATA *ch)
+{
+    if (hybrid_vamp_secondary(ch)) return ch->pcdata->hybrid.secondary_powers;
+    return ch->pcdata->powers;
 }
 
 void vampire_clear_offer(CHAR_DATA *ch)
@@ -101,7 +111,7 @@ void do_teachdisc(CHAR_DATA *ch, char *argument)
             "teachdisc decline -- discard your pending lesson.\n\r"
             "Teachable disciplines:\n\r", ch);
         for (i = 0; i < sizeof(disciplines) / sizeof(disciplines[0]); ++i)
-            if (ch->pcdata->powers[disciplines[i].id] >= 3)
+            if (disc_store(ch)[disciplines[i].id] >= 3)
             {
                 snprintf(buf, sizeof(buf), "  %s\n\r",
                     IS_GARGOYLE(ch) && disciplines[i].id == DISC_THAUMATURGY ?
@@ -138,12 +148,12 @@ void do_teachdisc(CHAR_DATA *ch, char *argument)
         stc("Visceratika replaces Thaumaturgy; those lessons cannot cross builds.\n\r", ch);
         return;
     }
-    if (teacher->pcdata->powers[disc] < 3)
+    if (disc_store(teacher)[disc] < 3)
     {
         stc("The teacher must have trained that discipline to rank 3.\n\r", ch);
         return;
     }
-    if (student->pcdata->powers[disc] != 0)
+    if (disc_store(student)[disc] != 0)
     {
         stc("The student has already unlocked that discipline.\n\r", ch);
         return;
@@ -177,19 +187,44 @@ void do_teachdisc(CHAR_DATA *ch, char *argument)
         stc("There is no matching, unexpired lesson offer.\n\r", student);
         return;
     }
-    student->pcdata->powers[disc] = -1;
+    disc_store(student)[disc] = -1;
     if (!save_char_obj_checked(student))
     {
         /* Free, single-player, idempotent unlock. A post-rename fsync failure
          * may already have written -1; retrying never charges either player. */
-        student->pcdata->powers[disc] = 0;
+        disc_store(student)[disc] = 0;
         stc("The lesson save was not confirmed. No success is claimed; retry accepting.\n\r", student);
         stc("The student's save was not confirmed; the lesson can be retried.\n\r", teacher);
         return;
     }
     vampire_clear_offer(student);
     act("You teach $N a new discipline. Training still costs primal.", teacher, NULL, student, TO_CHAR);
-    act("$n teaches you a new discipline. Use 'discipline' to train it.", teacher, NULL, student, TO_VICT);
+    act(hybrid_vamp_secondary(student) ?
+        "$n teaches you a new discipline. Use 'selfbrid vampire' to train it." :
+        "$n teaches you a new discipline. Use 'discipline' to train it.", teacher, NULL, student, TO_VICT);
+}
+
+/* Forms never stack. Only a hybrid can hold another parent's body (a
+ * Werewolf shift, Dragon Form, Monk Chimera or Phoenix Form); a native
+ * Vampire never can, so these checks never refuse one. */
+bool vamp_form_blocked(CHAR_DATA *ch)
+{
+    if (ch == NULL || IS_NPC(ch)) return FALSE;
+    if (IS_SET(ch->act, PLR_WOLFMAN) || IS_POLYAFF(ch, POLY_DRAGONFORM) ||
+        IS_POLYAFF(ch, POLY_PHOENIXFORM) || IS_POLYAFF(ch, POLY_CHIMERA))
+    {
+        stc("You cannot take a Vampire form while in another form.\n\r", ch);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+bool vamp_form_active(CHAR_DATA *ch)
+{
+    const long forms = POLY_BAT | POLY_WOLF | POLY_MIST | POLY_SERPENT |
+        POLY_ZULO | POLY_SHADOW | POLY_SPIRIT | POLY_CHIRO;
+    return ch != NULL && !IS_NPC(ch) &&
+        ((ch->polyaff & forms) != 0 || IS_MORE(ch, MORE_PLASMA));
 }
 
 /* Match Genesis's existing generation-to-pool progression. This is a derived
@@ -197,8 +232,8 @@ void do_teachdisc(CHAR_DATA *ch, char *argument)
 long get_blood_potency(CHAR_DATA *ch)
 {
     long potency;
-    if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || !IS_VAMPIRE(ch)) return 1;
-    switch (ch->vampgen)
+    if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || !VAMP_PARENT(ch)) return 1;
+    switch (VAMP_GEN(ch))
     {
     case 1: potency = 10; break;
     case 2: case 3: potency = 8; break;
@@ -312,7 +347,9 @@ void do_bloodrage(CHAR_DATA *ch, char *argument)
     }
     victim = blood_target(ch, target, FALSE);
     if (victim == NULL) return;
+    /* A Ninja original's Orimasu owns pcdata->regenerate. */
     if (!vampire_ready(victim) || victim->pcdata->regenerate != 0
+        || (IS_NINJA(victim) && !IS_VAMPIRE(victim))
         || (victim != ch && !IS_EXTRA(victim, EXTRA_VAMPIRE)))
     {
         stc("They must be an able vampire, not already regenerating, with defences lowered to consent.\n\r", ch);
@@ -343,10 +380,10 @@ void do_potency(CHAR_DATA *ch, char *argument)
         stc("Your blood is already concentrated.\n\r", ch);
         return;
     }
-    gen = URANGE(1, ch->vampgen, 13);
+    gen = URANGE(1, VAMP_GEN(ch), 13);
     cost = (14 - gen) * 10;
-    if (ch->blood[BLOOD_CURRENT] < cost || ch->blood[BLOOD_POOL] < 0
-        || ch->blood[BLOOD_POOL] > LONG_MAX - 100)
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < cost || VAMP_BLOOD(ch)[BLOOD_POOL] < 0
+        || VAMP_BLOOD(ch)[BLOOD_POOL] > LONG_MAX - 100)
     {
         stc("You cannot afford or safely expand your blood pool.\n\r", ch);
         return;
@@ -356,7 +393,7 @@ void do_potency(CHAR_DATA *ch, char *argument)
     af.duration = UMIN(5, get_disc(ch, DISC_THAUMATURGY)) * number_range(5, 10);
     af.location = APPLY_BLOOD_MAX;
     af.modifier = 100;
-    ch->blood[BLOOD_CURRENT] -= cost;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= cost;
     affect_to_char(ch, &af);
     stc("You concentrate your blood: +100 capacity and +1 blood potency until it fades.\n\r", ch);
     WAIT_STATE(ch, 12);
@@ -376,21 +413,21 @@ static void drain_blood(CHAR_DATA *ch, char *argument, bool quietus)
         stc("Quietus Leech cannot target NPCs.\n\r", ch);
         return;
     }
-    if (ch->blood[BLOOD_CURRENT] < 0
-        || ch->blood[BLOOD_POOL] <= ch->blood[BLOOD_CURRENT]
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < 0
+        || VAMP_BLOOD(ch)[BLOOD_POOL] <= VAMP_BLOOD(ch)[BLOOD_CURRENT]
         || victim->blood[BLOOD_CURRENT] <= 0)
     {
         stc("There is no blood to take or no room in your blood pool.\n\r", ch);
         return;
     }
-    capacity = ch->blood[BLOOD_POOL] - ch->blood[BLOOD_CURRENT];
+    capacity = VAMP_BLOOD(ch)[BLOOD_POOL] - VAMP_BLOOD(ch)[BLOOD_CURRENT];
     /* UMIN can evaluate an argument twice. Roll once before clamping so a
      * second roll cannot exceed the capacity or available-blood bound. */
     amount = quietus ? number_range(10, 20)
                      : number_range(5, 10) * get_blood_potency(victim);
     amount = UMIN(amount, UMIN(capacity, victim->blood[BLOOD_CURRENT]));
     if (!hurt_fighting(ch, victim)) return;
-    acid = (!quietus && IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 3)
+    acid = (!quietus && hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 3)
         || (IS_VAMPIRE(victim) && get_disc(victim, DISC_VICISSITUDE) >= 6);
     REMOVE_BIT(ch->vampaff, VAM_OBFUSCATE);
     victim->blood[BLOOD_CURRENT] -= amount;
@@ -399,13 +436,13 @@ static void drain_blood(CHAR_DATA *ch, char *argument, bool quietus)
         guardian_message(victim);
     if (acid)
     {
-        ch->blood[BLOOD_CURRENT] -= UMIN(amount, ch->blood[BLOOD_CURRENT]);
+        VAMP_BLOOD(ch)[BLOOD_CURRENT] -= UMIN(amount, VAMP_BLOOD(ch)[BLOOD_CURRENT]);
         stc("The stolen blood burns inside you!\n\r", ch);
         /* Final operation: damage/death handling may change character state. */
         hurt_person(victim, ch, quietus ? 10000 : number_range(150, 300) * amount);
         return;
     }
-    ch->blood[BLOOD_CURRENT] += amount;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] += amount;
     act("A stream of blood flows from $N into you.", ch, NULL, victim, TO_CHAR);
     act("A stream of blood flows from you into $n.", ch, NULL, victim, TO_VICT);
     /* This is resource theft, not damage. In particular, the final blood
@@ -429,7 +466,7 @@ void do_cauldronblood(CHAR_DATA *ch, char *argument)
     if (!thaumaturgy_ready(ch, 5)) return;
     victim = blood_target(ch, argument, TRUE);
     if (victim == NULL) return;
-    if (ch->blood[BLOOD_CURRENT] < 50 || victim->blood[BLOOD_CURRENT] <= 0
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < 50 || victim->blood[BLOOD_CURRENT] <= 0
         || victim->max_hit <= 0)
     {
         stc("You need 50 blood and a victim with blood to boil.\n\r", ch);
@@ -444,7 +481,7 @@ void do_cauldronblood(CHAR_DATA *ch, char *argument)
     reduction = number_range(5 * fortitude, 10 * fortitude);
     dam -= (dam / 100) * reduction + ((dam % 100) * reduction) / 100;
     if (!hurt_fighting(ch, victim)) return;
-    ch->blood[BLOOD_CURRENT] -= 50;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= 50;
     victim->blood[BLOOD_CURRENT] -= amount;
     REMOVE_BIT(ch->vampaff, VAM_OBFUSCATE);
     act("You boil $N's blood!", ch, NULL, victim, TO_CHAR);

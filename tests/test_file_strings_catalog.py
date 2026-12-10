@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 from string_readers_source import without_string_readers_stage
 from test_guardian_lifecycle_catalog import without_hybrid_forms_save
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 def blob(text):
@@ -15,7 +16,7 @@ class StringReadersCatalog(unittest.TestCase):
             ("db.c","e5240dc752bdac278be07a9fc5e929e19fb31579"),
             ("save.c","564f0207169333c2f7a9f396f64a021cb3843b55"),
         ):
-            text=without_string_readers_stage((SRC/path).read_text())
+            text=without_string_readers_stage(sweep_text(SRC/path))
             if path=="save.c":text=without_hybrid_forms_save(text)
             self.assertEqual(blob(text),expected)
     def test_checked_parser_and_scoped_session_wiring(self):

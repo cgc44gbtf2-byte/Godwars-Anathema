@@ -239,13 +239,13 @@ void do_summonspider( CHAR_DATA *ch, char *argument )
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || ch->in_room == NULL)
         return;
 
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (!get_drow(ch, DROW_SPIDER))
+    if (!hybrid_power_drow(ch, DROW_SPIDER))
     {
 	stc("You need to obtain summon spider first.\n\r", ch);
 	return;
@@ -347,7 +347,7 @@ static void craft_drow_bolts(CHAR_DATA *ch, char *argument)
         }
     }
     long cost = count * 100; /* count is bounded above before multiplication. */
-    if (ch->pcdata->classpoints[CP_CURRENT] < cost) {
+    if (hybrid_drow_points_current(ch) < cost) {
         stc("Crafting bolts costs 100 Drow points each; you do not have enough.\n\r", ch);
         return;
     }
@@ -375,7 +375,7 @@ static void craft_drow_bolts(CHAR_DATA *ch, char *argument)
         /* Leave questowner empty, like other tradable crafted supplies. */
         obj_to_char(bolt, ch);
     }
-    ch->pcdata->classpoints[CP_CURRENT] -= cost;
+    hybrid_drow_points_charge(ch, cost);
     snprintf(message, sizeof(message),
         "You craft %ld Drow bolt%s for %ld Drow points.\n\r",
         count, count == 1 ? "" : "s", cost);
@@ -394,7 +394,7 @@ void do_drowarmor( CHAR_DATA *ch, char *argument )
         return;
     argument = one_argument(argument, arg);
 
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -413,7 +413,7 @@ stc("  Bolts [1-20]: 100 Drow points each, no quest points.\n\r", ch);
         return;
     }
 
-    if (ch->pcdata->classpoints[CP_CURRENT] < 8000 || ch->pcdata->quest < 400)
+    if (hybrid_drow_points_current(ch) < 8000 || ch->pcdata->quest < 400)
     {
 	stc("It costs 8000 drow points and 400 quest points to create drow armor.\n\r", ch);
 	return;
@@ -456,7 +456,7 @@ stc("  Bolts [1-20]: 100 Drow points each, no quest points.\n\r", ch);
     if (vnum == OBJ_VNUM_DROW_CROSSBOW && obj->value[0] == 9315)
         obj->value[0] = OBJ_VNUM_DROW_BOLT;
     obj_to_char(obj, ch);
-    ch->pcdata->classpoints[CP_CURRENT] -= 8000;
+    hybrid_drow_points_charge(ch, 8000);
     ch->pcdata->quest -= 400;
     free_string(obj->questmaker);
     obj->questmaker = str_dup(ch->name);
@@ -475,7 +475,7 @@ void do_door( CHAR_DATA *ch, char *argument )
 
     argument = one_argument( argument, arg );
 
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -640,27 +640,29 @@ if (victim->pcdata->drow[DROW_SPEED] < 0 || victim->pcdata->drow[DROW_SPEED] > 4
 void do_skipdisc( CHAR_DATA *ch, char *argument )
 {
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return;
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    /* Dismiss only this source, including after training loss. */
+    /* Dismiss only this source, including after training loss. A secondary
+     * Drow's disc bit lives in its own record, never the original's fields. */
+    if (hybrid_drow_power_bits(ch) == NULL) return;
     if (DROW_DISC_ACTIVE(ch))
     {
-        REMOVE_BIT(ch->pcdata->drow[DROW_POWERS], DROW_DISC);
+        REMOVE_BIT(*hybrid_drow_power_bits(ch), DROW_DISC);
         stc("You leap off your skip disc.\n\r", ch);
         return;
     }
 
-    if (!get_drow(ch, DROW_SKIP))
+    if (!hybrid_power_drow(ch, DROW_SKIP))
     {
 	stc("You need to obtain skip disc first.\n\r", ch );
 	return;
     }
 
-    SET_BIT(ch->pcdata->drow[DROW_POWERS], DROW_DISC);
+    SET_BIT(*hybrid_drow_power_bits(ch), DROW_DISC);
     stc("You leap onto your skip disc.\n\r", ch);
     return;
 }
@@ -671,14 +673,16 @@ void do_drowupkeep( CHAR_DATA *ch, char *argument )
     int loop, counter = 0;
 
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return;
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
 
     stc("Drow Upkeep\n\r", ch);
-    if (ch->pcdata->drow[DROW_POWERS] == 0 && ch->pcdata->drow[DROW_SPEED] == 0)
+    const long *drow = IS_DROW(ch) ? ch->pcdata->drow
+        : ch->pcdata->hybrid.secondary_progression.drow;
+    if (drow[DROW_POWERS] == 0 && drow[DROW_SPEED] == 0)
     {
 	stc("You have no drow abilities", ch);
 	return;
@@ -686,7 +690,7 @@ void do_drowupkeep( CHAR_DATA *ch, char *argument )
 
     for (loop = 1; loop <= DROW_MAX; loop *= 2)
     {
-	if (!get_drow(ch, loop)) continue;
+	if (!(IS_DROW(ch) ? get_drow(ch, loop) : hybrid_power_drow(ch, loop))) continue;
 
 	if (loop == DROW_ACID) stc("Acid bolt         ", ch);
 	else if (loop == DROW_WEB) stc("Lloth's web       ", ch);
@@ -711,15 +715,15 @@ void do_drowupkeep( CHAR_DATA *ch, char *argument )
 	if (counter == 0) stc("\n\r", ch);
     }
 
-    if (ch->pcdata->drow[DROW_SPEED] < 0 || ch->pcdata->drow[DROW_SPEED] > 4)
+    if (drow[DROW_SPEED] < 0 || drow[DROW_SPEED] > 4)
     {
 snprintf(buf, sizeof(buf), "Drow data has an invalid Speed rank (%li). Tell staff.\n\r",
-         ch->pcdata->drow[DROW_SPEED]);
+         drow[DROW_SPEED]);
 stc(buf, ch);
     }
-    else if (ch->pcdata->drow[DROW_SPEED] > 0)
+    else if (drow[DROW_SPEED] > 0)
     {
-snprintf(buf, sizeof(buf), "Speed %li\n\r", ch->pcdata->drow[DROW_SPEED]);
+snprintf(buf, sizeof(buf), "Speed %li\n\r", drow[DROW_SPEED]);
 	stc(buf, ch);
     }
 
@@ -814,14 +818,14 @@ void do_shoot( CHAR_DATA *ch, char *argument )
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_DROW(ch))
+    if (!hybrid_power_parent(ch, CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
     if (ch->in_room == NULL) return;
 
-    if (ch->pcdata->classpoints[CP_CURRENT] < 500)
+    if (hybrid_drow_points_current(ch) < 500)
     {
 	stc("You need at least 500 dp to shoot your crossbow.\n\r", ch);
 	return;
@@ -904,7 +908,7 @@ void do_shoot( CHAR_DATA *ch, char *argument )
     sprintf(buf, "$n points $p %s and shoots.", arg1);
     act(buf, ch, obj, NULL, TO_ROOM);
 
-    ch->pcdata->classpoints[CP_CURRENT] -= 500;
+    hybrid_drow_points_charge(ch, 500);
     extract_obj(ammo); /* One object is one projectile; never dereference again. */
 
     if ((pexit = ch->in_room->exit[door]) == NULL || (to_room = pexit->to_room) == NULL)

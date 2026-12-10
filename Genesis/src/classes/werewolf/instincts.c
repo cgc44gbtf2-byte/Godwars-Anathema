@@ -29,6 +29,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 void do_shadowsight( CHAR_DATA *ch, char *argument )
 {
@@ -38,7 +39,7 @@ void do_shadowsight( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument != NULL ? argument : "", arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -59,23 +60,23 @@ void do_rage( CHAR_DATA *ch, char *argument )
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL ||
         ch->in_room == NULL) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
 
-    if (ch->pcdata->wolf < 0 || ch->pcdata->wolf > LONG_MAX - 50)
+    if (HYBRID_WW_RAGE(ch) < 0 || HYBRID_WW_RAGE(ch) > LONG_MAX - 50)
     {
         send_to_char("Your rage needs staff review.\n\r", ch);
         return;
     }
-    if (!IS_SET(ch->act, PLR_WOLFMAN) || ch->pcdata->wolf < 300)
+    if (!IS_SET(ch->act, PLR_WOLFMAN) || HYBRID_WW_RAGE(ch) < 300)
     {
 	send_to_char("You start snarling angrilly.\n\r",ch);
 	act("$n starts snarling angrilly.",ch,NULL,NULL,TO_ROOM);
-	ch->pcdata->wolf += number_range(10,20);
-	if (ch->pcdata->wolf >= 100) do_werewolf(ch,"");
+	HYBRID_WW_RAGE(ch) += number_range(10,20);
+	if (HYBRID_WW_RAGE(ch) >= 100) do_werewolf(ch,"");
 	WAIT_STATE(ch,12);
 	return;
     }
@@ -92,7 +93,7 @@ void do_shift( CHAR_DATA *ch, char *argument )
 
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL ||
         ch->in_room == NULL) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
         send_to_char("Huh?\n\r", ch);
         return;
@@ -110,17 +111,17 @@ void do_shift( CHAR_DATA *ch, char *argument )
                   : IS_SET(ch->act,PLR_WOLFMAN);
     if (human)
     {
-        if (!IS_SET(ch->act,PLR_WOLFMAN) && ch->pcdata->wolf == 0)
+        if (!IS_SET(ch->act,PLR_WOLFMAN) && HYBRID_WW_RAGE(ch) == 0)
             send_to_char("You are already human.\n\r",ch);
         else if (ch->position < POS_STANDING)
             send_to_char("You must stop fighting and stand before using Calm.\n\r",ch);
-        else if (arg[0] && ch->pcdata->wolf < 0)
+        else if (arg[0] && HYBRID_WW_RAGE(ch) < 0)
             send_to_char("Your rage needs staff review.\n\r", ch);
         else if (arg[0] && get_tribe(ch,TRIBE_CHILDREN_OF_GAIA) < 1)
             do_calm(ch,"");
         else if (arg[0])
         {
-            ch->pcdata->wolf = 99;
+            HYBRID_WW_RAGE(ch) = 99;
             do_calm(ch,"");
         }
         else
@@ -130,7 +131,7 @@ void do_shift( CHAR_DATA *ch, char *argument )
         send_to_char("You are already in werewolf form.\n\r",ch);
     else if (arg[0])
     {
-        if (ch->pcdata->wolf < 0 || ch->pcdata->wolf > LONG_MAX - 25)
+        if (HYBRID_WW_RAGE(ch) < 0 || HYBRID_WW_RAGE(ch) > LONG_MAX - 25)
         {
             send_to_char("Your rage needs staff review.\n\r", ch);
             return;
@@ -142,11 +143,11 @@ void do_shift( CHAR_DATA *ch, char *argument )
     {
         do_rage(ch,"");
         if (!IS_SET(ch->act,PLR_WOLFMAN) &&
-            ch->pcdata->wolf >= 0 && ch->pcdata->wolf < 100)
+            HYBRID_WW_RAGE(ch) >= 0 && HYBRID_WW_RAGE(ch) < 100)
         {
             snprintf(buf,sizeof(buf),
                 "Rage: %ld/100. Use shift werewolf again to build toward transformation.\n\r",
-                ch->pcdata->wolf);
+                HYBRID_WW_RAGE(ch));
             send_to_char(buf,ch);
         }
     }

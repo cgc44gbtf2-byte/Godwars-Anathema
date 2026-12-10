@@ -23,6 +23,18 @@ static char *comm_test_gensalt(const char *prefix, unsigned long cost,
 #define crypt comm_test_crypt
 #define crypt_gensalt_rn comm_test_gensalt
 #include "../Genesis/src/comm.c"
+
+/* The MudForge map feed is tested in test_gmcp; this comm-only build links
+ * gmcp.c without the world, so the feed is inert here. */
+void mudforge_map_request(DESCRIPTOR_DATA *d, long x, long y)
+{
+    if (d != NULL) { d->map_range_x = x; d->map_range_y = y; }
+}
+bool mudforge_map_update(DESCRIPTOR_DATA *d, CHAR_DATA *ch, bool visible)
+{
+    (void)ch; (void)visible;
+    return d != NULL;
+}
 #undef main
 #undef read
 #undef write
@@ -209,6 +221,12 @@ long get_trust(CHAR_DATA *ch)
     (void)ch;
     return 0;
 }
+
+/* No hybrid records here: prompt pools are the native fields. */
+int hybrid_vamp_secondary(const CHAR_DATA *ch) { (void)ch; return 0; }
+long *hybrid_vamp_blood(CHAR_DATA *ch) { return ch->blood; }
+long *hybrid_vamp_beast(CHAR_DATA *ch) { return &ch->beast; }
+long *hybrid_vamp_rage(CHAR_DATA *ch) { return &ch->pcdata->wolf; }
 
 long char_ac(CHAR_DATA *ch)
 {

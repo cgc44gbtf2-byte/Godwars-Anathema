@@ -8,8 +8,8 @@ that every legacy feature is bug-free.
 
 ## Classes and player changes
 
-The ten base classes are **Dragon, Drow, Elementalist, Highlander, Mage, Monk,
-Ninja, Sorcerer, Vampire and Werewolf**.
+The eleven base classes are **Dragon, Drow, Elementalist, [Fae](docs/FAE.md), Highlander,
+Mage, Monk, Ninja, Sorcerer, Vampire and Werewolf**.
 
 Native variants: [Nightstalker (Ninja)](docs/NIGHTSTALKER.md) and [Gargoyle (Vampire)](docs/GARGOYLE.md).
 
@@ -28,13 +28,13 @@ See the [class guide](deploy/CLASS_AUDIT.md) and
 
 ## Hybrid status
 
-**Selfbrid development is paused while native classes and class gear are audited.**
+**Hybrid conversion opens one second class at a time.** A second class opens
+only once all of its powers work for hybrids. **Open now: every second class**
+(nine hybrids each, one per other original class).
 
-**Players cannot convert into hybrids yet.**
-
-`selfbrid list` and `selfbrid info` provide previews for your original class.
-Some secondary-class training and abilities work for existing configured
-records; this does not make general hybrid conversion available.
+`selfbrid list` marks open hybrids for your original class, `selfbrid info`
+previews requirements, and `selfbrid convert <name>` shows the 50,000 quest-point
+price and converts only after `confirm`. Other hybrids remain previews.
 
 See the [hybrid guide](docs/HYBRIDS.md) for implemented features, training rules,
 book limits and remaining work.

@@ -9,6 +9,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 #include "progress_metrics.h"
 #include "file_number.h"
 #include "file_string.h"
@@ -194,6 +195,7 @@ void do_setgift( CHAR_DATA *ch, char *argument )
 	stc("They aren't here.\n\r", ch);
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (!IS_WEREWOLF(victim))
     {
@@ -301,7 +303,7 @@ void do_vamparmor( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -359,13 +361,13 @@ void do_ninjaarmor( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_NINJA(ch))
+    if (!hybrid_power_parent(ch, CLASS_NINJA))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (get_ninja(ch, NINJA_CHIKYU) < 1)
+    if (hybrid_ninja_rank(ch, NINJA_CHIKYU) < 1)
     {
 	stc("You need Chikyu 1 to create ninja gear.\n\r", ch);
 	return;
@@ -481,8 +483,14 @@ void do_randomload(CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    for( ; ; )
+    /* Bounded: with no eligible room the old loop hung the server. */
+    for (int attempt = 0; ; ++attempt)
     {
+	if (attempt >= 100000)
+	{
+	    stc("No eligible room found; nothing was loaded.\n\r", ch);
+	    return;
+	}
 	room = number_range(100, 16000);
 
 	pRoomIndex = get_room_index(room);
@@ -506,12 +514,15 @@ void do_nuke( CHAR_DATA *ch, char *argument)
     char strback[MIL];
     char arg[MIL];
     char buf[MSL];
+    char confirm[MIL];
 
-    one_argument(argument, arg);
+    argument = one_argument(argument, arg);
+    one_argument(argument, confirm);
 
     if (arg[0] == '\0')
     {
-	stc("Syntax:nuke <character name> \n\r", ch);
+	stc("Syntax: nuke <full character name> confirm\n\r"
+	    "Deletes the player file and its backup. This cannot be undone.\n\r", ch);
 	return;
     }
 
@@ -520,6 +531,7 @@ void do_nuke( CHAR_DATA *ch, char *argument)
 	stc("They are not logged on.\n\r", ch);
 	return;
     }
+    if (!staff_outranks(ch, victim)) return;
 
     if (IS_NPC(victim))
     {
@@ -527,8 +539,23 @@ void do_nuke( CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    sprintf(strsave, "%s%s", PLAYER_DIR, capitalize(victim->name));
-    sprintf(strback, "%s%s", BACKUP_DIR, capitalize(victim->name));
+    /* get_char_world() matches abbreviations: deleting a file needs the
+     * exact name, never yourself, and an explicit confirm. */
+    if (victim == ch || str_cmp(arg, victim->name))
+    {
+	stc("Give another player's full name.\n\r", ch);
+	return;
+    }
+    if (str_cmp(confirm, "confirm"))
+    {
+	sprintf(buf, "This deletes %s's player file and backup permanently. "
+	    "Repeat with: nuke %s confirm\n\r", victim->name, victim->name);
+	stc(buf, ch);
+	return;
+    }
+
+    snprintf(strsave, sizeof(strsave), "%s%s", PLAYER_DIR, capitalize(victim->name));
+    snprintf(strback, sizeof(strback), "%s%s", BACKUP_DIR, capitalize(victim->name));
     stop_fighting(victim, TRUE);
     sprintf(buf, "#r%s#n has been nuked by #r%s#n", victim->name, ch->name);
     do_info(ch, buf);
@@ -956,10 +983,3 @@ long strlen2(const char *s)
 }
 
 
-void do_blah( CHAR_DATA *ch, char *argument )
-{
-    char msg[]={78, 111, 119, 32, 72, 105, 114, 105, 114, 105, 110, 103, 0};
-
-    stc(msg, ch);
-    return;
-}

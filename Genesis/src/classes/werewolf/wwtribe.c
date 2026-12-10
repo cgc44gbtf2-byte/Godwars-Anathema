@@ -9,6 +9,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 #include "classes/hybrid/player.h"
 
 void do_breathwyld( CHAR_DATA *ch, char *argument )
@@ -21,10 +22,10 @@ void do_breathwyld( CHAR_DATA *ch, char *argument )
         || ch->hit <= 0 || ch->position < POS_STANDING
         || !combat_character_in_room(ch->in_room, ch)) return;
     /* Keep normal ranks unchanged; malformed arithmetic must not wrap. */
-    if (ch->pcdata->rank < 0 || ch->pcdata->rank > (LONG_MAX - 2000) / 500)
+    if (hybrid_ww_rank(ch) < 0 || hybrid_ww_rank(ch) > (LONG_MAX - 2000) / 500)
         return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -44,7 +45,7 @@ void do_breathwyld( CHAR_DATA *ch, char *argument )
 	vch_next = vch->next_in_room;
 	if (vch->hit >= vch->max_hit) continue;
 	heal = number_range(200,400) * get_tribe(ch,TRIBE_BLACK_FURIES);
-	heal += (500 * ch->pcdata->rank);
+	heal += (500 * hybrid_ww_rank(ch));
 	act("You instill life in $N.",ch,NULL,vch,TO_CHAR);
 	act("$n instills life in $N.",ch,NULL,vch,TO_NOTVICT);
 	stc("You feel your wounds close.\n\r",vch);
@@ -63,7 +64,7 @@ void do_aeolus( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -154,7 +155,7 @@ void do_bodywrack( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -233,7 +234,7 @@ void do_friend( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -263,7 +264,7 @@ void do_friend( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (ch->pcdata->wolf <= 0)
+    if (HYBRID_WW_RAGE(ch) <= 0)
     {
 	stc("You have no rage to give.\n\r", ch);
 	return;
@@ -274,10 +275,10 @@ void do_friend( CHAR_DATA *ch, char *argument )
     act("$n smiles at $N.", ch, NULL, victim, TO_NOTVICT);
     act("You give your rage to $N.", ch, NULL, victim, TO_CHAR);
     act("You feel rage pour into you as $n smiles at you.", ch, NULL, victim, TO_VICT);
-    if (give > ch->pcdata->wolf) give = ch->pcdata->wolf;
-    ch->pcdata->wolf -= give;
+    if (give > HYBRID_WW_RAGE(ch)) give = HYBRID_WW_RAGE(ch);
+    HYBRID_WW_RAGE(ch) -= give;
     victim->pcdata->wolf += give;
-    if (ch->pcdata->wolf <= 0) do_unwerewolf(ch, "");
+    if (HYBRID_WW_RAGE(ch) <= 0) do_unwerewolf(ch, "");
     if (victim->pcdata->wolf >= rage - 100) do_werewolf(victim, "");
     if (victim->pcdata->wolf >= rage) victim->pcdata->wolf = rage;
     WAIT_STATE(ch, 12);
@@ -293,7 +294,7 @@ void do_infest( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -368,7 +369,7 @@ void do_dazzle( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r", ch);
 	return;
@@ -441,7 +442,7 @@ void do_halosun( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -473,7 +474,7 @@ void do_faerielight( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -513,7 +514,7 @@ void do_banshee( CHAR_DATA *ch, char *argument )
         || !combat_character_in_room(ch->in_room, ch)) return;
     cast_room = ch->in_room;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -578,7 +579,7 @@ void do_balor( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -632,7 +633,7 @@ void do_diagnostics( CHAR_DATA *ch, char *argument )
     one_argument(argument,arg);
 
     if (IS_NPC(ch)) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -668,7 +669,7 @@ void do_surge( CHAR_DATA *ch, char *argument )
     cast_room = ch->in_room;
     if (!combat_character_in_room(cast_room, ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -712,7 +713,7 @@ void do_doppleganger( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -805,7 +806,7 @@ void do_summonnet( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
         stc("Huh?\n\r",ch);
         return;
@@ -882,7 +883,7 @@ void do_quicksand( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -958,7 +959,7 @@ void do_lycaon( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -1048,7 +1049,7 @@ void do_screamgaia( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
         stc("Huh?\n\r", ch);
         return;
@@ -1155,7 +1156,7 @@ void do_clap( CHAR_DATA *ch, char *argument )
     if (IS_NPC(ch)) no_dam = TRUE;
     else
     {
-	if (!IS_WEREWOLF(ch)) no_dam = TRUE;
+	if (!hybrid_power_parent(ch, CLASS_WEREWOLF)) no_dam = TRUE;
 	else if (get_tribe(ch,TRIBE_SHADOW_LORDS) < 2) no_dam = TRUE;
     }
 
@@ -1227,7 +1228,7 @@ void do_paralyzing( CHAR_DATA *ch, char *argument )
     char arg [MIL];
     argument = one_argument(argument, arg);
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -1302,7 +1303,7 @@ void do_dominator( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -1326,6 +1327,15 @@ void do_dominator( CHAR_DATA *ch, char *argument )
 	return;
     }
 
+    if (victim == ch)
+    {
+	stc("You cannot dominate yourself.\n\r",ch);
+	return;
+    }
+
+    /* Draining rage/beast is hostile: honour safe rooms and PK rules. */
+    if (is_safe(ch, victim)) return;
+
     act("$n snarls and taunts $N.",ch,NULL,victim,TO_NOTVICT);
     if (IS_WEREWOLF(victim) && victim->pcdata->wolf > 0)
     {
@@ -1333,13 +1343,13 @@ void do_dominator( CHAR_DATA *ch, char *argument )
 	act("You feel your anger drained away as $n taunts you.",ch,NULL,victim,TO_VICT);
 	if (steal > victim->pcdata->wolf)
 	    steal = victim->pcdata->wolf;
-	if (ch->pcdata->wolf + steal > 300)
+	if (HYBRID_WW_RAGE(ch) + steal > 300)
 	{
-	    steal = 300 - ch->pcdata->wolf;
+	    steal = 300 - HYBRID_WW_RAGE(ch);
 	    do_werewolf(ch,"");
 	}
 	victim->pcdata->wolf -= steal;
-	ch->pcdata->wolf += steal;
+	HYBRID_WW_RAGE(ch) += steal;
 	if (victim->pcdata->wolf <= 0)
 	    do_unwerewolf(victim,"");
     }
@@ -1349,13 +1359,13 @@ void do_dominator( CHAR_DATA *ch, char *argument )
 	act("You feel your anger drained away as $n taunts you.",ch,NULL,victim,TO_VICT);
 	if (steal > victim->pcdata->wolf * 5)
 	    steal = victim->pcdata->wolf * 5;
-	if (ch->pcdata->wolf + steal > 300)
+	if (HYBRID_WW_RAGE(ch) + steal > 300)
 	{
-	    steal = 300 - ch->pcdata->wolf;
+	    steal = 300 - HYBRID_WW_RAGE(ch);
 	    do_werewolf(ch,"");
 	}
 	victim->pcdata->wolf -= steal/5;
-	ch->pcdata->wolf += steal;
+	HYBRID_WW_RAGE(ch) += steal;
 	if (victim->pcdata->wolf <= 0)
 	{
     if (effective_nightsight(victim) && !IS_POLYAFF(victim, POLY_ZULO))
@@ -1394,7 +1404,7 @@ void do_obedience( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1479,7 +1489,7 @@ for ( victim = cast_room->people; victim != NULL; victim = vch_next )
 
 	    act("You obey $N.",victim,NULL,ch,TO_CHAR);
 	    if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-	    interpret( victim, action );
+	    interpret_as( ch, victim, action );
     /* Commands can remove/move either participant. Clear the temporary NPC
      * flag wherever a surviving target moved; never dereference a stale one. */
     for (live = char_list; live != NULL; live = live->next)
@@ -1581,7 +1591,7 @@ snprintf( buf, sizeof buf, "I command %s to %s", victim->name, action );
 
     act("You obey $N.",victim,NULL,ch,TO_CHAR);
     if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-    interpret( victim, action );
+    interpret_as( ch, victim, action );
     for (live = char_list; live != NULL; live = live->next)
         if (live == victim) {
             if (IS_NPC(live)) REMOVE_BIT(live->act, ACT_COMMANDED);
@@ -1613,7 +1623,7 @@ void do_reach( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
         stc("Huh?\n\r", ch);
         return;
@@ -1723,7 +1733,7 @@ void do_wrath( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
         stc("Huh?\n\r", ch);
         return;
@@ -1795,16 +1805,51 @@ void do_wrath( CHAR_DATA *ch, char *argument )
         stc("There are no vampires here you can frighten.\n\r", ch);
 }
 
+/*
+ * Silver Fangs 5, Mastery: a Silver Fang orders a lower-ranked Garou to act.
+ * Only a short list of bodily actions can be ordered, so Mastery cannot spend
+ * a target's items, powers or account.  The target must be an awake, connected
+ * player who could otherwise be attacked here, and Dominate resistance and
+ * willpower apply as they do for Obedience.
+ */
+static DO_FUN *mastery_action(CHAR_DATA *victim, const char *word)
+{
+    static DO_FUN * const allowed[] =
+    {
+	do_north, do_east, do_south, do_west, do_up, do_down,
+	do_stand, do_sit, do_rest, do_follow, do_flee, NULL
+    };
+    long trust = get_trust(victim) < LEV_AWA ? get_trust(victim) : LEV_AWA;
+
+    if (word[0] == '\0') return NULL;
+    for (long cmd = 0; cmd_table[cmd].name[0] != '\0'; cmd++)
+    {
+	if (cmd_table[cmd].level > trust || str_prefix(word, cmd_table[cmd].name)) continue;
+	for (int n = 0; allowed[n] != NULL; n++)
+	    if (cmd_table[cmd].do_fun == allowed[n]) return allowed[n];
+	return NULL;
+    }
+    return NULL;
+}
+
 void do_mastery( CHAR_DATA *ch, char *argument )
 {
     CHAR_DATA *victim;
+    ROOM_INDEX_DATA *cast_room;
     char arg[MAX_INPUT_LENGTH];
+    char word[MAX_INPUT_LENGTH];
+    char action[MAX_INPUT_LENGTH];
 
-    argument = one_argument(argument,arg);
+    if (ch == NULL || argument == NULL || IS_NPC(ch) || ch->pcdata == NULL
+        || ch->hit <= 0 || ch->position < POS_SITTING || ch->in_room == NULL) return;
+    if (strlen(argument) >= sizeof action)
+    {
+	stc("That command is too long.\n\r", ch);
+	return;
+    }
+    argument = one_argument(argument, arg);
 
-    if (IS_NPC(ch)) return;
-
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -1816,11 +1861,13 @@ void do_mastery( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (arg[0] =='\0')
+    if (arg[0] =='\0' || argument[0] == '\0')
     {
-	stc("Use Mastery on whom?\n\r",ch);
+	stc("Syntax: mastery <garou> <north|east|south|west|up|down|stand|sit|rest|follow|flee>\n\r",ch);
 	return;
     }
+    strcpy(action, argument);
+    one_argument(action, word);
 
     if ((victim = get_char_room(ch,arg)) == NULL)
     {
@@ -1828,21 +1875,69 @@ void do_mastery( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (IS_NPC(victim) || !IS_WEREWOLF(victim))
+    if (victim == ch)
+    {
+	stc("You are already master of yourself.\n\r",ch);
+	return;
+    }
+
+    if (IS_NPC(victim) || !IS_WEREWOLF(victim) || victim->pcdata == NULL)
     {
 	stc("Only on other Garou.\n\r",ch);
 	return;
     }
 
-    if (ch->pcdata->rank <= victim->pcdata->rank)
+    if (IS_BUI(victim) || victim->desc == NULL || victim->position <= POS_SLEEPING)
+    {
+	stc("They are in no state to heed you.\n\r",ch);
+	return;
+    }
+
+    if (hybrid_ww_rank(ch) <= victim->pcdata->rank)
     {
 	stc("Mastery only works on those of a lower rank.\n\r",ch);
 	return;
     }
 
-    act( "$n orders you to '$t'.", ch, argument, victim, TO_VICT );
-    interpret( victim, argument );
+    if (!CAN_PK(victim) || IS_SET(ch->in_room->room_flags, ROOM_SAFE))
+    {
+	stc("Something in the air stops you.\n\r",ch);
+	return;
+    }
+    if (is_safe(ch, victim)) return;
+
+    if (mastery_action(victim, word) == NULL)
+    {
+	stc("Mastery can only order a Garou to move, stand, sit, rest, follow or flee.\n\r",ch);
+	return;
+    }
+
+    cast_room = ch->in_room;
     WAIT_STATE(ch,12);
+
+    if (victim->pcdata->resist[WILL_DOMINATE] > 0)
+    {
+	act("$N will not bow to you again so soon.",ch,NULL,victim,TO_CHAR);
+	act("You refuse $n's mastery.",ch,NULL,victim,TO_VICT);
+	return;
+    }
+    if (IS_WILLPOWER(victim, RES_DOMINATE) && victim->pcdata->willpower[0] >= 10)
+    {
+	victim->pcdata->willpower[0] -= 10;
+	victim->pcdata->resist[WILL_DOMINATE] = 60;
+	if (!IS_WILLPOWER(victim, RES_TOGGLE))
+	    REMOVE_BIT(victim->pcdata->resist[0], RES_DOMINATE);
+	send_to_char("You burn some willpower to resist Mastery.\n\r",victim);
+	act("$N resists your mastery.",ch,NULL,victim,TO_CHAR);
+	return;
+    }
+
+    victim->pcdata->resist[WILL_DOMINATE] = 10;
+    act("You assert your mastery over $N.",ch,NULL,victim,TO_CHAR);
+    act("$n orders you to '$t'.",ch,action,victim,TO_VICT);
+    act("$n asserts $s mastery over $N.",ch,NULL,victim,TO_NOTVICT);
+    if (combat_character_in_room(cast_room, victim))
+	interpret_as(ch, victim, action);
 }
 
 void do_falling( CHAR_DATA *ch, char *argument )
@@ -1856,7 +1951,7 @@ void do_falling( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -1913,7 +2008,7 @@ void do_invisibility( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch))
         return;
 
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1954,7 +2049,7 @@ void do_fetishdoll( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch) )
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) )
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -2085,7 +2180,10 @@ void do_fetishdoll( CHAR_DATA *ch, char *argument )
 
 void do_camouflage( CHAR_DATA *ch, char *argument )
 {
-    if (IS_GARGOYLE(ch))
+    /* Skin of the Chameleon, unless an untrained Gargoyle has a secondary
+     * Werewolf's Wendigo 1 instead. */
+    if (IS_GARGOYLE(ch) &&
+        (gargoyle_visceratika(ch) >= 1 || get_tribe(ch, TRIBE_WENDIGOS) < 1))
     {
         if (ch->in_room == NULL || ch->hit <= 0 || ch->wait > 0 ||
             ch->position < POS_FIGHTING || IS_MORE(ch, MORE_NPC) ||
@@ -2111,7 +2209,7 @@ void do_camouflage( CHAR_DATA *ch, char *argument )
         WAIT_STATE(ch, 12);
         return;
     }
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -2154,7 +2252,7 @@ void do_cutting( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -2208,7 +2306,7 @@ void do_bloodyfeast( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -2291,7 +2389,7 @@ void do_invoke( CHAR_DATA *ch, char *argument )
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -2407,7 +2505,7 @@ void do_invoke( CHAR_DATA *ch, char *argument )
         for (int strike = 0; strike < 3; ++strike)
         {
             if (strike != 0 && !combat_pair_in_room(cast_room, ch, victim)) break;
-            dam = number_range(1000, 2000) + (100 * ch->pcdata->rank);
+            dam = number_range(1000, 2000) + (100 * hybrid_ww_rank(ch));
             damage(ch, victim, dam, TYPE_HIT, "lightning blast");
         }
         if (combat_character_in_room(cast_room, ch)) ch->pcdata->weather = 10;

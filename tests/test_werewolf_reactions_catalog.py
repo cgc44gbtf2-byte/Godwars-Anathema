@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import unittest
 from werewolf_reaction_source import without_werewolf_reaction_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src/classes/werewolf/wwtribe.c"
@@ -18,7 +19,7 @@ def body(text,name):
 
 class WerewolfReactionsCatalog(unittest.TestCase):
     def test_inverse_restores_exact_8658ffd_module(self):
-        self.assertEqual(blob(without_werewolf_reaction_stage(SRC.read_text())),
+        self.assertEqual(blob(without_werewolf_reaction_stage(sweep_text(SRC))),
                          "a6f22b3547b3889b5b0df650918aa4056cfb1051")
 
     def test_future_edits_cannot_hide_in_inverse(self):
@@ -50,13 +51,13 @@ class WerewolfReactionsCatalog(unittest.TestCase):
         self.assertNotIn('send_to_char("You fall to the ground, stunned!\\n\\r",ch);',clap)
 
     def test_real_native_engine_and_explicit_callback_seams(self):
-        make=(ROOT/"Makefile").read_text()
+        make=sweep_text(ROOT/"Makefile")
         for token in ("TESTS += tests/test_werewolf_reactions",
                       "-Dkillperson=werewolf_test_killperson",
                       "-Ddo_kill=werewolf_test_do_kill"):
             self.assertIn(token,make)
-        test=(ROOT/"tests/test_werewolf_reactions.c").read_text()
-        for token in ("7350283483851042777","2466425606829114923","count==1216",
+        test=sweep_text(ROOT/"tests/test_werewolf_reactions.c")
+        for token in ("7350283483851042777","13184589017024874343","count==640",
                       "do_kill(ch,argument)","killperson(ch,victim)",
                       "callback_case(TRUE,TRUE,4)","stun_feedback()","entry_guards()"):
             self.assertIn(token,test)

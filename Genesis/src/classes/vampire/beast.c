@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 void do_humanity( CHAR_DATA *ch, char *argument )
 {
@@ -34,16 +35,16 @@ void do_humanity( CHAR_DATA *ch, char *argument )
 
     argument = one_argument( argument, arg );
 
-    if (!IS_NPC(ch) && IS_VAMPIRE(ch) && ch->beast > 0
-	&& ch->beast < 100 && number_range(1, 500) <= ch->beast)
+    if (!IS_NPC(ch) && VAMP_PARENT(ch) && VAMP_BEAST(ch) > 0
+	&& VAMP_BEAST(ch) < 100 && number_range(1, 500) <= VAMP_BEAST(ch))
     {
-	if (ch->beast == 1)
+	if (VAMP_BEAST(ch) == 1)
 	{
 	    send_to_char("You have attained Golconda!\n\r", ch);
 	}
 	else
 	    send_to_char("You feel slightly more in control of your beast.\n\r", ch);
-	ch->beast -= 1;
+	VAMP_BEAST(ch) -= 1;
     }
     return;
 }
@@ -54,13 +55,13 @@ void do_beastlike( CHAR_DATA *ch, char *argument )
 
     argument = one_argument( argument, arg );
 
-    if (IS_VAMPIRE(ch) && ch->beast < 100 && number_range(1, 200) <= ch->beast)
+    if (VAMP_PARENT(ch) && VAMP_BEAST(ch) < 100 && number_range(1, 200) <= VAMP_BEAST(ch))
     {
-	if (ch->beast < 99)
+	if (VAMP_BEAST(ch) < 99)
 	    send_to_char("You feel your beast take more control over your actions.\n\r", ch);
 	else
 	    send_to_char("Your beast has fully taken over control of your actions!\n\r", ch);
-	ch->beast += 1;
+	VAMP_BEAST(ch) += 1;
 	if (get_disc(ch,DISC_PROTEAN) > 0 && 
 	    !IS_VAMPAFF(ch, VAM_NIGHTSIGHT) ) do_nightsight(ch,"");
 	if (!IS_VAMPAFF(ch, VAM_FANGS)) do_fangs(ch,"");
@@ -80,7 +81,7 @@ void do_beastwithin( CHAR_DATA *ch, char *argument )
     if ( IS_NPC(ch) )
 	return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;

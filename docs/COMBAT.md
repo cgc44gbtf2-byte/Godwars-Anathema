@@ -245,3 +245,33 @@ it during that round. Natural, Two-Hand and Shield modifiers still apply
 after the base damage cap; whether to rebalance that order is a separate
 decision. Legacy warnings, long multiplayer sessions and live balance are
 not proved safe by isolated unit tests.
+
+## Spells, stances, styles and skills sweep
+
+`tests/test_skill_sweep.c` casts every spell with every kind of target
+(none, self, a mobile, an object, missing and malformed names) for every
+class and a hybrid, standing and fighting; uses potions, scrolls, wands and
+staves holding every valid and invalid spell number, also as a mobile; and
+runs every stance, autostance, style, grip and combat skill command. It runs
+under the sanitizers in the release check. Repairs it found:
+
+- **Call Lightning**: one target's save no longer halves the bolt for every
+  target struck after it.
+- **Summoning spells** (gate, guardian, mount, find familiar): a missing
+  mobile prototype refuses the spell instead of `create_mobile()` exiting the
+  server; guardian and mount charge their follower slot only on success.
+  Find Familiar never reads player data from a mobile.
+- **Potions, scrolls, wands, staves**: a later spell, the item's charge or its
+  extraction never touches a user, target or item that an earlier spell
+  killed or destroyed; a staff's self or room-wide spell is cast once.
+- **Hurl**: a hurl that does not kill no longer counts a mob kill (Werewolf
+  advancement uses kills), and a fatal hurl is counted once, by `raw_kill`.
+- **Decapitation retaliation**: the retaliation name is the decapitator's
+  name copied, compared by value, and freed with the player. Loading it no
+  longer overwrites the player's title and leaves a freed pointer that the
+  next save wrote out. The death log names the room where it happened.
+- **Flee**: a secondary Werewolf's Get of Fenris can halt a fleeing opponent,
+  and a secondary Vampire's beast can refuse a flight, as for originals.
+
+Stance and style code (`stance.c`, `style.c`) needed no change: invalid
+stored stances/styles are already range-checked or reset on load.

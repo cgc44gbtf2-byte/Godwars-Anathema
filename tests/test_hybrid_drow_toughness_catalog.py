@@ -2,13 +2,14 @@
 import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class ToughnessCatalog(unittest.TestCase):
     def test_no_combat_formula_changes(self):
         # Original whole-file pins after only the exact later native Speed fix.
         from native_drow_source import without_native_drow_speed
         for path,digest in RUNTIME_SHA.items():
-            data=without_native_drow_speed((SRC/path).read_text()).encode()
+            data=without_native_drow_speed(sweep_text(SRC/path)).encode()
             actual=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
             self.assertEqual(actual,digest,path)
 

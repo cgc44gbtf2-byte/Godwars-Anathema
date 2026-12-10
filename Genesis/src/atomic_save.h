@@ -40,6 +40,14 @@ enum atomic_save_result atomic_remove_bans(const char *directory,
 enum atomic_save_result atomic_remove_disabled(const char *directory,
     struct atomic_save_error *error);
 
+/* OLC area files: a bare basename of 1..59 [A-Za-z0-9_-] bytes plus ".are",
+ * never a path. area.lst is its own fixed basename. */
+int atomic_save_area_name_valid(const char *name);
+enum atomic_save_result atomic_save_area(const char *directory, const char *name,
+    atomic_save_writer writer, void *context, struct atomic_save_error *error);
+enum atomic_save_result atomic_save_area_list(const char *directory,
+    atomic_save_writer writer, void *context, struct atomic_save_error *error);
+
 /* Name is an ASCII alphabetic player name, 1..255 bytes (not a path). */
 int atomic_save_name_valid(const char *name);
 enum atomic_save_result atomic_save(const char *directory, const char *name,

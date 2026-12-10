@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT,SRC,make_values
 from identify_source import without_identify_stage
 from progress_metrics_source import without_progress_metrics_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class MessageFormatCatalog(unittest.TestCase):
     def test_shared_limit_and_completion_used_by_all_dialects(self):
@@ -42,7 +43,7 @@ class MessageFormatCatalog(unittest.TestCase):
                   "merc.h":"3b098a58b44542ce99b83b66d9ea780932642300",
                   "interp.c":"cd18b4a21c44e1c1dc9db1caf42caffd35235c67"}
         for path,sha in expected.items():
-            b=(SRC/path).read_bytes()
+            b=sweep_bytes(SRC/path)
             from werewolf_source import without_werewolf_stage
             b=without_werewolf_stage(b.decode()).encode()
             if path=="magic.c": b=without_identify_stage(b.decode()).encode()
@@ -53,7 +54,7 @@ class MessageFormatCatalog(unittest.TestCase):
             if path=="merc.h":
                 b=b.replace(b"    int                 hybrid_forms_present;\n",b"")
             self.assertEqual(hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),sha)
-        source=(SRC/"core.c").read_text()
+        source=sweep_text(SRC/"core.c")
         self.assertEqual(re.findall(r"^void (\w+)\(",source,re.M),["act","act2","kavitem"])
 
     def test_real_engine_native_golden_and_boundary_tests_wired(self):

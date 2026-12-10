@@ -5,11 +5,12 @@ import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_monk_buffs_catalog import without_favour_dawn_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class HybridResourceCatalog(unittest.TestCase):
     def test_native_update_except_owned_hook_and_checked_debits(self):
-        text=without_favour_dawn_stage((SRC/"update.c").read_text())
+        text=without_favour_dawn_stage(sweep_text(SRC/"update.c"))
         include='#include "classes/hybrid/resources.h"\n'
         hook='\t    hybrid_secondary_mobile_update(ch);\n'
         self.assertEqual(text.count(include),1)
@@ -25,7 +26,7 @@ class HybridResourceCatalog(unittest.TestCase):
             five,"\t\t    ch->blood[BLOOD_CURRENT] -= 5;").encode()
         digest=hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest()
         self.assertEqual(digest,"7095ed57455edd4950fa766a55d69810e8122c4d")
-        original=(SRC/"update.c").read_text()
+        original=sweep_text(SRC/"update.c")
         self.assertLess(original.index("else if (IS_DROW(ch))"),
                         original.index("hybrid_secondary_mobile_update(ch);"))
         self.assertLess(original.index("hybrid_secondary_mobile_update(ch);"),
@@ -48,7 +49,7 @@ class HybridResourceCatalog(unittest.TestCase):
         self.assertIn("hybrid_state_valid(&candidate)",text)
 
     def test_no_inferred_activation_or_randomness(self):
-        text=(SRC/"classes/hybrid/resources.c").read_text()
+        text=sweep_text(SRC/"classes/hybrid/resources.c")
         self.assertNotRegex(text,r"\b(?:SET_BIT|REMOVE_BIT|TOGGLE_BIT|number_range|number_percent|interpret|do_\w+)\s*\(")
         self.assertIn("hybrid_live_secondary(ch)",text)
         self.assertIn("!IS_PLAYING(ch->desc)",text)

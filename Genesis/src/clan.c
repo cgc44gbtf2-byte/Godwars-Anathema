@@ -76,7 +76,14 @@ void do_fangs( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !IS_DRAGON(ch))
+    /* A secondary Vampire's fangs and Protean claws, used when the
+     * original class has no fangs or claws of its own. */
+    const bool vamp = IS_VAMPIRE(ch) ||
+        (hybrid_vamp_secondary(ch) && !IS_WEREWOLF(ch) && !IS_DRAGON(ch));
+    /* A secondary Dragon's Fangs: the same toggle, in Dragon Form only. */
+    const bool dragon_ready = !IS_DRAGON(ch) &&
+        hybrid_power_dragon(ch, DRAG_FANGS) && IS_POLYAFF(ch, POLY_DRAGONFORM);
+    if (!dragon_ready && !vamp && !IS_WEREWOLF(ch) && !IS_DRAGON(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -87,7 +94,7 @@ void do_fangs( CHAR_DATA *ch, char *argument )
 	stc("You must have Fangs and be in Dragonform.\n\r",ch);
 	return;
     }
-    if (IS_VAMPIRE(ch) && ch->pcdata->wolf > 0)
+    if (vamp && VAMP_RAGE(ch) > 0)
     {
 	send_to_char("Your beast won't let you retract your fangs.\n\r",ch);
 	return;
@@ -115,12 +122,19 @@ void do_claws( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !IS_DRAGON(ch))
+    /* A secondary Vampire's fangs and Protean claws, used when the
+     * original class has no fangs or claws of its own. */
+    const bool vamp = IS_VAMPIRE(ch) ||
+        (hybrid_vamp_secondary(ch) && !IS_WEREWOLF(ch) && !IS_DRAGON(ch));
+    /* A secondary Dragon's Claws: the same toggle, in Dragon Form only. */
+    const bool dragon_ready = !IS_DRAGON(ch) &&
+        hybrid_power_dragon(ch, DRAG_CLAWS) && IS_POLYAFF(ch, POLY_DRAGONFORM);
+    if (!dragon_ready && !vamp && !IS_WEREWOLF(ch) && !IS_DRAGON(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_PROTEAN) < 2)
+    if (!dragon_ready && vamp && get_disc(ch,DISC_PROTEAN) < 2)
     {
 	send_to_char("You require level 2 Protean to use Claws.\n\r",ch);
 	return;
@@ -133,9 +147,9 @@ void do_claws( CHAR_DATA *ch, char *argument )
 
     if (IS_VAMPAFF(ch,VAM_CLAWS) )
     {
-	if (IS_VAMPIRE(ch)) 
+	if (vamp) 
 	{
-	    if (ch->pcdata->wolf > 0)
+	    if (VAMP_RAGE(ch) > 0)
 	    {
 		stc("Your beast won't let you retract your claws.\n\r",ch);
 		return;
@@ -143,7 +157,7 @@ void do_claws( CHAR_DATA *ch, char *argument )
 	    send_to_char("Your claws slide back under your nails.\n\r",ch);
 	    act("$n's claws slide back under $s nails.", ch, NULL, NULL, TO_ROOM);
 	}
-	else if (IS_WEREWOLF(ch) && get_auspice(ch, AUSPICE_AHROUN) >= 3)
+	else if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch, AUSPICE_AHROUN) >= 3)
 	{
 	    send_to_char("Your gleaming silver talons slide back into your fingers.\n\r",ch);
 	    act("$n's gleaming silver talons slide back into $s fingers.",ch,NULL,NULL,TO_ROOM);
@@ -158,12 +172,12 @@ void do_claws( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (IS_VAMPIRE(ch)) 
+    if (vamp) 
     {
 	send_to_char("Sharp claws extend from under your finger nails.\n\r",ch);
 	act("Sharp claws extend from under $n's finger nails.", ch, NULL, NULL, TO_ROOM);
     }
-    else if (IS_WEREWOLF(ch) && get_auspice(ch, AUSPICE_AHROUN) >= 3) 
+    else if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch, AUSPICE_AHROUN) >= 3) 
     {
 	send_to_char("Gleaming silver talons extend from your fingers.\n\r",ch);
 	act("Gleaming silver talons extend from $n's fingers.",ch,NULL,NULL,TO_ROOM);
@@ -188,7 +202,11 @@ void do_nightsight( CHAR_DATA *ch, char *argument )
 
     /* A learned secondary grant supplies this same toggle, not a second
      * effect or permission to use any other original-parent power. */
-    const bool drow_ready = hybrid_power_drow(ch, DROW_NIGHT);
+    const bool drow_ready = hybrid_power_drow(ch, DROW_NIGHT) ||
+        (!IS_DRAGON(ch) && hybrid_power_dragon(ch, DRAG_NIGHT)) ||
+        (!IS_WEREWOLF(ch) && get_breed(ch, BREED_METIS) >= 3) ||
+        (!IS_MAGE(ch) && hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MFOR) >= 1) ||
+        (!IS_VAMPIRE(ch) && get_disc(ch, DISC_PROTEAN) >= 1);
     if (!drow_ready && !IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !IS_DROW(ch) && !IS_DRAGON(ch) && !IS_MAGE(ch) )
     {
 	send_to_char("Huh?\n\r",ch);
@@ -223,7 +241,7 @@ void do_nightsight( CHAR_DATA *ch, char *argument )
 
     if (IS_VAMPAFF(ch, VAM_NIGHTSIGHT) )
     {
-	if (IS_VAMPIRE(ch) && ch->pcdata->wolf > 0)
+	if (VAMP_PARENT(ch) && VAMP_RAGE(ch) > 0)
 	{
 	    stc("Not while your beast is in control.\n\r",ch);
 	    return;
@@ -467,13 +485,14 @@ void do_mask( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_OBFUSCATE) < 2)
+    if (VAMP_PARENT(ch) && get_disc(ch,DISC_OBFUSCATE) < 2)
     {
 	send_to_char("You require level 2 Obfuscate to use Mask of a Thousand Faces.\n\r",ch);
 	return;
@@ -628,11 +647,12 @@ void do_change( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_PROTEAN) < 4)
     {
@@ -807,7 +827,7 @@ void do_shadowplane( CHAR_DATA *ch, char *argument )
     argument = one_argument(argument, arg);
 
     if (IS_NPC(ch)) return;
-    if (!IS_SORCERER(ch) && !IS_WEREWOLF(ch) && ch->in_room->vnum != ROOM_VNUM_TEMPLE)
+    if (!hybrid_power_parent(ch, CLASS_SORCERER) && !IS_WEREWOLF(ch) && ch->in_room->vnum != ROOM_VNUM_TEMPLE)
     {
 	stc("You may only transfer to the Umbra at Temple.\n\r", ch);
 	return;
@@ -858,7 +878,17 @@ return;
         HYBRID_TRAIN_MONK, MONK_MANTRA) >= 1;
     /* Independent learned sources share one toggle and one native wait. */
     const bool drow_ready = hybrid_power_drow(ch, DROW_SIGHT);
-    const bool heighten_ready = monk_ready || drow_ready;
+    const bool highlander_ready = !IS_HIGHLANDER(ch) && hybrid_power_rank(ch,
+        CLASS_HIGHLANDER, HYBRID_TRAIN_HIGHLAND, HIGH_ABILITY) >= 1;
+    const bool ninja_ready = !IS_NINJA(ch) &&
+        hybrid_ninja_rank(ch, NINJA_SORA) >= 4;   /* Kanzuite, free */
+    const bool dragon_ready = !IS_DRAGON(ch) &&
+        hybrid_power_dragon(ch, DRAG_TRUESIGHT);
+    const bool ww_ready = !IS_WEREWOLF(ch) && get_breed(ch, BREED_LUPUS) >= 1;
+    const bool mage_ready = !IS_MAGE(ch) && hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MMIN) >= 1;
+    const bool vamp_ready = !IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 1;
+    const bool heighten_ready = monk_ready || drow_ready || highlander_ready ||
+        ninja_ready || dragon_ready || ww_ready || mage_ready || vamp_ready;
 
     if (!heighten_ready && !IS_DRAGON(ch) && !IS_DROW(ch) && !IS_HIGHLANDER(ch) && !IS_MONK(ch)
      && !IS_NINJA(ch) && !IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !IS_MAGE(ch))
@@ -909,8 +939,10 @@ return;
 	return;
     }
   
-    /* Nightstalker awareness activates for 60 Ki; dismissal above is free. */
-    if (IS_NIGHTSTALKER(ch)) {
+    /* Nightstalker awareness activates for 60 Ki; dismissal above is free.
+     * A learned secondary source supplies the same toggle free, as it does
+     * for every other original, and never spends the Ninja's Ki. */
+    if (IS_NIGHTSTALKER(ch) && !heighten_ready) {
         if (ch->pcdata->ninja[NINJA_KI] < 60) {
             stc("You need 60 Ki to heighten your Nightstalker senses.\n\r", ch);
             return;
@@ -937,7 +969,7 @@ void do_soulmask( CHAR_DATA *ch, char *argument )
     if ( IS_NPC(ch) )
 	return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -996,7 +1028,7 @@ void do_soulmask( CHAR_DATA *ch, char *argument )
     }
     value = is_number( arg2 ) ? atoi( arg2 ) : -10000;
 
-    switch (ch->vampgen)
+    switch (VAMP_GEN(ch))
     {
 	default: max_stat = 5;  break;
 	case 1:  max_stat = 10; break;
@@ -1133,16 +1165,36 @@ void do_scry( CHAR_DATA *ch, char *argument )
         HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2;
     /* Spider Eyes grants the same use, not extra range or shield bypass. */
     const bool drow_ready = hybrid_power_drow(ch, DROW_EYES);
-    const bool free_scry = monk_ready || drow_ready;
+    /* Kanzuite (Sora 4) is free for native Ninjas too. */
+    const bool ninja_ready = !IS_NINJA(ch) &&
+        hybrid_ninja_rank(ch, NINJA_SORA) >= 4;
+    const bool dragon_ready = !IS_DRAGON(ch) && hybrid_power_dragon(ch, DRAG_SCRY);
+    const bool ww_ready = !IS_WEREWOLF(ch) && get_breed(ch, BREED_LUPUS) >= 2;
+    const bool vamp_ready = !IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 3;
+    /* The Fae hear far-off things on the wind (windwhisper sight). */
+    const bool free_scry = monk_ready || drow_ready || ninja_ready || dragon_ready ||
+        ww_ready || vamp_ready || IS_FAE(ch);
+    /* A secondary Mage's Mind 2, used only when the original's own route
+     * is missing; it costs the native Mage's 500 mana. */
+    const bool native_scry = IS_ITEMAFF(ch, ITEMA_VISION) || IS_BUI(ch) ||
+        (IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) >= 4) ||
+        (IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 3) ||
+        (IS_WEREWOLF(ch) && get_breed(ch, BREED_LUPUS) >= 2) ||
+        (IS_DROW(ch) && get_drow(ch, DROW_EYES)) ||
+        (IS_DRAGON(ch) && IS_DRAGAFF(ch, DRAG_SCRY)) ||
+        (IS_MONK(ch) && get_monk(ch, MONK_MANTRA) >= 2);
+    const bool mage_route = !IS_MAGE(ch) && !free_scry && !native_scry &&
+        hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MMIN) >= 2;
 
     if (!IS_VAMPIRE(ch) && !IS_NINJA(ch) && !IS_ITEMAFF(ch, ITEMA_VISION) && !IS_WEREWOLF(ch)
-     && !IS_DROW(ch) && !IS_DRAGON(ch) && !IS_MONK(ch) && !IS_MAGE(ch) && !IS_BUI(ch) && !free_scry)
+     && !IS_DROW(ch) && !IS_DRAGON(ch) && !IS_MONK(ch) && !IS_MAGE(ch) && !IS_BUI(ch) && !free_scry
+     && !mage_route)
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
 
-    if (!IS_ITEMAFF(ch,ITEMA_VISION) && !free_scry)
+    if (!IS_ITEMAFF(ch,ITEMA_VISION) && !free_scry && !mage_route)
     {
 	if (IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) < 4)
 	{
@@ -1181,7 +1233,7 @@ void do_scry( CHAR_DATA *ch, char *argument )
 	}
     }
 
-    if (IS_MAGE(ch) && !free_scry)
+    if ((IS_MAGE(ch) || mage_route) && !free_scry)
     {
         if (ch->mana < 500)
         {
@@ -1209,8 +1261,8 @@ void do_scry( CHAR_DATA *ch, char *argument )
 	    snprintf(buf, sizeof(buf), "%.*s: ", (int)(sizeof(buf) - sizeof(": ")),
 	             label != NULL ? label : "Someone");
 	    send_to_char(buf,ch);
-	    if (!IS_MORE(victim, MORE_SHIELDED) || IS_IMM(ch) || (IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 6)
-	     || (IS_WEREWOLF(ch) && get_breed(ch, BREED_LUPUS) == 5))
+	    if (!IS_MORE(victim, MORE_SHIELDED) || IS_IMM(ch) || (VAMP_PARENT(ch) && get_disc(ch, DISC_AUSPEX) >= 6)
+	     || (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_breed(ch, BREED_LUPUS) == 5))
 		snprintf(buf, sizeof(buf), "%.*s.\n\r", (int)(sizeof(buf) - sizeof(".\n\r")),
 		         victim->in_room->name != NULL ? victim->in_room->name : "(unknown)");
 	    else
@@ -1238,7 +1290,7 @@ void do_scry( CHAR_DATA *ch, char *argument )
     {
 	send_to_char("You are unable to locate them.\n\r",ch);
 	if (!IS_NPC(victim) && ch != victim && IS_MORE(victim, MORE_GUARDIAN) 
-         && (!IS_WEREWOLF(ch) || get_breed(ch,BREED_HOMID) < 5))
+         && (!hybrid_power_parent(ch, CLASS_WEREWOLF) || get_breed(ch,BREED_HOMID) < 5))
 	{
 	    guardian_message( victim );
 	    act("$n just failed to use Scry on you.",ch,NULL,victim,TO_VICT);
@@ -1272,7 +1324,7 @@ void do_scry( CHAR_DATA *ch, char *argument )
     ch->in_room = chroom;
 
     if ((!IS_NPC(victim) && ch != victim && IS_MORE(victim, MORE_GUARDIAN) 
-     && (!IS_WEREWOLF(ch) || get_breed(ch,BREED_HOMID) < 5)) && !IS_BUI(ch))
+     && (!hybrid_power_parent(ch, CLASS_WEREWOLF) || get_breed(ch,BREED_HOMID) < 5)) && !IS_BUI(ch))
     {
 	guardian_message( victim );
 	act("$n just used Scry on you.",ch,NULL,victim,TO_VICT);
@@ -1299,52 +1351,70 @@ void do_readaura( CHAR_DATA *ch, char *argument )
         HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2;
     /* Each learned source supplies the same free reading, not a second use. */
     const bool drow_ready = hybrid_power_drow(ch, DROW_READ);
-    const bool free_aura = monk_ready || drow_ready;
+    const bool ninja_ready = !IS_NINJA(ch) &&
+        hybrid_ninja_rank(ch, NINJA_SORA) >= 4;   /* Kanzuite */
+    const bool dragon_ready = !IS_DRAGON(ch) && hybrid_power_dragon(ch, DRAG_READAURA);
+    const bool ww_ready = !IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_GLASS_WALKERS) >= 2;
+    const bool vamp_ready = !IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 2;
+    const bool free_aura = monk_ready || drow_ready || ninja_ready || dragon_ready ||
+        ww_ready || vamp_ready || IS_FAE(ch);
+    /* A secondary Mage's Life 1, used only when the original's own route is
+     * missing; it costs the native Mage's 500 mana. */
+    const bool native_aura = IS_ITEMAFF(ch, ITEMA_VISION) ||
+        (IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) >= 4) ||
+        (IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) >= 2) ||
+        (IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_GLASS_WALKERS) >= 2) ||
+        (IS_DROW(ch) && get_drow(ch, DROW_READ)) ||
+        (IS_DRAGON(ch) && IS_DRAGAFF(ch, DRAG_READAURA)) ||
+        (IS_MONK(ch) && get_monk(ch, MONK_MANTRA) >= 2);
+    const bool mage_route = !IS_MAGE(ch) && !free_aura && !native_aura &&
+        hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MLIF) >= 1;
 
     if (!IS_VAMPIRE(ch) && !IS_ITEMAFF(ch, ITEMA_VISION) && !IS_WEREWOLF(ch)
-     && !IS_NINJA(ch) && !IS_DROW(ch) && !IS_DRAGON(ch) && !IS_MONK(ch) && !IS_MAGE(ch) && !free_aura)
+     && !IS_NINJA(ch) && !IS_DROW(ch) && !IS_DRAGON(ch) && !IS_MONK(ch) && !IS_MAGE(ch) && !free_aura
+     && !mage_route)
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (!free_aura && IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) < 4)
+    if (!free_aura && !mage_route && IS_NINJA(ch) && get_ninja(ch, NINJA_SORA) < 4)
     {
 	send_to_char("You need Sora 4.\n\r", ch);
 	return;
     }
-    else if (!free_aura && IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) < 2)
+    else if (!free_aura && !mage_route && IS_VAMPIRE(ch) && get_disc(ch, DISC_AUSPEX) < 2)
     {
 	send_to_char("You require level 2 Auspex to Read somethings Aura.\n\r",ch);
 	return;
     }
-    else if (!free_aura && IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_GLASS_WALKERS) < 2)
+    else if (!free_aura && !mage_route && IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_GLASS_WALKERS) < 2)
     {
 	stc("You require Glass Walkers 2 to use Cybersenses.\n\r",ch);
 	return;
     }
-    else if (!free_aura && IS_DROW(ch) && !get_drow(ch, DROW_READ))
+    else if (!free_aura && !mage_route && IS_DROW(ch) && !get_drow(ch, DROW_READ))
     {
         stc("You need to obtain readaura first.\n\r",ch);
         return;
     }
-    else if(!free_aura && IS_DRAGON(ch) &&!IS_DRAGAFF(ch, DRAG_READAURA))
+    else if(!free_aura && !mage_route && IS_DRAGON(ch) &&!IS_DRAGAFF(ch, DRAG_READAURA))
     {
 	stc("You do not yet have the ability to read someone's aura.\n\r",ch);
 	return;
     }
-    else if (!free_aura && IS_MONK(ch) && get_monk(ch, MONK_MANTRA) < 2)
+    else if (!free_aura && !mage_route && IS_MONK(ch) && get_monk(ch, MONK_MANTRA) < 2)
     {
 	stc("You need Mantra 2 for Trio Mantra.\n\r", ch);
 	return;
     }
-    else if (!free_aura && IS_MAGE(ch) && ch->spheres[MLIF] < 1)
+    else if (!free_aura && !mage_route && IS_MAGE(ch) && ch->spheres[MLIF] < 1)
     {
 	stc("You do not have enough knowledge of the life sphere to use read aura.\n\r", ch);
 	return;
     }
 
-    if (IS_MAGE(ch) && !free_aura)
+    if ((IS_MAGE(ch) || mage_route) && !free_aura)
     {
 	if (ch->mana < 500)
 	{
@@ -1435,7 +1505,7 @@ void do_readaura( CHAR_DATA *ch, char *argument )
     stc(buf,ch);
 
     if (!IS_NPC(victim) && ch != victim && IS_MORE(victim, MORE_GUARDIAN)
-     && (!IS_WEREWOLF(ch) || get_breed(ch, BREED_HOMID) < 5))
+     && (!hybrid_power_parent(ch, CLASS_WEREWOLF) || get_breed(ch, BREED_HOMID) < 5))
     {
 	guardian_message( victim );
 	act("$n just used Read Aura on you.",ch,NULL,victim,TO_VICT);
@@ -1456,8 +1526,13 @@ void do_shield( CHAR_DATA *ch, char *argument )
         REMOVE_BIT(ch->more, MORE_SHIELDED);
         return;
     }
+    /* Independent learned sources share one toggle. */
     const bool monk_ready = hybrid_power_rank(ch, CLASS_MONK,
-        HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2;
+        HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2 ||
+        (!IS_DRAGON(ch) && hybrid_power_dragon(ch, DRAG_SHIELD)) ||
+        (!IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_SILVER_FANGS) >= 4) ||
+        (!IS_MAGE(ch) && hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MMIN) >= 3) ||
+        (!IS_VAMPIRE(ch) && get_disc(ch, DISC_OBFUSCATE) >= 6);
     if (!IS_VAMPIRE(ch) && !IS_DRAGON(ch) && !IS_WEREWOLF(ch) && !IS_MONK(ch) && !IS_MAGE(ch) && !monk_ready)
     {
 	stc("Huh?\n\r",ch);
@@ -1499,11 +1574,12 @@ void do_serpent( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_SERPENTIS) < 4)
     {
@@ -1565,9 +1641,9 @@ void beast_rage( CHAR_DATA *ch )
     CHAR_DATA *vch;
     CHAR_DATA *vch_next;
 
-    if (IS_NPC(ch) || !IS_VAMPIRE(ch)) return;
+    if (IS_NPC(ch) || !VAMP_PARENT(ch)) return;
 
-    if (ch->pcdata->wolf < 1) return;
+    if (VAMP_RAGE(ch) < 1) return;
     if (ch->position < POS_SLEEPING) return;
     if (ch->position == POS_FIGHTING) return;
     if (ch->position < POS_FIGHTING) do_stand(ch,"");
@@ -1592,8 +1668,8 @@ void beast_rage( CHAR_DATA *ch )
 	    return;
     	}
     }
-    if (ch->pcdata->wolf > 0) ch->pcdata->wolf--;
-    if (ch->pcdata->wolf > 0 && number_percent() <= 25)
+    if (VAMP_RAGE(ch) > 0) VAMP_RAGE(ch)--;
+    if (VAMP_RAGE(ch) > 0 && number_percent() <= 25)
     {
 	switch (number_range(1, 8))
 	{
@@ -1637,11 +1713,11 @@ void beast_rage( CHAR_DATA *ch )
 
 void vamp_rage( CHAR_DATA *ch )
 {
-    if (IS_NPC(ch) || !IS_VAMPIRE(ch)) return;
+    if (IS_NPC(ch) || !VAMP_PARENT(ch)) return;
     send_to_char("You scream with rage as the beast within consumes you!\n\r",ch);
     act("$n screams with rage as $s inner beast consumes $m!.", ch, NULL, NULL, TO_ROOM);
-    if (ch->beast > 0) do_beastlike(ch,"");
-    if ( ch->pcdata->wolf >= (ch->beast * 0.5) ) return;
+    if (VAMP_BEAST(ch) > 0) do_beastlike(ch,"");
+    if ( VAMP_RAGE(ch) >= (VAMP_BEAST(ch) * 0.5) ) return;
     if (!IS_VAMPAFF(ch, VAM_NIGHTSIGHT) && get_disc(ch,DISC_PROTEAN) > 0) 
 	do_nightsight(ch,"");
     if (!IS_VAMPAFF(ch, VAM_FANGS)) do_fangs(ch,"");
@@ -1649,7 +1725,7 @@ void vamp_rage( CHAR_DATA *ch )
 	do_claws(ch,"");
     send_to_char("You bare your fangs and growl as your inner beast consumes you.\n\r",ch);
     act("$n bares $s fangs and growls as $s inner beast consumes $m.",ch,NULL,NULL,TO_ROOM);
-    ch->pcdata->wolf += number_range(10,20);
+    VAMP_RAGE(ch) += number_range(10,20);
     WAIT_STATE(ch,12);
     return;
 }
@@ -1663,7 +1739,7 @@ void do_feed( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -1699,7 +1775,7 @@ void do_feed( CHAR_DATA *ch, char *argument )
 	send_to_char("They refuse to drink your blood.\n\r",ch);
 	return;
     }
-    if ( ch->blood[BLOOD_CURRENT] < 10)
+    if ( VAMP_BLOOD(ch)[BLOOD_CURRENT] < 10)
     {
 	send_to_char("You don't have enough blood.\n\r",ch);
 	return;
@@ -1714,7 +1790,7 @@ void do_feed( CHAR_DATA *ch, char *argument )
 	act("$n feeds you some blood from $s open wrist.", ch, NULL, victim, TO_VICT);
 
     blood = number_range(5, 10);
-    ch->blood[BLOOD_CURRENT] -= blood;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= blood;
     victim->blood[BLOOD_CURRENT] += blood;
     if (victim->blood[BLOOD_CURRENT] >= victim->blood[BLOOD_POOL])
     {
@@ -1926,6 +2002,27 @@ void do_upkeep( CHAR_DATA *ch, char *argument )
 	if (get_tribe(ch, TRIBE_SILENT_STRIDERS) > 1)
 	    send_to_char("Your body has the resistance of Messanger's Fortitude.\n\r",ch);
     }
+    else if (IS_FAE(ch))
+    {
+	char fae_buf[MAX_STRING_LENGTH];
+	send_to_char("-------------------------------------------------------------------------------\n\r",ch);
+	send_to_char("                              -= Fae upkeep =-\n\r",ch);
+	send_to_char("-------------------------------------------------------------------------------\n\r",ch);
+	if (fae_clan(ch) != FAE_CLAN_NONE)
+	{
+	    snprintf(fae_buf, sizeof fae_buf, "You belong to the %s; its faestorm strikes half again as hard.\n\r",
+		fae_clan_name(fae_clan(ch)));
+	    send_to_char(fae_buf,ch);
+	}
+	if (IS_POLYAFF(ch, POLY_FAE)) send_to_char("You have released the glamour and stand in your true form.\n\r",ch);
+	if (IS_SET(ch->pcdata->powers[FAE_FLAGS], FAE_EARTHSHIELD))
+	    send_to_char("You are wrapped in the protective embrace of earth magic.\n\r",ch);
+	if (fae_resistance(ch) > 0)
+	{
+	    snprintf(fae_buf, sizeof fae_buf, "Elemental defence turns aside %ld%% of damage and magic.\n\r", fae_resistance(ch));
+	    send_to_char(fae_buf,ch);
+	}
+    }
     else if (IS_ELEM(ch))
     {
 	send_to_char("-------------------------------------------------------------------------------\n\r",ch);
@@ -1984,10 +2081,18 @@ void do_werewolf( CHAR_DATA *ch, char *argument )
     room = ch->in_room;
     argument = one_argument( argument != NULL ? argument : "", arg );
 
-    if (!IS_WEREWOLF(ch)) return;
+    /* The Werewolf parent's own rage: native, or a secondary's record
+     * (never a Vampire original's beast). */
+    long *rage = hybrid_ww_rage(ch);
+    if (rage == NULL) return;
     if (IS_SET(ch->act, PLR_WOLFMAN)) return;
-    if (ch->pcdata->wolf < 0 || ch->pcdata->wolf > LONG_MAX - 25) return;
+    if (*rage < 0 || *rage > LONG_MAX - 25) return;
     minimum_shift = !str_cmp(arg, "shift");
+
+    /* A Vampire parent's own form or a Gargoyle's statue is held; the
+     * shift waits (forms never stack). Native Werewolves never hold one. */
+    if (VAMP_PARENT(ch) && vamp_form_active(ch)) return;
+    if (gargoyle_statue(ch)) return;
 
     if (IS_POLYAFF(ch, POLY_MASK))
     {
@@ -1995,6 +2100,12 @@ void do_werewolf( CHAR_DATA *ch, char *argument )
         if (!combat_character_in_room(room, ch) || ch->hit <= 0 ||
             ch->position < POS_FIGHTING) return;
     }
+
+    /* A Werewolf hybrid's Chimera, Phoenix or Dragon Form ends before the involuntary
+     * shift: the two bodies never stack. Native Werewolves cannot hold them. */
+    monk_chimera_revert(ch);
+    elem_phoenix_revert(ch);
+    dragon_form_revert(ch);
 
     SET_BIT(ch->act, PLR_WOLFMAN);
 
@@ -2034,12 +2145,12 @@ void do_werewolf( CHAR_DATA *ch, char *argument )
     free_string(ch->morph);
     ch->morph = str_dup(buf);
     if (minimum_shift)
-        ch->pcdata->wolf = 100;
+        *rage = 100;
     else
     {
-        ch->pcdata->wolf += 25;
-        if (get_auspice(ch, AUSPICE_AHROUN) >= 4) ch->pcdata->wolf = 300;
-        else if (ch->pcdata->wolf > 300) ch->pcdata->wolf = 300;
+        *rage += 25;
+        if (get_auspice(ch, AUSPICE_AHROUN) >= 4) *rage = 300;
+        else if (*rage > 300) *rage = 300;
     }
 
     update_style(ch);
@@ -2104,8 +2215,9 @@ void do_unwerewolf( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument != NULL ? argument : "", arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_WEREWOLF(ch)) return;
-    ch->pcdata->wolf = 0;
+    long *rage = hybrid_ww_rage(ch);
+    if (rage == NULL) return;
+    *rage = 0;
     if (!IS_SET(ch->act, PLR_WOLFMAN)) return;
     REMOVE_BIT(ch->act, PLR_WOLFMAN);
     free_string(ch->morph);
@@ -2173,48 +2285,6 @@ void do_favour( CHAR_DATA *ch, char *argument )
     else stc("Use induct, outcast or elder (officer); clan demote removes office.\n\r", ch);
 }
 
-void do_familiar( CHAR_DATA *ch, char *argument )
-{
-    CHAR_DATA *victim;
-    CHAR_DATA *familiar;
-    char arg[MAX_INPUT_LENGTH];
-
-    one_argument( argument, arg );
-
-    return;
-
-    if ( arg[0] == '\0' )
-    {
-	send_to_char( "What do you wish to make your familiar?\n\r", ch );
-	return;
-    }
-
-    if ( ( victim = get_char_room( ch, arg ) ) == NULL )
-    {
-	send_to_char( "They aren't here.\n\r", ch );
-	return;
-    }
-
-    if ( ch == victim )
-    {
-	send_to_char( "Become your own familiar?\n\r", ch );
-	return;
-    }
-
-    if ( !IS_NPC(victim) )
-    {
-	send_to_char( "Not on players.\n\r", ch );
-	return;
-    }
-
-    if ( ( familiar = ch->pcdata->familiar ) != NULL ) 
-	familiar->wizard = NULL;
-    ch->pcdata->familiar = victim;
-    victim->wizard = ch;
-    send_to_char("Ok.\n\r",ch);
-
-    return;
-}
 
 void do_fcommand( CHAR_DATA *ch, char *argument )
 {
@@ -2249,7 +2319,7 @@ void do_fcommand( CHAR_DATA *ch, char *argument )
 
     WAIT_STATE(ch, 6);
     if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-    interpret(victim,argument);
+    interpret_as(ch, victim, argument);
     if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
 
     return;
@@ -2297,41 +2367,46 @@ void do_flex( CHAR_DATA *ch, char *argument )
 void do_calm( CHAR_DATA *ch, char *argument )
 {
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return;
-    if (IS_WEREWOLF(ch) && ch->pcdata->wolf < 0)
+    /* Calm acts on the Werewolf parent's own rage (native or secondary). */
+    long *rage = hybrid_ww_rage(ch);
+    if (rage != NULL && *rage < 0)
     {
         send_to_char("Your rage needs staff review.\n\r", ch);
         return;
     }
 
-    if (!IS_WEREWOLF(ch) && !IS_NINJA(ch))
+    /* A Werewolf parent keeps its own Calm; a secondary Ninja's Michi
+     * then simply fades outside combat. */
+    const bool ninja_calm = rage == NULL && hybrid_power_parent(ch, CLASS_NINJA);
+    if (rage == NULL && !ninja_calm)
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
 
-    if (IS_NINJA(ch) && ch->pcdata->wolf > 0)
+    if (ninja_calm && *hybrid_ninja_michi(ch) > 0)
     {
 	stc("You control you actions and calm down.\n\r", ch);
-	ch->pcdata->wolf = 0;
+	*hybrid_ninja_michi(ch) = 0;
 	return;
     }
-    else if (IS_NINJA(ch))
+    else if (ninja_calm)
     {
 	send_to_char("You are not in the state of michi.\n\r", ch);
 	return;
     }
-    else if (IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_CHILDREN_OF_GAIA) < 1)
+    else if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch,TRIBE_CHILDREN_OF_GAIA) < 1)
     {
 	stc("You require Children of Gaia 1 to use Calm.\n\r",ch);
 	return;
     }
 
-    if (IS_SET(ch->act, PLR_WOLFMAN) || ch->pcdata->wolf > 0)
+    if (IS_SET(ch->act, PLR_WOLFMAN) || *rage > 0)
     {
 	send_to_char("You take a deep breath and calm yourself.\n\r",ch);
 	act("$n takes a deep breath and tries to calm $mself.",ch,NULL,NULL,TO_ROOM);
-	ch->pcdata->wolf -= number_range(25,50);
-	if (ch->pcdata->wolf < 100) do_unwerewolf(ch,"");
+	*rage -= number_range(25,50);
+	if (*rage < 100) do_unwerewolf(ch,"");
 	WAIT_STATE(ch,12);
 	return;
     }
@@ -2352,19 +2427,20 @@ void do_web( CHAR_DATA *ch, char *argument )
     /* Independent grants, one spell: a learned Drow web has its native free
      * activation even for Ninja originals. Otherwise retain the Ninja route. */
     const bool drow_ready = hybrid_power_drow(ch, DROW_WEB);
-    if (!IS_NINJA(ch) && !hybrid_power_parent(ch,CLASS_DROW))
+    const bool ninja = hybrid_power_parent(ch, CLASS_NINJA);
+    if (!ninja && !hybrid_power_parent(ch,CLASS_DROW))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (!IS_NINJA(ch) && !drow_ready)
+    if (!ninja && !drow_ready)
     {
         stc("You need to obtain Lloth's web first.\n\r",ch);
         return;
     }
 
-    if (!drow_ready && IS_NINJA(ch) && get_ninja(ch, NINJA_CHIKYU) < 8)
+    if (!drow_ready && ninja && hybrid_ninja_rank(ch, NINJA_CHIKYU) < 8)
     {
 	stc("You require 8 Chikyu.\n\r",ch);
 	return;
@@ -2389,7 +2465,7 @@ void do_web( CHAR_DATA *ch, char *argument )
         stc("Web cannot safely affect that target. Please tell staff.\n\r",ch);
         return;
     }
-    if (!drow_ready && IS_NINJA(ch) && ch->pcdata->ninja[NINJA_KI] < 10)
+    if (!drow_ready && ninja && *hybrid_ninja_field(ch, NINJA_KI) < 10)
     {
 	stc("You don't have enough Ki to use web.\n\r", ch);
 	return;
@@ -2399,7 +2475,7 @@ void do_web( CHAR_DATA *ch, char *argument )
     combat_room = ch->in_room;
     (*skill_table[sn].spell_fun) (sn, 50, ch, victim);
     if (!combat_character_in_room(combat_room, ch)) return;
-    if (!drow_ready && IS_NINJA(ch)) ch->pcdata->ninja[NINJA_KI] -= 10;
+    if (!drow_ready && ninja) *hybrid_ninja_field(ch, NINJA_KI) -= 10;
     WAIT_STATE(ch, 12);
     return;
 }
@@ -2438,7 +2514,7 @@ void do_powers( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!(IS_VAMPIRE(ch) || hybrid_vamp_secondary(ch)))
     {
 	if (IS_WEREWOLF(ch))
 	    do_wwpowers(ch, argument);
@@ -2536,7 +2612,7 @@ case DISC_POTENCE:
     if (get_disc(ch,DISC_DOMINATE) > 0)
     {
 	strcpy(buf,"Dominate: Command");
-	if (get_disc(ch,DISC_DOMINATE) >= 3) strcat(buf," Condition");
+	if (get_disc(ch,DISC_DOMINATE) >= 2) strcat(buf," Condition");
 	if (get_disc(ch,DISC_DOMINATE) >= 3) strcat(buf," Possession");
 	strcat(buf,".\n\r");
 	send_to_char(buf,ch);
@@ -2617,6 +2693,7 @@ case DISC_POTENCE:
 	if (get_disc(ch,DISC_SERPENTIS) > 1) strcat(buf," Tongue");
 	if (get_disc(ch,DISC_SERPENTIS) > 2) strcat(buf," Mummify");
 	if (get_disc(ch,DISC_SERPENTIS) > 3) strcat(buf," Serpent");
+	if (get_disc(ch,DISC_SERPENTIS) > 4) strcat(buf," Sbreath");
 	if (get_disc(ch,DISC_SERPENTIS) > 6) strcat(buf," Mark");
 	strcat(buf,".\n\r");
 	send_to_char(buf,ch);
@@ -2851,7 +2928,7 @@ void do_pigeon( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -2980,20 +3057,22 @@ void do_beckon( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch))
+    /* Either parent's route serves: Lupus 4 (native or secondary Werewolf)
+     * or Animalism 2 (native or secondary Vampire). */
+    const bool lupus_ready = get_breed(ch, BREED_LUPUS) >= 4;
+    const bool vamp_ready = VAMP_PARENT(ch) && get_disc(ch, DISC_ANIMALISM) >= 2;
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
 
-    if (IS_WEREWOLF(ch) && get_breed(ch,BREED_LUPUS) < 4)
+    if (!lupus_ready && !vamp_ready)
     {
-	stc("You require Lupus 4 to use Beast Life.\n\r",ch);
-	return;
-    }
-    else if (IS_VAMPIRE(ch) && get_disc(ch,DISC_ANIMALISM) < 2)
-    {
-	stc("You require level 2 Animalism to Beckon an animal.\n\r",ch);
+	if (VAMP_PARENT(ch) && !IS_WEREWOLF(ch))
+	    stc("You require level 2 Animalism to Beckon an animal.\n\r",ch);
+	else
+	    stc("You require Lupus 4 to use Beast Life.\n\r",ch);
 	return;
     }
 
@@ -3090,7 +3169,7 @@ void do_serenity( CHAR_DATA *ch, char *argument )
     if ( IS_NPC(ch) )
 	return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch))
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3100,7 +3179,7 @@ void do_serenity( CHAR_DATA *ch, char *argument )
     {
 	if (get_tribe(ch, TRIBE_CHILDREN_OF_GAIA) < 4)
 	{
-	    if (IS_WEREWOLF(ch))
+	    if (hybrid_power_parent(ch, CLASS_WEREWOLF))
 		send_to_char("You require the level 4 Children of Gaia power to use Serenity.\n\r",ch);
 	    else
 		send_to_char("You require level 3 Animalism to use Song of Serenity.\n\r",ch);
@@ -3115,13 +3194,17 @@ void do_serenity( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (IS_NPC(victim) || (!IS_VAMPIRE(victim) && !IS_SET(victim->act, PLR_WOLFMAN)))
+    if (IS_NPC(victim) || (!VAMP_PARENT(victim) && !IS_SET(victim->act, PLR_WOLFMAN)))
     {
 	send_to_char("They have no beast to suppress!\n\r",ch);
 	return;
     }
 
-    if ( victim->pcdata->wolf < 1 )
+    /* The controlling beast: a shifted Werewolf's rage, else the Vampire
+     * parent's frenzy (native field or a secondary's own record). */
+    long *beast_rage = IS_SET(victim->act, PLR_WOLFMAN) && hybrid_ww_rage(victim) ?
+        hybrid_ww_rage(victim) : hybrid_vamp_rage(victim);
+    if ( *beast_rage < 1 )
     {
 	if (ch == victim)
 	    send_to_char("But your beast is not controlling you.\n\r",ch);
@@ -3165,8 +3248,8 @@ void do_serenity( CHAR_DATA *ch, char *argument )
 
     send_to_char("You take a deep breath and force back your inner beast.\n\r",victim);
     act("$n takes a deep breath and forces back $s inner beast.",victim,NULL,NULL,TO_ROOM);
-    victim->pcdata->wolf = 0;
-    if (IS_WEREWOLF(victim)) do_unwerewolf(victim,"");
+    *beast_rage = 0;
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF)) do_unwerewolf(victim,"");
     if (effective_nightsight(victim) && !IS_POLYAFF(victim, POLY_ZULO))
 	do_nightsight(victim,"");
     if (IS_VAMPAFF(victim, VAM_FANGS) && !IS_POLYAFF(victim, POLY_ZULO)) 
@@ -3193,13 +3276,13 @@ void do_unveil( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_AUSPEX) < 4)
+    if (VAMP_PARENT(ch) && get_disc(ch,DISC_AUSPEX) < 4)
     {
 	send_to_char("You require level 4 Auspex to Unveil the Shrouded Mind.\n\r",ch);
 	return;
@@ -3341,7 +3424,7 @@ void do_embrace( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -3355,7 +3438,7 @@ void do_embrace( CHAR_DATA *ch, char *argument )
 	    send_to_char("You are already being embraced.\n\r",ch);
 	    return;
 	}
-	if (number_percent() < ch->beast && ch->blood[0] < ch->blood[1])
+	if (number_percent() < VAMP_BEAST(ch) && VAMP_BLOOD(ch)[0] < VAMP_BLOOD(ch)[1])
 	{
 	    send_to_char("You are unable to stop drinking.\n\r",ch);
 	    WAIT_STATE(ch, 12);
@@ -3533,7 +3616,7 @@ void do_formillusion( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch))
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3543,7 +3626,7 @@ void do_formillusion( CHAR_DATA *ch, char *argument )
     {
 	if (get_tribe(ch, TRIBE_FIANNA) < 3)
 	{
-	    if (IS_WEREWOLF(ch))
+	    if (hybrid_power_parent(ch, CLASS_WEREWOLF))
 		send_to_char("You require the level 3 Fianna power to create an Illusionary Form.\n\r",ch);
 	    else
 		send_to_char("You require level 2 Chimerstry to create an Illusionary Form.\n\r",ch);
@@ -3643,7 +3726,7 @@ void do_cloneobject( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch))
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3653,7 +3736,7 @@ void do_cloneobject( CHAR_DATA *ch, char *argument )
     {
 	if (get_tribe(ch, TRIBE_FIANNA) < 4)
 	{
-	    if (IS_WEREWOLF(ch))
+	    if (hybrid_power_parent(ch, CLASS_WEREWOLF))
 		send_to_char("You require the level 4 Fianna power to use Clone Object.\n\r",ch);
 	    else
 		send_to_char("You require level 3 Chimerstry to use Clone Object.\n\r",ch);
@@ -3744,7 +3827,7 @@ void do_rename( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3850,13 +3933,13 @@ void do_omnipotence( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_AUSPEX) < 6)
+    if (VAMP_PARENT(ch) && get_disc(ch,DISC_AUSPEX) < 6)
     {
 	send_to_char("You require level 6 Auspex to use Omnipotence.\n\r",ch);
 	return;
@@ -3866,7 +3949,7 @@ void do_omnipotence( CHAR_DATA *ch, char *argument )
 	if ( ( eye = ch->pcdata->familiar ) != NULL && 
 	    eye->pIndexData->vnum == MOB_VNUM_EYE) 
 	{
-	if(IS_VAMPIRE(ch))
+	if(VAMP_PARENT(ch))
 	    send_to_char( "You are no longer using your Omnipotence.\n\r",ch );
 	else
 	    send_to_char( "You are no longer using Send Vision.\n\r", ch);
@@ -3908,7 +3991,7 @@ void do_omnipotence( CHAR_DATA *ch, char *argument )
     {
 	if ( eye->pIndexData->vnum == MOB_VNUM_EYE ) 
 	{
-	    if(IS_VAMPIRE(ch))
+	    if(VAMP_PARENT(ch))
 	    send_to_char( "You have switched the target of your Omnipotence.\n\r",ch );
 	    else
 	    send_to_char("You send your vision to another.\n\r", ch);
@@ -4052,6 +4135,118 @@ void do_heal(CHAR_DATA *ch, char *argument )
 }
 
 
+/*
+ * Vampire clans, one for each discipline: the clan's main discipline is the
+ * one it is known for, and 'autoclass vampire <clan|main discipline>' picks
+ * it.  The first nine keep their original discipline order; disc[] fills
+ * cland[] exactly as before.
+ */
+static const VAMPIRE_CLAN_INFO vampire_clan_table[] =
+{
+    { "ventrue",            "Ventrue",                "dominate",      DISC_DOMINATE,      { DISC_DOMINATE, DISC_FORTITUDE, DISC_PRESENCE } },
+    { "nosferatu",          "Nosferatu",              "obfuscate",     DISC_OBFUSCATE,     { DISC_ANIMALISM, DISC_OBFUSCATE, DISC_POTENCE } },
+    { "brujah",             "Brujah",                 "potence",       DISC_POTENCE,       { DISC_CELERITY, DISC_POTENCE, DISC_PRESENCE } },
+    { "assamite",           "Assamite",               "quietus",       DISC_QUIETUS,       { DISC_CELERITY, DISC_OBFUSCATE, DISC_QUIETUS } },
+    { "gangrel",            "Gangrel",                "protean",       DISC_PROTEAN,       { DISC_ANIMALISM, DISC_FORTITUDE, DISC_PROTEAN } },
+    { "serpentsofthelight", "Serpents of the Light",  "serpentis",     DISC_SERPENTIS,     { DISC_OBFUSCATE, DISC_PRESENCE, DISC_SERPENTIS } },
+    { "lasombra",           "Lasombra",               "obtenebration", DISC_OBTENEBRATION, { DISC_DOMINATE, DISC_OBTENEBRATION, DISC_POTENCE } },
+    { "tzimisce",           "Tzimisce",               "vicissitude",   DISC_VICISSITUDE,   { DISC_AUSPEX, DISC_ANIMALISM, DISC_VICISSITUDE } },
+    { "ravnos",             "Ravnos",                 "chimerstry",    DISC_CHIMERSTRY,    { DISC_FORTITUDE, DISC_ANIMALISM, DISC_CHIMERSTRY } },
+    { "ahrimanes",          "Ahrimanes",              "animalism",     DISC_ANIMALISM,     { DISC_ANIMALISM, DISC_PRESENCE, DISC_PROTEAN } },
+    { "malkavian",          "Malkavian",              "auspex",        DISC_AUSPEX,        { DISC_AUSPEX, DISC_DOMINATE, DISC_OBFUSCATE } },
+    { "toreador",           "Toreador",               "celerity",      DISC_CELERITY,      { DISC_CELERITY, DISC_AUSPEX, DISC_PRESENCE } },
+    { "salubri",            "Salubri",                "fortitude",     DISC_FORTITUDE,     { DISC_FORTITUDE, DISC_AUSPEX, DISC_POTENCE } },
+    { "giovanni",           "Giovanni",               "necromancy",    DISC_NECROMANCY,    { DISC_NECROMANCY, DISC_DOMINATE, DISC_POTENCE } },
+    { "daughters",          "Daughters of Cacophony", "presence",      DISC_PRESENCE,      { DISC_PRESENCE, DISC_AUSPEX, DISC_FORTITUDE } },
+    { "tremere",            "Tremere",                "thaumaturgy",   DISC_THAUMATURGY,   { DISC_THAUMATURGY, DISC_AUSPEX, DISC_DOMINATE } },
+};
+
+const VAMPIRE_CLAN_INFO *vampire_clan_lookup(const char *name)
+{
+    if (name == NULL || name[0] == '\0') return NULL;
+    for (size_t i = 0; i < sizeof vampire_clan_table / sizeof vampire_clan_table[0]; i++)
+	if (!str_cmp(name, vampire_clan_table[i].key) || !str_cmp(name, vampire_clan_table[i].main_key))
+	    return &vampire_clan_table[i];
+    return NULL;
+}
+
+const VAMPIRE_CLAN_INFO *vampire_clan_by_name(const char *clan)
+{
+    if (clan == NULL || clan[0] == '\0') return NULL;
+    for (size_t i = 0; i < sizeof vampire_clan_table / sizeof vampire_clan_table[0]; i++)
+	if (!str_cmp(clan, vampire_clan_table[i].name)) return &vampire_clan_table[i];
+    return NULL;
+}
+
+/*
+ * Native clans for the classes without a discipline, tribe, sphere, colour or
+ * court: Drow houses, Ninja clans, Monk orders, Sorcerer orders by main
+ * colour and Elementalist circles by element.  The id is kept in cland[1],
+ * which these classes do not otherwise use, so a managed clan label never
+ * erases it.  Highlanders have no clans: they are hired as mercenaries.
+ */
+static const NATIVE_CLAN_INFO native_clan_table[] =
+{
+    { CLASS_DROW, 3001, "devir",     "House DeVir"     },
+    { CLASS_DROW, 3002, "arabani",   "House Arabani"   },
+    { CLASS_DROW, 3003, "azuviir",   "House Azuviir"   },
+    { CLASS_DROW, 3004, "baenrae",   "House Baenrae"   },
+    { CLASS_DROW, 3005, "oblodra",   "House Oblodra"   },
+    { CLASS_DROW, 3006, "xorlarrin", "House Xorlarrin" },
+    { CLASS_NINJA, 3101, "bishamon", "Bishamon" },
+    { CLASS_NINJA, 3102, "hotei",    "Hotei"    },
+    { CLASS_NINJA, 3103, "jurojin",  "Jurojin"  },
+    { CLASS_NINJA, 3104, "mudevi",   "Mudevi"   },
+    { CLASS_NINJA, 3105, "kotaro",   "Kotaro"   },
+    { CLASS_MONK, 3201, "shar",    "Shar"    },
+    { CLASS_MONK, 3202, "marduk",  "Marduk"  },
+    { CLASS_MONK, 3203, "heaven",  "Heaven"  },
+    { CLASS_SORCERER, 3301, "purple", "Purple Order" },
+    { CLASS_SORCERER, 3302, "red",    "Red Order"    },
+    { CLASS_SORCERER, 3303, "blue",   "Blue Order"   },
+    { CLASS_SORCERER, 3304, "green",  "Green Order"  },
+    { CLASS_SORCERER, 3305, "yellow", "Yellow Order" },
+    { CLASS_SORCERER, 3306, "black",  "Black Order"  },
+    { CLASS_ELEM, 3401, "fire",     "Circle of Fire"     },
+    { CLASS_ELEM, 3402, "water",    "Circle of Water"    },
+    { CLASS_ELEM, 3403, "earth",    "Circle of Earth"    },
+    { CLASS_ELEM, 3404, "wind",     "Circle of Wind"     },
+    { CLASS_ELEM, 3405, "sun",      "Circle of the Sun"  },
+    { CLASS_ELEM, 3406, "moon",     "Circle of the Moon" },
+    { CLASS_ELEM, 3407, "time",     "Circle of Time"     },
+    { CLASS_ELEM, 3408, "infinity", "Circle of Infinity" },
+};
+
+const NATIVE_CLAN_INFO *native_clan_lookup(long class_id, const char *key)
+{
+    if (key == NULL || key[0] == '\0') return NULL;
+    for (size_t i = 0; i < sizeof native_clan_table / sizeof native_clan_table[0]; i++)
+	if (native_clan_table[i].class_id == class_id && !str_cmp(key, native_clan_table[i].key))
+	    return &native_clan_table[i];
+    return NULL;
+}
+
+const NATIVE_CLAN_INFO *native_clan_of(const CHAR_DATA *ch)
+{
+    if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return NULL;
+    for (size_t i = 0; i < sizeof native_clan_table / sizeof native_clan_table[0]; i++)
+	if (native_clan_table[i].class_id == ch->class && native_clan_table[i].id == ch->pcdata->cland[1])
+	    return &native_clan_table[i];
+    return NULL;
+}
+
+/* Join a native clan chosen at autoclass. */
+static void native_clan_join(CHAR_DATA *ch, const NATIVE_CLAN_INFO *nc)
+{
+    char buf[MAX_STRING_LENGTH];
+    ch->pcdata->cland[1] = nc != NULL ? nc->id : 0;   /* a plain choice has no clan */
+    if (nc == NULL) return;
+    free_string(ch->clan);
+    ch->clan = str_dup(nc->name);
+    snprintf(buf, sizeof buf, "You are now of %s.\n\r", nc->name);
+    stc(buf, ch);
+}
+
 void do_autoclass( CHAR_DATA *ch, char *argument )
 {
     char arg1[MSL];
@@ -4084,16 +4279,26 @@ return;
     {
 	stc("Syntax: autoclass <class> <clan(if applicable)> \n\r", ch);
 	stc("Classes:\n\r", ch);
-	stc("Dragon, #PDrow#n, #cElementalist#n, #CHighlander#n, #pMage#n, #7Monk#n, #0Ninja#n, #LSorcerer#n, #rVampire#n, #oWerewolf#n.\n\r", ch);
+	stc("Dragon, #PDrow#n, #cElementalist#n, #gFae#n, #CHighlander#n, #pMage#n, #7Monk#n, #0Ninja#n, #LSorcerer#n, #rVampire#n, #oWerewolf#n.\n\r", ch);
 	stc("Clans:\n\r", ch);
 	stc("Dragon:  #oBronze#n, #RRed#n, #LBlue#n, #7Silver#n, #yGold#n, #0Black#n.\n\r", ch);
-	stc("#rVampire#n:\n\r", ch);
-stc("   Camarilla:   Ventrue, Nosferatu, Brujah\n\r", ch);
-	stc("   Sabbat:      Serpentsofthelight, Lasombra, Tzimisce \n\r", ch);
-stc("   Independent: Assamite, Gangrel, Ravnos\n\r", ch);
+	stc("#rVampire#n (clan, or its main discipline):\n\r", ch);
+stc("   Camarilla:   Ventrue, Nosferatu, Brujah, Malkavian, Toreador, Tremere\n\r", ch);
+	stc("   Sabbat:      Serpentsofthelight, Lasombra, Tzimisce, Ahrimanes\n\r", ch);
+stc("   Independent: Assamite, Gangrel, Ravnos, Giovanni, Salubri, Daughters\n\r", ch);
+	stc("#oWerewolf#n (optional tribe): Black Furies, Bone Gnawers, Children of Gaia, Fianna,\n\r"
+	    "   Get of Fenris, Glass Walkers, Red Talons, Shadow Lords, Silent Striders,\n\r"
+	    "   Silver Fangs, Stargazers, Uktena, Wendigos\n\r", ch);
 	stc("#pMage#n: Akashic, Celestial, Ecstasy, Dreamspeakers, Euthanatos, Hermes, Ether, Verbena, Virtual, Hollow\n\r", ch);
 stc("Ninja variant: autoclass ninja nightstalker (permanent class build).\n\r", ch);
+	stc("#PDrow#n houses: DeVir, Arabani, Azuviir, Baenrae, Oblodra, Xorlarrin\n\r", ch);
+	stc("#0Ninja#n clans: Bishamon, Hotei, Jurojin, Mudevi, Kotaro\n\r", ch);
+	stc("#7Monk#n orders: Shar, Marduk, Heaven\n\r", ch);
+	stc("#LSorcerer#n orders (main colour): Purple, Red, Blue, Green, Yellow, Black\n\r", ch);
+	stc("#cElementalist#n circles: Fire, Water, Earth, Wind, Sun, Moon, Time, Infinity\n\r", ch);
+	stc("#CHighlander#n: no clan; clan leaders and officers hire you as a mercenary.\n\r", ch);
 stc("Vampire variant: autoclass vampire gargoyle (Visceratika replaces Thaumaturgy).\n\r", ch);
+	stc("#gFae#n: Fire, Ice, Lightning (your court's main faestorm)\n\r", ch);
 
 	return;
     }
@@ -4114,79 +4319,21 @@ stc("Vampire variant: autoclass vampire gargoyle (Visceratika replaces Thaumatur
             ch->pcdata->cland[1] = ch->pcdata->cland[2] = -1;
             ch->pcdata->powers[DISC_THAUMATURGY] = -1;
         }
-	else if (!str_cmp(arg2, "ventrue"))
-	{
-    clan = "Ventrue";
-	    ch->pcdata->cland[0] = DISC_DOMINATE;
-	    ch->pcdata->cland[1] = DISC_FORTITUDE;
-	    ch->pcdata->cland[2] = DISC_PRESENCE;
-	}
-	else if (!str_cmp(arg2, "nosferatu"))
-	{
-    clan = "Nosferatu";
-	    ch->pcdata->cland[0] = DISC_ANIMALISM;
-	    ch->pcdata->cland[1] = DISC_OBFUSCATE;
-	    ch->pcdata->cland[2] = DISC_POTENCE;
-	}
-	else if (!str_cmp(arg2, "brujah"))
-	{
-    clan = "Brujah";
-	    ch->pcdata->cland[0] = DISC_CELERITY;
-	    ch->pcdata->cland[1] = DISC_POTENCE;
-	    ch->pcdata->cland[2] = DISC_PRESENCE;
-	}
-	else if (!str_cmp(arg2, "assamite"))
-	{
-    clan = "Assamite";
-	    ch->pcdata->cland[0] = DISC_CELERITY;
-	    ch->pcdata->cland[1] = DISC_OBFUSCATE;
-	    ch->pcdata->cland[2] = DISC_QUIETUS;
-	    ch->pcdata->powers[DISC_QUIETUS] = -1;
-	}
-	else if (!str_cmp(arg2, "gangrel"))
-	{
-    clan = "Gangrel";
-	    ch->pcdata->cland[0] = DISC_ANIMALISM;
-	    ch->pcdata->cland[1] = DISC_FORTITUDE;
-	    ch->pcdata->cland[2] = DISC_PROTEAN;
-	    ch->pcdata->powers[DISC_PROTEAN] = -1;
-	}
-	else if (!str_cmp(arg2, "serpentsofthelight"))
-	{
-    clan = "Serpents of the Light";
-	    ch->pcdata->cland[0] = DISC_OBFUSCATE;
-	    ch->pcdata->cland[1] = DISC_PRESENCE;
-	    ch->pcdata->cland[2] = DISC_SERPENTIS;
-	    ch->pcdata->powers[DISC_SERPENTIS] = -1;
-	}
-	else if (!str_cmp(arg2, "lasombra"))
-	{
-    clan = "Lasombra";
-	    ch->pcdata->cland[0] = DISC_DOMINATE;
-	    ch->pcdata->cland[1] = DISC_OBTENEBRATION;
-	    ch->pcdata->cland[2] = DISC_POTENCE;
-	    ch->pcdata->powers[DISC_OBTENEBRATION] = -1;
-	}
-	else if (!str_cmp(arg2, "tzimisce"))
-	{
-    clan = "Tzimisce";
-	    ch->pcdata->cland[0] = DISC_AUSPEX;
-	    ch->pcdata->cland[1] = DISC_ANIMALISM;
-	    ch->pcdata->cland[2] = DISC_VICISSITUDE;
-	    ch->pcdata->powers[DISC_VICISSITUDE] = -1;
-	}
-	else if (!str_cmp(arg2, "ravnos"))
-	{
-    clan = "Ravnos";
-	    ch->pcdata->cland[0] = DISC_FORTITUDE;
-            ch->pcdata->cland[1] = DISC_ANIMALISM;
-            ch->pcdata->cland[2] = DISC_CHIMERSTRY;
-            ch->pcdata->powers[DISC_CHIMERSTRY] = -1;
-	}
 	else
 	{
-	    do_autoclass(ch, "");
-	    return;
+	    const VAMPIRE_CLAN_INFO *info = vampire_clan_lookup(arg2);
+
+	    if (info == NULL)
+	    {
+		do_autoclass(ch, "");
+		return;
+	    }
+	    clan = info->name;
+	    for (int n = 0; n < 3; n++)
+	    {
+		ch->pcdata->cland[n] = info->disc[n];
+		ch->pcdata->powers[info->disc[n]] = -1;   /* clan disciplines are open */
+	    }
 	}
 
 free_string(ch->clan);
@@ -4216,6 +4363,19 @@ if (IS_GARGOYLE(ch))
 	    stc("You do not meet the requirements for this class.\n\r", ch);
 	    return;
 	}
+	{
+	    /* An optional tribe: 'autoclass werewolf silver fangs'. */
+	    char tribe_name[MSL];
+	    long tribe = -1;
+	    if (arg2[0] != '\0')
+	    {
+		snprintf(tribe_name, sizeof tribe_name, "%s %s", arg2, argument);
+		if ((tribe = werewolf_tribe_lookup(tribe_name)) < 0)
+		{
+		    do_autoclass(ch, "");
+		    return;
+		}
+	    }
 	ch->class = CLASS_WEREWOLF;
 	ch->pcdata->rank = 1;
 	ch->vampgen = 6;
@@ -4223,10 +4383,22 @@ if (IS_GARGOYLE(ch))
 	ch->pcdata->tgift[1] = -1;
 	ch->pcdata->tgift[2] = -1;
 	stc("You are now a #oWerewolf#n.\n\r", ch);
+	    if (tribe >= 0)
+	    {
+		/* The named tribe is the tribe gift and the clan. */
+		ch->pcdata->tgift[2] = tribe;
+		free_string(ch->clan);
+		ch->clan = str_dup(gift_tribe_name((int)tribe));
+		snprintf(tribe_name, sizeof tribe_name, "The %s are your tribe and clan.\n\r", gift_tribe_name((int)tribe));
+		stc(tribe_name, ch);
+	    }
 	stc("Use the #otribegift#n command to select your primary gifts.\n\r", ch);
+	}
     }
     else if (!str_cmp(arg1, "sorcerer"))
     {
+	const NATIVE_CLAN_INFO *nc = native_clan_lookup(CLASS_SORCERER, arg2);
+	if (arg2[0] && nc == NULL) { do_autoclass(ch, ""); return; }
 	if (raw_stat(ch, STAT_STR) < 2 || raw_stat(ch, STAT_DEX) < 2 || raw_stat(ch, STAT_CON) < 1
 	 || raw_stat(ch, STAT_INT) < 4 || raw_stat(ch, STAT_WIS) < 3)
 	{
@@ -4238,9 +4410,12 @@ if (IS_GARGOYLE(ch))
 	ch->vampgen = 4;
 ch->pcdata->apprentice[0] = 1;
 	stc("You are now a #LSorcerer#n.\n\r", ch);	
+	native_clan_join(ch, nc);
     }
     else if (!str_cmp(arg1, "monk"))
     {
+	const NATIVE_CLAN_INFO *nc = native_clan_lookup(CLASS_MONK, arg2);
+	if (arg2[0] && nc == NULL) { do_autoclass(ch, ""); return; }
 	if (raw_stat(ch, STAT_STR) < 2 || raw_stat(ch, STAT_DEX) < 3 || raw_stat(ch, STAT_CON) < 2
 	 || raw_stat(ch, STAT_INT) < 1 || raw_stat(ch, STAT_WIS) < 4)
 	{
@@ -4251,6 +4426,7 @@ ch->pcdata->apprentice[0] = 1;
 	ch->class = CLASS_MONK;
 	ch->vampgen = 4;
 	stc("You are now a #7Monk#n.\n\r", ch);
+	native_clan_join(ch, nc);
     }
     else if (!str_cmp(arg1, "dragon"))
     {
@@ -4291,9 +4467,10 @@ ch->pcdata->apprentice[0] = 1;
     }
     else if (!str_cmp(arg1, "ninja"))
     {
-if (arg2[0] && str_cmp(arg2, "nightstalker"))
+const NATIVE_CLAN_INFO *nc = native_clan_lookup(CLASS_NINJA, arg2);
+if (arg2[0] && str_cmp(arg2, "nightstalker") && nc == NULL)
 {
-    stc("Syntax: autoclass ninja [nightstalker]\n\r", ch);
+    stc("Syntax: autoclass ninja [nightstalker|bishamon|hotei|jurojin|mudevi|kotaro]\n\r", ch);
     return;
 }
 	if (raw_stat(ch, STAT_STR) < 3 || raw_stat(ch, STAT_DEX) < 4 || raw_stat(ch, STAT_CON) < 2
@@ -4305,12 +4482,15 @@ if (arg2[0] && str_cmp(arg2, "nightstalker"))
 
 	ch->class = CLASS_NINJA;
 	ch->vampgen = 4;
-ch->pcdata->cland[0] = arg2[0] ? NINJA_BUILD_NIGHTSTALKER : 0;
-stc(arg2[0] ? "You are now a #0Nightstalker#n.\n\r" :
+ch->pcdata->cland[0] = arg2[0] && nc == NULL ? NINJA_BUILD_NIGHTSTALKER : 0;
+stc(arg2[0] && nc == NULL ? "You are now a #0Nightstalker#n.\n\r" :
     "You are now a #0Ninja#n.\n\r", ch);
+native_clan_join(ch, nc);
     }
     else if (!str_cmp(arg1, "drow"))
     {
+	const NATIVE_CLAN_INFO *nc = native_clan_lookup(CLASS_DROW, arg2);
+	if (arg2[0] && nc == NULL) { do_autoclass(ch, ""); return; }
 	if (raw_stat(ch, STAT_STR) < 2 || raw_stat(ch, STAT_DEX) < 4 || raw_stat(ch, STAT_CON) < 1
 	 || raw_stat(ch, STAT_INT) < 3 || raw_stat(ch, STAT_WIS) < 2)
 	{
@@ -4321,9 +4501,12 @@ stc(arg2[0] ? "You are now a #0Nightstalker#n.\n\r" :
 	ch->class = CLASS_DROW;
 	ch->vampgen = 5;
 	stc("You are now a #PDrow#n.\n\r", ch);
+	native_clan_join(ch, nc);
     }
     else if (!str_cmp(arg1, "elementalist"))
     {
+	const NATIVE_CLAN_INFO *nc = native_clan_lookup(CLASS_ELEM, arg2);
+	if (arg2[0] && nc == NULL) { do_autoclass(ch, ""); return; }
 	if (raw_stat(ch, STAT_STR) < 2 || raw_stat(ch, STAT_DEX) < 1 || raw_stat(ch, STAT_CON) < 2
 	 || raw_stat(ch, STAT_INT) < 3 || raw_stat(ch, STAT_WIS) < 4)
 	{
@@ -4333,6 +4516,26 @@ stc(arg2[0] ? "You are now a #0Nightstalker#n.\n\r" :
 
 	ch->class = CLASS_ELEM;
 	stc("You are now an #cElementalist#n.\n\r", ch);
+	native_clan_join(ch, nc);
+    }
+    else if (!str_cmp(arg1, "fae"))
+    {
+	long court = fae_clan_lookup(arg2);
+
+	if (!fae_requirements(ch))
+	{
+	    stc("You do not meet the requirements for that class.\n\r", ch);
+	    return;
+	}
+	if (court == FAE_CLAN_NONE)
+	{
+	    do_autoclass(ch, "");
+	    return;
+	}
+
+	fae_initialize(ch, court);
+	snprintf(arg1, sizeof(arg1), "You are now one of the #gFae#n, of the %s.\n\r", fae_clan_name(court));
+	stc(arg1, ch);
     }
     else if (!str_cmp(arg1, "mage"))
     {
@@ -4427,7 +4630,7 @@ void do_thinblood( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;

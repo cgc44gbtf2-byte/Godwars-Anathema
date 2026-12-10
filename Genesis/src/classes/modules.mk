@@ -29,8 +29,10 @@ CLASS_MODULE_SOURCES = \
   classes/monk/monk.c \
   classes/monk/favour.c \
   classes/elemental/elemental.c \
+  classes/fae/fae.c \
   classes/hybrid/registry.c \
   classes/hybrid/selfbrid.c \
+  classes/hybrid/conversion.c \
   classes/hybrid/readiness.c \
   classes/hybrid/mastery.c \
   classes/hybrid/help.c \
@@ -39,6 +41,11 @@ CLASS_MODULE_SOURCES = \
   classes/hybrid/drow_training.c \
   classes/hybrid/monk_training.c \
   classes/hybrid/highlander_training.c \
+  classes/hybrid/ninja_training.c \
+  classes/hybrid/elem_training.c \
+  classes/hybrid/dragon_training.c \
+  classes/hybrid/mage_training.c \
+  classes/hybrid/vampire_training.c \
   classes/hybrid/werewolf_training.c \
   classes/hybrid/state.c \
   classes/hybrid/player.c \

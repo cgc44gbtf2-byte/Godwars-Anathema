@@ -9,6 +9,7 @@ from gargoyle_teaching_source import PATH as TEACH_PATH, BASE_BLOB as TEACH_BASE
 from gargoyle_recruit_source import PATH as RECRUIT_PATH, BASE_BLOB as RECRUIT_BASE, NEW as RECRUIT_NEW, without_gargoyle_recruit
 from gargoyle_death_source import BASE as DEATH_BASE, NEW as DEATH_NEW, BEHEAD_NEW, without_gargoyle_death
 from class_help_source import without_class_help
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,26 +41,26 @@ class GargoyleCatalog(unittest.TestCase):
                             DEATH_BASE)
 
     def test_recruit_guard_exact_inverse(self):
-        text = (ROOT / RECRUIT_PATH).read_text()
+        text = sweep_text(ROOT / RECRUIT_PATH)
         self.assertEqual(text.count(RECRUIT_NEW), 1)
         self.assertEqual(blob(without_gargoyle_recruit(text)), RECRUIT_BASE)
         self.assertNotEqual(blob(without_gargoyle_recruit(
             text.replace("!gargoyle_statue(sponsor)", "TRUE", 1))), RECRUIT_BASE)
 
     def test_teaching_guard_exact_inverse_and_regression(self):
-        text = (ROOT / TEACH_PATH).read_text()
+        text = sweep_text(ROOT / TEACH_PATH)
         self.assertEqual(text.count(TEACH_NEW), 1)
         self.assertEqual(blob(without_gargoyle_teaching(text)), TEACH_BASE)
         self.assertNotEqual(blob(without_gargoyle_teaching(
             text.replace("!gargoyle_statue(ch)", "TRUE", 1))), TEACH_BASE)
-        tests = (ROOT / "tests/test_clans.c").read_text()
+        tests = sweep_text(ROOT / "tests/test_clans.c")
         self.assertIn("gargoyle_lesson_lifecycle();", tests)
         self.assertIn("Revalidate the student too, including direct handler callers.", tests)
 
     def test_menu_only_inverse_preserves_native_modules(self):
         self.assertEqual(len(MENU_PROOFS), 2)
         for path, expected, hunks in MENU_PROOFS:
-            text = (ROOT / path).read_text()
+            text = sweep_text(ROOT / path)
             self.assertEqual(blob(without_gargoyle_menu(text)), expected)
             for new, _ in hunks:
                 self.assertEqual(text.count(new), 1)
@@ -80,7 +81,7 @@ class GargoyleCatalog(unittest.TestCase):
     def test_reflection_native_inverse_and_mutation_guards(self):
         self.assertEqual(len(REFLECTION_PROOFS), 3)
         for path, expected, hunks in REFLECTION_PROOFS:
-            text = (ROOT / path).read_text()
+            text = sweep_text(ROOT / path)
             self.assertEqual(blob(without_gargoyle_reflection(text)), expected)
             self.assertEqual(without_gargoyle_reflection(
                 without_gargoyle_reflection(text)), without_gargoyle_reflection(text))
@@ -103,7 +104,7 @@ class GargoyleCatalog(unittest.TestCase):
         self.assertEqual(len(PROOFS), 13)
         for path, expected, _ in PROOFS:
             with self.subTest(path=path):
-                text = (ROOT / path).read_text()
+                text = sweep_text(ROOT / path)
                 old = without_gargoyle_stage(text)
                 self.assertEqual(blob(old), expected)
                 self.assertEqual(without_gargoyle_stage(old), old)
@@ -116,7 +117,7 @@ class GargoyleCatalog(unittest.TestCase):
                 for needle in ("1002", "rank <= 5", "Visceratika", "IS_GARGOYLE"):
                     if needle not in new:
                         continue
-                    text = without_class_help((ROOT / path).read_text())
+                    text = without_class_help(sweep_text(ROOT / path))
                     mutated = text.replace(new, new.replace(needle, "MUTATION", 1), 1)
                     self.assertNotEqual(blob(without_gargoyle_stage(mutated)), expected)
                     mutations += 1

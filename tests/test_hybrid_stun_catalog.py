@@ -5,6 +5,7 @@ import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_monk_combat_catalog import without_monk_combat_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 NEW_PARENT="if (!hybrid_power_parent(ch, CLASS_MONK) || ch->pcdata == NULL)"
 OLD_PARENT="if (!IS_MONK(ch) || ch->pcdata == NULL)"
@@ -21,7 +22,7 @@ def without_hybrid_stun_adapter(text):
 
 class HybridStunCatalog(unittest.TestCase):
     def test_only_two_guard_expressions_change_the_whole_monk_module(self):
-        native=without_hybrid_stun_adapter((SRC/"classes/monk/monk.c").read_text()).encode()
+        native=without_hybrid_stun_adapter(sweep_text(SRC/"classes/monk/monk.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(native)).encode()+b"\0"+native).hexdigest(),
                          "727bc0fe5352b60e932ae2d99c483bb0c2fbae14")
 

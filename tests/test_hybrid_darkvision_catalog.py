@@ -3,6 +3,7 @@ import hashlib
 import unittest
 from test_class_layout import ROOT, SRC
 from drow_night_source import without_drow_night_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 BASE_CLAN = "a57bfb6bacd5915f90de9e7a6926d8c5ca7cd734"
 
@@ -13,13 +14,13 @@ def blob(text):
 class DarkvisionCatalog(unittest.TestCase):
     def test_complete_native_source_is_preserved(self):
         self.assertEqual(blob(without_drow_night_stage(
-            (SRC/"clan.c").read_text())), BASE_CLAN)
+            sweep_text(SRC/"clan.c"))), BASE_CLAN)
 
     def test_unreviewed_changes_still_fail(self):
         text = (SRC/"clan.c").read_text()
         for old, new in (("get_breed(ch, BREED_METIS) < 3",
                           "get_breed(ch, BREED_METIS) < 1"),
-                         ("ch->pcdata->wolf > 0", "ch->pcdata->wolf > 999"),
+                         ("VAMP_RAGE(ch) > 0", "VAMP_RAGE(ch) > 999"),
                          ("SET_BIT(ch->vampaff, VAM_NIGHTSIGHT)",
                           "SET_BIT(ch->vampaff, VAM_CLAWS)")):
             changed = text.replace(old, new)

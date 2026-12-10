@@ -450,6 +450,7 @@ void do_level( CHAR_DATA *ch, char *argument )
     if (IS_DROW(ch)) stc("You are a Drow.\n\r", ch);
     if (IS_DRAGON(ch)) stc("You are a Dragon.\n\r", ch);
     if (IS_ELEM(ch)) stc("You are an Elementalist.\n\r", ch);
+    if (IS_FAE(ch)) stc("You are one of the Fae.\n\r", ch);
     if (IS_MAGE(ch)) stc("You are a Mage.\n\r", ch);
 
     if (!IS_WEREWOLF(ch)) snprintf(skill, sizeof(skill), "Generation: %li\n\r", ch->vampgen);

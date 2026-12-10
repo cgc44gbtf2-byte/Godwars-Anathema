@@ -208,9 +208,16 @@ static void real_updates(void)
         fixture(parents[p]);attach(parents[q]);
         HYBRID_STATE old=pc.hybrid;
         current_time=123;init_mm();mobile_update();
-        assert(number_range(1,100000)==rng);
+        /* A secondary Mage's tick rolls for its own quintessence (Arete 1),
+         * so only its RNG stream and record quintessence may differ. */
+        if(parents[q]!=CLASS_MAGE)assert(number_range(1,100000)==rng);
         HYBRID_STATE expected=old;
         if(parents[q]==CLASS_NINJA)expected.secondary_progression.ninja[NINJA_KI]=2;
+        if(parents[q]==CLASS_MAGE) {
+            long gained=pc.hybrid.secondary_progression.quint[BODY];
+            assert(gained==0||gained==1);
+            expected.secondary_progression.quint[BODY]=gained;
+        }
         assert(!memcmp(&expected,&pc.hybrid,sizeof(expected)));
         PC_DATA actual=pc;
         actual.hybrid_present=0;actual.hybrid_forms_present=0;
@@ -242,10 +249,17 @@ static void ninja_timers(void)
         hybrid_secondary_mobile_update(&actor);assert(s->secondary_rage==125);
         hybrid_secondary_mobile_update(&actor);assert(s->secondary_rage==125);
         s->secondary_rage=0;p->ninja[NINJA_HARAKIRI]=0;
+        /* Kakusu belongs to the Ninja parent: it pauses Ki out of combat and,
+         * as natively, combat ends it. */
+        actor.position=POS_STANDING;
         SET_BIT(actor.affected_by,AFF_KAKUSU);p->ninja[NINJA_KI]=0;
         hybrid_secondary_mobile_update(&actor);
         assert(IS_AFFECTED(&actor,AFF_KAKUSU));
         assert(!p->ninja[NINJA_KI]&&!p->ninja[NINJA_HARAKIRI]&&!s->secondary_rage);
+        actor.position=POS_FIGHTING;
+        hybrid_secondary_mobile_update(&actor);
+        assert(!IS_AFFECTED(&actor,AFF_KAKUSU)&&p->ninja[NINJA_KI]==2);
+        p->ninja[NINJA_KI]=0;
         for(int bad=0;bad<4;++bad) {
             fixture(parents[i]);attach(CLASS_NINJA);
             if(bad==0)actor.desc=NULL;

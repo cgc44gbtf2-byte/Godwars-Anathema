@@ -7,9 +7,11 @@ after a successful read and close.
 - Disabled commands keep the legacy `command level disabled_by` records and
   final `END` marker. Levels must be in the supported range. Unknown command
   names are still skipped after their complete record is validated.
-- Ban files keep one hostname/suffix per line; trailing line comments retain
-  the legacy ignored behavior. An empty ban file means no bans, not a blank
-  suffix matching every host.
+- Ban files keep one entry per line; trailing line comments retain the legacy
+  ignored behavior. An empty ban file means no bans, not a blank entry
+  matching every address. Entries are numeric IP addresses or prefixes
+  (`203.0.113.7`, `203.0.113`), matched on whole octets; see
+  [Security](SECURITY.md).
 - Missing files mean empty policies. Empty `disabled.txt` is not a complete
   policy: use `END` or remove the file.
 - Readers reject incomplete/overlong fields, malformed numbers, non-regular

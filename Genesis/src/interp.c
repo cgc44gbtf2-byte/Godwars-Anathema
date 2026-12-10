@@ -34,6 +34,7 @@
 #include <time.h>
 #include <unistd.h> /* unlink() */
 #include "merc.h"
+#include "classes/hybrid/access.h"
 #include "classes/werewolf/faeriekin.h"
 #include "file_io.h"
 #include "admin_config.h"
@@ -70,7 +71,6 @@
     /*
      * Common movement commands.
      */
-   { "blah",		do_blah,	POS_DEAD,	LEV_ST,   LOG_NORMAL	},
    { "north",		do_north,	POS_STANDING,	LEV_SLE,  LOG_NORMAL	},
    { "east",		do_east,	POS_STANDING,	LEV_SLE,  LOG_NORMAL	},
    { "south",		do_south,	POS_STANDING,	LEV_SLE,  LOG_NORMAL	},
@@ -168,6 +168,7 @@
    { "title",		do_title,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
    { "ansi",		do_ansi,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
    { "autoexit",	do_autoexit,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
+   { "automap",	do_automap,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
    { "autofollow",	do_autofollow,  POS_DEAD,	 LEV_SLE,  LOG_NORMAL   },
    { "autosearch",	do_autosearch,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
    { "blank",		do_blank,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
@@ -289,6 +290,7 @@
    { "crecall",		do_crecall,	POS_FIGHTING,	 LEV_SLE,  LOG_NORMAL	},
    { "mark",		do_mark,	POS_FIGHTING,    LEV_SLE,  LOG_NORMAL	},
    { "move",		do_move,	POS_STANDING,	 LEV_SLE,  LOG_NORMAL   },
+   { "map",		do_map,		POS_RESTING,	LEV_SLE,  LOG_NORMAL	},
    { "escape",		do_escape,	POS_DEAD,	 LEV_SLE,  LOG_NORMAL	},
    { "/",		do_recall,	POS_FIGHTING,	 LEV_SLE,  LOG_NORMAL	},
    { "outcast",		do_outcast,	POS_STANDING,	 LEV_SLE,  LOG_NORMAL 	},
@@ -333,6 +335,7 @@
    { "selectspheres",	 do_select_spheres, POS_DEAD,  LEV_AWA, LOG_NORMAL  },
    { "sphere",		do_spheres,	POS_SLEEPING,	LEV_AWA,  LOG_NORMAL	},
    { "alterweight",	do_alterweight,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
+   { "analyze",		do_analyze,	POS_RESTING,	LEV_AWA,  LOG_NORMAL	},
    { "betterbody",	do_better_body,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
    { "magearmor",	do_magearmor,	POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
    { "mageenchant",	do_mageenchant,	POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
@@ -459,6 +462,7 @@
    { "mummify",		do_mummify,	POS_STANDING,	 LEV_AWA,  LOG_NORMAL	},
    { "nightsight",	do_nightsight,	POS_SITTING,	 LEV_AWA,  LOG_NORMAL	},
    { "obedience",	do_obedience,	POS_SITTING,	 LEV_AWA,  LOG_ALWAYS	},
+   { "mastery",		do_mastery,	POS_SITTING,	 LEV_AWA,  LOG_ALWAYS	},
    { "omnipotence",	do_omnipotence,	POS_STANDING,	 LEV_AWA,  LOG_NORMAL	},
    { "paralyzingstare",	do_paralyzing,	POS_FIGHTING,	 LEV_AWA,  LOG_NORMAL	},
    { "persuasion",	do_persuasion,	POS_STANDING,	 LEV_AWA,  LOG_NORMAL	},
@@ -617,6 +621,20 @@
    { "nightblade",      do_nightblade,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
 
     /*
+     * Fae commands.
+     */
+   { "faepower",        do_faepower,	POS_DEAD,	LEV_AWA,  LOG_NORMAL	},
+   { "trueform",        do_trueform,	POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
+   { "wingslice",       do_wingslice,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
+   { "faestorm",        do_faestorm,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
+   { "soar",            do_soar,	POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
+   { "wail",            do_wail,	POS_FIGHTING,	LEV_AWA,  LOG_NORMAL	},
+   { "earthshield",     do_earthshield,	POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
+   { "faeequipment",    do_faeequipment,POS_STANDING,	LEV_AWA,  LOG_NORMAL	},
+   { "bloodpact",       do_bloodpact,	POS_STANDING,	LEV_AWA,  LOG_ALWAYS	},
+   { "windwhisper",     do_windwhisper,	POS_DEAD,	LEV_AWA,  LOG_NORMAL	},
+
+    /*
      * Sorcerer commands.
      */
    { "chant",		do_chant,	POS_FIGHTING,	LEV_SOR,  LOG_NORMAL	},
@@ -649,7 +667,6 @@
    { "delevel",		do_delevel,     POS_DEAD,       LEV_IMP,  LOG_ALWAYS	},
    { "disable",		do_disable,	POS_DEAD,	LEV_IMP,  LOG_ALWAYS	},
    { "exlist",		do_exlist,      POS_DEAD,       LEV_IMP,  LOG_NORMAL	},
-   { "familiar",	do_familiar,	POS_DEAD,	LEV_IMP,  LOG_NORMAL	},
    { "godstrike",	do_godstrike,   POS_DEAD,       LEV_IMP,  LOG_ALWAYS	},
    { "oclone",		do_oclone,	POS_DEAD,	LEV_IMP,  LOG_ALWAYS	},
    { "pload",		do_pload,	POS_DEAD,	LEV_IMP,  LOG_ALWAYS	},
@@ -2653,6 +2670,41 @@
  * The main entry point for executing commands.
  * Can be recursively called from 'at', 'order', 'force'.
  */
+/*
+ * Commands one character makes another run (order, Dominate, Obedience,
+ * Mastery, familiars, item action powers). The victim acts with its own
+ * trust, so without a ceiling ordering a staff member would run staff
+ * commands for the one giving the order. Commanded input runs at most at
+ * mortal level and never above the commander's own trust, and may never
+ * reach account-level commands. Nested commands keep the lowest ceiling.
+ */
+static long interpret_ceiling = -1;
+
+void interpret_as( CHAR_DATA *commander, CHAR_DATA *victim, char *argument )
+{
+    long saved = interpret_ceiling;
+    long ceiling = LEV_AWA;
+
+    if ( victim == NULL || argument == NULL )
+        return;
+    if ( commander != NULL && get_trust( commander ) < ceiling )
+        ceiling = get_trust( commander );
+    if ( saved >= 0 && saved < ceiling )
+        ceiling = saved;
+    interpret_ceiling = ceiling;
+    interpret( victim, argument );
+    interpret_ceiling = saved;
+}
+
+static bool commanded_forbidden( DO_FUN *fun )
+{
+    return fun == do_delete || fun == do_password || fun == do_selfbrid
+        || fun == do_autoclass || fun == do_email || fun == do_authorize
+        || fun == do_teachdisc;
+}
+
+
+
    void interpret( CHAR_DATA *ch, char *argument )
    {
       CHAR_DATA *vch;
@@ -2730,6 +2782,8 @@
      */
       found = FALSE;
       trust = get_trust( ch );
+      if ( interpret_ceiling >= 0 && trust > interpret_ceiling )
+         trust = interpret_ceiling;
       for ( cmd = 0; cmd_table[cmd].name[0] != '\0'; cmd++ )
       {
          if ( command[0] == cmd_table[cmd].name[0]
@@ -3016,7 +3070,7 @@
      * Character not in position for command?
      */
       if ( ch->position < cmd_table[cmd].position && !IS_NPC(ch) && 
-         IS_VAMPIRE(ch) && get_disc(ch,DISC_PROTEAN) >= 7)
+         VAMP_PARENT(ch) && get_disc(ch,DISC_PROTEAN) >= 7)
       {
          bool stop_now = TRUE;
          switch( ch->position )
@@ -3096,6 +3150,11 @@
       /* Dominate, order, force and scripted/nested interpretation must not
        * manufacture consent or offers. Only this player's socket input can
        * enter the discipline-teaching flow (also for abbreviated commands). */
+      if (interpret_ceiling >= 0 && commanded_forbidden(cmd_table[cmd].do_fun))
+      {
+         send_to_char("You would never do that on someone else's word.\n\r", ch);
+         return;
+      }
       if (cmd_table[cmd].do_fun == do_authorize &&
           (!direct_input || str_cmp(command, "authorize")))
       {

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import unittest
 from werewolf_combat_source import without_werewolf_combat_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
@@ -26,7 +27,7 @@ OLD_DISQUIET=(
 class DisquietCatalog(unittest.TestCase):
     def test_all_other_breed_code_byte_identical_to_36b0d014(self):
         text=without_werewolf_combat_stage(
-            (SRC/"classes/werewolf/wwbreed.c").read_text())
+            sweep_text(SRC/"classes/werewolf/wwbreed.c"))
         for line in ('#include <limits.h>\n','#include "guardian.h"\n',
                      '#include "../hybrid/player.h"\n'):
             self.assertEqual(text.count(line),1)
@@ -37,7 +38,7 @@ class DisquietCatalog(unittest.TestCase):
         self.assertEqual(blob(text),"76db250da39a1bbf6516b7620385e389f1edfc23")
 
     def test_skill_table_only_appends_affect_identity(self):
-        text=(SRC/"const.c").read_text()
+        text=sweep_text(SRC/"const.c")
         start=text.index("    /* Append only:")
         end=text.index("\n};",start)
         added=text[start:end]
@@ -46,10 +47,10 @@ class DisquietCatalog(unittest.TestCase):
         self.assertIn("SLOT(0)",added)
         self.assertEqual(blob(text[:start]+text[end+1:]),
                          "c95f1f6fbde4fc2eb36585d62f94628621b3ec47")
-        self.assertRegex((SRC/"merc.h").read_text(),r"#define\s+MAX_SKILL\s+132\b")
+        self.assertRegex(sweep_text(SRC/"merc.h"),r"#define\s+MAX_SKILL\s+132\b")
 
     def test_no_calm_flag_or_secondary_permission_port(self):
-        body=(SRC/"classes/werewolf/wwbreed.c").read_text().split(
+        body=sweep_text(SRC/"classes/werewolf/wwbreed.c").split(
             "void do_disquiet(",1)[1].split("void do_spiritward(",1)[0]
         for text in ("MORE_CALM","MORE_ANGER","do_order(","hybrid_power_parent("):
             self.assertNotIn(text,body)

@@ -160,4 +160,9 @@ skin-display lookup, generation grant and donor world dependencies are
 not imported. The stone defense uses Anathema's shared HP path, rather than
 EM's inconsistent separate melee/book formulas. It does not protect raw HP
 assignments that bypass that path. PvP balance has not been live-tested.
-Selfbrid and secondary-Gargoyle integration remain paused.
+A Gargoyle original can convert to a hybrid like any Vampire: conversion
+mastery counts its build slot, every discipline at 5 and Visceratika 5 (no
+clan disciplines). The build, Visceratika and stone form stay its own. A
+secondary Vampire is never a Gargoyle. A held statue makes a secondary
+Werewolf's rage shift wait; an untrained Gargoyle with a secondary Werewolf's
+Wendigo 1 camouflages by that route.

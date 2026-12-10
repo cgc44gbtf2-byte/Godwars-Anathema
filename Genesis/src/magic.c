@@ -424,9 +424,33 @@ void do_cast( CHAR_DATA *ch, char *argument )
 
     wait = skill_table[sn].beats;
     wait -= ch->stats[STAT_INT] / 2;
+    {
+    long base_wait = wait;
     if (IS_SORCERER(ch)) wait *= 1 - (get_color(ch, skill_table[sn].target) * .1);
     else if (IS_DRAGON(ch) && IS_DRAGAFF(ch, DRAG_MAGIC)) wait *= .7;
     else if (IS_ELEM(ch) && (ch->pcdata->powers[ELEM_TIME] >= 8)) wait *= .7;
+    /* A secondary Sorcerer's color speed-up never compounds with the
+     * original's: the shorter of the two waits applies. */
+    if (!IS_SORCERER(ch) && hybrid_power_parent(ch, CLASS_SORCERER))
+    {
+	long sorc_wait = base_wait;
+	sorc_wait *= 1 - (hybrid_power_rank(ch, CLASS_SORCERER, HYBRID_TRAIN_COLOR,
+	    skill_table[sn].target) * .1);
+	if (sorc_wait < wait) wait = sorc_wait;
+    }
+    /* A secondary Dragon's Magic: likewise the shorter. */
+    if (!IS_DRAGON(ch) && hybrid_power_dragon(ch, DRAG_MAGIC))
+    {
+	long dragon_wait = base_wait * .7;
+	if (dragon_wait < wait) wait = dragon_wait;
+    }
+    /* A secondary Elementalist's Quick Chant (Time 8): likewise the shorter. */
+    if (!IS_ELEM(ch) && hybrid_power_rank(ch, CLASS_ELEM, HYBRID_TRAIN_ELEMENT, ELEM_TIME) >= 8)
+    {
+	long elem_wait = base_wait * .7;
+	if (elem_wait < wait) wait = elem_wait;
+    }
+    }
 
     if (restored) wait = UMAX(1, wait);
     WAIT_STATE(ch, wait);
@@ -672,7 +696,7 @@ void spell_burning_hands( long sn, long level, CHAR_DATA *ch, void *vo )
     	damage( ch, victim, (dam*2), TYPE_SPELL, "burning hands");
     else
     	damage( ch, victim, dam, TYPE_SPELL, "burning hands" );
-    if (victim == NULL || victim->position == POS_DEAD) return;
+    if (!combat_target_live(ch, victim) || victim->position == POS_DEAD) return;
     if (!IS_NPC(victim) && IS_WEREWOLF(victim) && IS_MORE(ch,MORE_HELIOS))
 	victim->hit = hp;
     update_pos(victim);
@@ -686,7 +710,6 @@ void spell_call_lightning( long sn, long level, CHAR_DATA *ch, void *vo )
     CHAR_DATA *vch;
     CHAR_DATA *vch_next;
     long dam;
-    long hp;
 
     if ( !IS_OUTSIDE(ch) )
     {
@@ -716,11 +739,10 @@ void spell_call_lightning( long sn, long level, CHAR_DATA *ch, void *vo )
 	    if ( vch != ch && ( IS_NPC(ch) ? !IS_NPC(vch) : IS_NPC(vch) ) )
 	    {
 		if (IS_ITEMAFF(vch, ITEMA_SHOCKSHIELD)) continue;
-    		if ( saves_spell( level, vch ) )
-		    dam /= 2;
-    		hp = vch->hit;
-    		damage( ch, vch, dam, TYPE_SPELL, "lightning blast" );
-		if (vch == NULL || vch->position == POS_DEAD) continue;
+		/* Each target saves for itself: one save must not halve the
+		 * bolt for everyone struck after it. */
+    		damage( ch, vch, saves_spell( level, vch ) ? dam / 2 : dam,
+		    TYPE_SPELL, "lightning blast" );
 	    }
 	    continue;
 	}
@@ -1171,7 +1193,8 @@ void spell_earthquake( long sn, long level, CHAR_DATA *ch, void *vo )
 	vch_next = vch->next_in_room;
 
 	if (IS_NPC(ch) == IS_NPC(vch)) continue;
-	if (IS_AFFECTED(ch, AFF_FLYING)) continue;
+	/* Flying targets ride out a ground quake; the caster's flight is moot. */
+	if (IS_AFFECTED(vch, AFF_FLYING)) continue;
 
 	damage(ch, vch, number_range(10 * level, 20 * level), TYPE_SPELL, "earthquake");
     }
@@ -1418,7 +1441,7 @@ void spell_faerie_fog( long sn, long level, CHAR_DATA *ch, void *vo )
     {
 	if (IS_IMM(ich) || ich == ch)
 	    continue;
-	if (IS_VAMPIRE(ich) && get_disc(ich, DISC_OBFUSCATE) >= 7) continue;
+	if (VAMP_PARENT(ich) && get_disc(ich, DISC_OBFUSCATE) >= 7) continue;
 
 	do_visible(ich, "fogged");
 	act("$n is revealed!", ich, NULL, NULL, TO_ROOM);
@@ -1449,9 +1472,24 @@ void spell_fly( long sn, long level, CHAR_DATA *ch, void *vo )
 
 
 
+/* A summoning spell's prototype, or NULL (with a message) when its area is
+ * not loaded: create_mobile() exits the whole server on a NULL index. */
+static MOB_INDEX_DATA *summon_index(CHAR_DATA *ch, long vnum)
+{
+    MOB_INDEX_DATA *index = get_mob_index(vnum);
+    if (index == NULL)
+    {
+	bug("Summoning spell: missing mobile prototype %li.", vnum);
+	send_to_char("Nothing answers your call.\n\r", ch);
+    }
+    return index;
+}
+
 void spell_gate( long sn, long level, CHAR_DATA *ch, void *vo )
 {
-    char_to_room(create_mobile(get_mob_index(3404)), ch->in_room);
+    MOB_INDEX_DATA *index = summon_index(ch, 3404);
+    if (index == NULL || ch->in_room == NULL) return;
+    char_to_room(create_mobile(index), ch->in_room);
     return;
 }
 
@@ -2077,7 +2115,7 @@ void spell_poison( long sn, long level, CHAR_DATA *ch, void *vo )
 
     /* Ghosts cannot be poisoned - KaVir */
     if (IS_VAMPIRE(victim)) return;
-    else if (IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_BONE_GNAWERS) >= 1) return;
+    else if (hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_BONE_GNAWERS) >= 1) return;
     else if (hybrid_power_drow(victim, DROW_PIMM)) return;
     if (!IS_NPC(victim) && victim->pcdata->atm >= number_percent())
 	return;
@@ -2436,7 +2474,7 @@ void spell_frost_breath( long sn, long level, CHAR_DATA *ch, void *vo )
     long dam;
 
     if (IS_ITEMAFF(victim, ITEMA_ICESHIELD)) return;
-    if (IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_WENDIGOS) >= 4) return;
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_WENDIGOS) >= 4) return;
     if (!IS_NPC(victim) && victim->pcdata->atm >= number_percent())
     {
 	stc("Nothing happens.\n\r",ch);
@@ -2483,6 +2521,7 @@ void spell_lightning_breath( long sn, long level, CHAR_DATA *ch, void *vo )
     dam = number_range(level * 30, level * 50);
     if (saves_spell(level, victim)) dam /= 2;
     damage(ch, victim, dam, TYPE_SPELL, "lightning breath");
+    if (!combat_target_live(ch, victim)) return;
     dam = number_range(level * 30, level * 50);
     if (saves_spell(level, victim)) dam /= 2;
     damage(ch, victim, dam, TYPE_SPELL, "lightning breath");
@@ -2510,10 +2549,12 @@ void spell_guardian( long sn, long level, CHAR_DATA *ch, void *vo )
 	return;
     }
 
+    MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_GUARDIAN);
+    if (index == NULL) return;
     ch->pcdata->followers++;
 
 
-    victim=create_mobile( get_mob_index( MOB_VNUM_GUARDIAN ) );
+    victim=create_mobile( index );
     victim->level = level;
     victim->hit = 100*level;
     victim->max_hit = 100*level;
@@ -2736,8 +2777,10 @@ void spell_mount( long sn, long level, CHAR_DATA *ch, void *vo )
 	send_to_char("Nothing happens.\n\r",ch);
 	return;
     }
+    MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_MOUNT);
+    if (index == NULL) return;
     ch->pcdata->followers++;
-    victim=create_mobile( get_mob_index( MOB_VNUM_MOUNT ) );
+    victim=create_mobile( index );
     victim->level = level;
     victim->armor = 0 - (level<<1);
     victim->hitroll = level;
@@ -2957,6 +3000,8 @@ void spell_find_familiar( long sn, long level, CHAR_DATA *ch, void *vo )
 {
     CHAR_DATA *victim;
     CHAR_DATA *familiar;
+    /* A familiar is tracked in player data; a mobile has none. */
+    if (IS_NPC(ch) || ch->pcdata == NULL) return;
     if ( target_name[0] == '\0' )
     {
 	send_to_char( "Your familiar can be a frog, a raven, a cat or a dog.\n\r", ch );
@@ -2971,27 +3016,27 @@ void spell_find_familiar( long sn, long level, CHAR_DATA *ch, void *vo )
 
     if ( !str_cmp( target_name, "frog" ) )
     {
-	victim = create_mobile( get_mob_index( MOB_VNUM_FROG ) );
-	if (victim == NULL)
-	{send_to_char("Error - please inform KaVir.\n\r",ch); return;}
+	MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_FROG);
+	if (index == NULL) return;
+	victim = create_mobile( index );
     }
     else if ( !str_cmp( target_name, "raven" ) )
     {
-	victim = create_mobile( get_mob_index( MOB_VNUM_RAVEN ) );
-	if (victim == NULL)
-	{send_to_char("Error - please inform KaVir.\n\r",ch); return;}
+	MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_RAVEN);
+	if (index == NULL) return;
+	victim = create_mobile( index );
     }
     else if ( !str_cmp( target_name, "cat" ) )
     {
-	victim = create_mobile( get_mob_index( MOB_VNUM_CAT ) );
-	if (victim == NULL)
-	{send_to_char("Error - please inform KaVir.\n\r",ch); return;}
+	MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_CAT);
+	if (index == NULL) return;
+	victim = create_mobile( index );
     }
     else if ( !str_cmp( target_name, "dog" ) )
     {
-	victim = create_mobile( get_mob_index( MOB_VNUM_DOG ) );
-	if (victim == NULL)
-	{send_to_char("Error - please inform KaVir.\n\r",ch); return;}
+	MOB_INDEX_DATA *index = summon_index(ch, MOB_VNUM_DOG);
+	if (index == NULL) return;
+	victim = create_mobile( index );
     }
     else 
     {
@@ -3102,7 +3147,7 @@ void spell_tendrils( long sn, long level, CHAR_DATA *ch, void *vo )
     AFFECT_DATA af;
     long dam;
 
-    if (!IS_VAMPIRE(ch)) return;
+    if (!VAMP_PARENT(ch)) return;
 
     dam = number_range(1,10) * get_disc(ch,DISC_OBTENEBRATION) * level;
 
@@ -3120,7 +3165,7 @@ void spell_tendrils( long sn, long level, CHAR_DATA *ch, void *vo )
 
     damage( ch, victim, dam, TYPE_SPELL, "tendrils" );
 
-    if (victim == NULL || victim->position == POS_DEAD) return;
+    if (!combat_target_live(ch, victim) || victim->position == POS_DEAD) return;
 
     if (IS_AFFECTED(victim, AFF_SHADOW)) return;
 

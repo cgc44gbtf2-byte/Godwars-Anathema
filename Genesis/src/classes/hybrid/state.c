@@ -38,7 +38,9 @@ static int owns_rage(long parent)
 
 static int owns_speed_timer(long parent)
 {
-    return parent == CLASS_VAMPIRE || parent == CLASS_HIGHLANDER;
+    /* Celerity, Highlander Twist, Ninja Orimasu regeneration. */
+    return parent == CLASS_VAMPIRE || parent == CLASS_HIGHLANDER ||
+           parent == CLASS_NINJA;
 }
 
 static int empty_core(HYBRID_STATE *state)
@@ -274,7 +276,10 @@ int hybrid_parent_value_read(const CHAR_DATA *ch, const HYBRID_STATE *state,
         case HYBRID_VALUE_GENERATION: value = ch->vampgen; break;
         case HYBRID_VALUE_BRANCH: value = ch->pcdata->cland[index]; break;
         case HYBRID_VALUE_RAGE: value = ch->pcdata->wolf; break;
-        case HYBRID_VALUE_SPEED_TIMER: value = ch->pcdata->celerity; break;
+        /* A native Ninja's Orimasu timer is pcdata->regenerate. */
+        case HYBRID_VALUE_SPEED_TIMER:
+            value = parent == CLASS_NINJA ? ch->pcdata->regenerate : ch->pcdata->celerity;
+            break;
         case HYBRID_VALUE_BLOOD: value = ch->blood[index]; break;
         case HYBRID_VALUE_BEAST: value = ch->beast; break;
         case HYBRID_VALUE_TRUEBEAST: value = ch->truebeast; break;

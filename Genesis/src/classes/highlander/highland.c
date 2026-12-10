@@ -330,7 +330,7 @@ void do_bash(CHAR_DATA *ch, char *argument)
 
     if (victim == ch || is_safe(ch, victim) || !hurt_fighting(ch, victim)) return;
 
-    if (number_range(1,4) == 1 || (IS_WEREWOLF(victim) && get_breed(victim,BREED_LUPUS) >= 3 && number_range(1,3) == 1))
+    if (number_range(1,4) == 1 || (hybrid_power_parent(victim, CLASS_WEREWOLF) && get_breed(victim,BREED_LUPUS) >= 3 && number_range(1,3) == 1))
     {
 	act("You rush forward, missing $N completely!",ch,NULL,victim,TO_CHAR);
 	act("$n rushes forward, missing $N completely!",ch,NULL,victim,TO_NOTVICT);
@@ -355,6 +355,34 @@ snprintf(dam, sizeof(dam), "%li", damage);
 
 void do_htwist( CHAR_DATA *ch, char *argument)
 {
+    if (!IS_HIGHLANDER(ch) && hybrid_power_parent(ch, CLASS_HIGHLANDER))
+    {
+	/* Secondary Highlander: same Powers 4 gate, duration and messages,
+	 * on the secondary-owned timer. A Vampire original's Celerity timer
+	 * is a different power and is neither read nor extended here. */
+	long rank = hybrid_power_rank(ch, CLASS_HIGHLANDER,
+	    HYBRID_TRAIN_HIGHLAND, HIGH_ABILITY);
+	if (rank < 4)
+	{
+	    stc("You have not learned the Powers ability to level 4 yet.\n\r",ch);
+	    return;
+	}
+	if (hybrid_speed_timer(ch, CLASS_HIGHLANDER) > 1)
+	{
+	    stc("You are already using increased speed!\n\r",ch);
+	    return;
+	}
+	if (!hybrid_speed_timer_set(ch, CLASS_HIGHLANDER,
+		hybrid_speed_timer(ch, CLASS_HIGHLANDER) + 5 * rank))
+	{
+	    stc("Your hybrid record could not be updated; nothing happens.\n\r",ch);
+	    return;
+	}
+	send_to_char("You start moving with supernatural speed!\n\r",ch);
+	act("$n starts moving with supernatural speed!",ch,NULL,NULL,TO_ROOM);
+	WAIT_STATE(ch,4);
+	return;
+    }
     if (!IS_HIGHLANDER(ch))
     {
 	stc("Huh?\n\r",ch);
@@ -488,7 +516,8 @@ void do_forge( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_HIGHLANDER(ch))
+    /* Original or valid secondary Highlander; identical prices and rules. */
+    if (!hybrid_power_parent(ch, CLASS_HIGHLANDER))
     {
 	stc("Huh?\n\r",ch);
 	return;

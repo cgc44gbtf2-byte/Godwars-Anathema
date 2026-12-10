@@ -83,7 +83,10 @@ static uint64_t native_cases(int dump)
 {
     uint64_t total=UINT64_C(1469598103934665603);
     unsigned cases=0;
-    for (int mode=0;mode<19;mode++)for (unsigned gift=0;gift<7;gift++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for (int mode=0;mode<10;mode++)for (unsigned gift=0;gift<7;gift++)
     for (unsigned seed=0;seed<8;seed++) {
         wolf_setup(mode,seed);
         execute_gift(gift);
@@ -104,7 +107,7 @@ static uint64_t native_cases(int dump)
         if(dump)fputs(row,stdout);
         total=text_hash(row,total);++cases;
     }
-    assert(cases==1064);
+    assert(cases==560);
     return total;
 }
 
@@ -221,9 +224,9 @@ int main(int argc, char **argv)
     if(argc>1&&!strcmp(argv[1],"--invoke-selection")) {target_selection(1);return 0;}
     uint64_t native=native_cases(0);
     /* Filled from the unchanged 715db0f engine before applying the fixes. */
-    assert(native==UINT64_C(15599035253278121217));
+    assert(native==UINT64_C(9834708312498626693));
     target_removed(2);target_removed(4);target_removed(5);
     callback_boundaries(0);target_selection(0);entry_guards();
-    puts("Werewolf combat: 1064 native cases, extraction/movement/stun/list boundaries and exact targets passed");
+    puts("Werewolf combat: 560 native cases, extraction/movement/stun/list boundaries and exact targets passed");
     return 0;
 }

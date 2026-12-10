@@ -54,6 +54,7 @@ void gmcp_negotiate(DESCRIPTOR_DATA *d, bool enable)
     if (d->gmcp_state != next) {
         d->gmcp_cache[0] = '\0';
         d->gmcp_room_cache[0] = '\0';
+        mudforge_map_request(d, 0, 0);
     }
     d->gmcp_state = next;
 }
@@ -69,7 +70,59 @@ bool gmcp_recover(DESCRIPTOR_DATA *d)
     d->gmcp_state = GMCP_OFFERED;
     d->gmcp_cache[0] = '\0';
     d->gmcp_room_cache[0] = '\0';
+    mudforge_map_request(d, 0, 0);   /* The client asks again after Char.Base. */
     return TRUE;
+}
+
+/* Read a whole-number JSON member such as "x":12 from a bounded message.
+ * Anything malformed reads as absent. */
+static bool json_number(const char *json, const char *key, long *value)
+{
+    char pattern[16];
+    const char *p;
+    long n = 0;
+    bool negative = FALSE, digits = FALSE;
+
+    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+    if ((p = strstr(json, pattern)) == NULL) return FALSE;
+    p += strlen(pattern);
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p++ != ':') return FALSE;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p == '-') { negative = TRUE; p++; }
+    for (; *p >= '0' && *p <= '9'; p++) {
+        digits = TRUE;
+        if (n < 100000) n = n * 10 + (*p - '0');
+    }
+    if (!digits) return FALSE;
+    *value = negative ? -n : n;
+    return TRUE;
+}
+
+/* Client messages are read, not trusted: only the MudForge map subscription
+ * has an effect. Core.Hello, Core.Supports and the rest are ignored. */
+void gmcp_receive(DESCRIPTOR_DATA *d, const unsigned char *data, size_t length)
+{
+    static const char range[] = "MudForge.Map.Range";
+    char text[512];
+    long x = 0, y = 0;
+
+    if (d == NULL || data == NULL || d->gmcp_state != GMCP_ACTIVE) return;
+    if (length >= sizeof(text)) return;
+    memcpy(text, data, length);
+    text[length] = '\0';
+    if (strlen(text) != length) return;   /* Embedded NUL: not a GMCP message. */
+    if (strncmp(text, range, sizeof(range) - 1) != 0) return;
+    if (text[sizeof(range) - 1] != ' ' && text[sizeof(range) - 1] != '\0') return;
+    if (!json_number(text, "x", &x) || !json_number(text, "y", &y)) return;
+    mudforge_map_request(d, x, y);
+}
+
+/* Players are human; the Drow and Dragon classes are their own kind. MudForge
+ * draws a player as "race/class". */
+static const char *race_name(long class)
+{
+    return class == CLASS_DROW ? "drow" : class == CLASS_DRAGON ? "dragon" : "human";
 }
 
 static const char *class_name(long class)
@@ -86,6 +139,7 @@ static const char *class_name(long class)
     case CLASS_MAGE: return "mage";
     case CLASS_MONK: return "monk";
     case CLASS_ELEM: return "elemental";
+    case CLASS_FAE: return "fae";
     default: return "unknown";
     }
 }
@@ -119,6 +173,10 @@ static void room_label(char out[385], const char *text)
     size_t used = 0;
     for (size_t i = 0; text != NULL && i < 64 && text[i] != '\0'; ++i) {
         unsigned char c = (unsigned char)text[i];
+        /* Colour codes are "#x"; "##" is a literal '#'. */
+        if (c == '#' && text[i + 1] != '\0') {
+            if (text[++i] != '#') continue;
+        }
         if (c < 32 || c >= 127) {
             out[used++] = '\\'; out[used++] = 'u';
             out[used++] = '0'; out[used++] = '0';
@@ -129,6 +187,12 @@ static void room_label(char out[385], const char *text)
         }
     }
     out[used] = '\0';
+}
+
+/* Shared JSON text escaping for the MudForge map feed. */
+void gmcp_text(char out[385], const char *text)
+{
+    room_label(out, text);
 }
 
 /* Quiet equivalent of the room-look visibility gates: telemetry must not
@@ -158,8 +222,10 @@ static bool map_visible(CHAR_DATA *ch)
 
 /* Room.Info follows the GMCP Room package used by MudForge's map widget and
  * Mudlet mapping scripts. These rooms have no authored coordinates; clients
- * infer their layout while the player explores. Closed exits are omitted just
- * like the game's normal automatic exits display. */
+ * infer their layout while the player explores. Every exit carries its real
+ * room number, closed doors included, so exits pair up on the map (MudForge
+ * draws a missing exit as a wall); door state goes to the MudForge map feed.
+ * Safe rooms are flagged "safe". */
 static bool gmcp_room_update(DESCRIPTOR_DATA *d, ROOM_INDEX_DATA *room)
 {
     char frame[GMCP_CACHE_SIZE];
@@ -189,15 +255,15 @@ static bool gmcp_room_update(DESCRIPTOR_DATA *d, ROOM_INDEX_DATA *room)
 
     for (long door = 0; door < MAX_DIR; ++door) {
         EXIT_DATA *exit = room->exit[door];
-        if (exit == NULL || exit->to_room == NULL ||
-            IS_SET(exit->exit_info, EX_CLOSED)) continue;
+        if (exit == NULL || exit->to_room == NULL) continue;
         count = snprintf(frame + used, sizeof(frame) - used, "%s\"%s\":%ld",
                          first ? "" : ",", map_dir[door], exit->to_room->vnum);
         if (count < 0 || (size_t)count >= sizeof(frame) - used) return FALSE;
         used += (size_t)count;
         first = FALSE;
     }
-    count = snprintf(frame + used, sizeof(frame) - used, "}}%c%c",255,240);
+    count = snprintf(frame + used, sizeof(frame) - used, "},\"flags\":[%s]}%c%c",
+                     IS_SET(room->room_flags, ROOM_SAFE) ? "\"safe\"" : "", 255, 240);
     if (count < 0 || (size_t)count >= sizeof(frame) - used) return FALSE;
     used += (size_t)count;
     if (used >= sizeof(frame)) return FALSE;
@@ -235,35 +301,42 @@ bool gmcp_update(DESCRIPTOR_DATA *d)
     if (ch != NULL) {
         hp = ch->hit; maxhp = ch->max_hit;
         mp = ch->mana; maxmp = ch->max_mana;
-        if (IS_VAMPIRE(ch))
+        if (VAMP_PARENT(ch))
             snprintf(blood, sizeof(blood), "{\"current\":%ld,\"max\":%ld}",
-                     ch->blood[BLOOD_CURRENT], ch->blood[BLOOD_POOL]);
-        if (IS_NINJA(ch))
+                     VAMP_BLOOD(ch)[BLOOD_CURRENT], VAMP_BLOOD(ch)[BLOOD_POOL]);
+        if (hybrid_power_parent(ch, CLASS_NINJA))
             snprintf(ki, sizeof(ki), "{\"current\":%ld,\"max\":300}",
-                     ch->pcdata->ninja[NINJA_KI]);
-        if (IS_MAGE(ch)) {
+                     *hybrid_ninja_field(ch, NINJA_KI));
+        if (hybrid_mage_quint(ch) != NULL) {
             snprintf(quint, sizeof(quint), "{\"current\":%ld,\"max\":null}",
-                     ch->quint[BODY]);
+                     hybrid_mage_quint(ch)[BODY]);
             snprintf(paradox, sizeof(paradox), "{\"current\":%ld,\"max\":null}",
-                     ch->paradox);
+                     *hybrid_mage_paradox(ch));
         }
+        /* The native pool first, else a secondary Drow's or Dragon's own. */
         if (IS_DROW(ch) || IS_DRAGON(ch))
             snprintf(points, sizeof(points), "{\"current\":%ld,\"max\":null}",
                      ch->pcdata->classpoints[CP_CURRENT]);
+        else if (hybrid_power_parent(ch, CLASS_DROW))
+            snprintf(points, sizeof(points), "{\"current\":%ld,\"max\":null}",
+                     hybrid_drow_points_current(ch));
+        else if (hybrid_power_parent(ch, CLASS_DRAGON))
+            snprintf(points, sizeof(points), "{\"current\":%ld,\"max\":null}",
+                     hybrid_dragon_points(ch));
         if (IS_WEREWOLF(ch))
             snprintf(will, sizeof(will), "{\"current\":%ld,\"max\":%ld}",
                      ch->pcdata->willpower[0], ch->pcdata->willpower[1]);
     }
     identity_name(name, ch ? ch->name : NULL);
     int count = snprintf(frame, sizeof(frame),
-        "%c%c%cChar.Base {\"name\":\"%s\",\"level\":%ld,\"class\":\"%s\"}%c%c"
+        "%c%c%cChar.Base {\"name\":\"%s\",\"level\":%ld,\"class\":\"%s\",\"race\":\"%s\"}%c%c"
         "%c%c%cChar.Vitals {\"hp\":%ld,\"maxhp\":%ld,\"mp\":%ld,\"maxmp\":%ld,"
         "\"mana\":%ld,\"maxmana\":%ld}%c%c"
         "%c%c%cAnathema.Vitals {\"available\":%s,\"class\":\"%s\","
         "\"blood\":%s,\"ki\":%s,\"quintessence\":%s,\"paradox\":%s,"
         "\"class_points\":%s,\"willpower\":%s}%c%c",
         255,250,GMCP_OPTION,name,ch ? ch->level : 0L,
-        ch ? class_name(ch->class) : "none",255,240,
+        ch ? class_name(ch->class) : "none",ch ? race_name(ch->class) : "",255,240,
         255,250,GMCP_OPTION,hp,maxhp,mp,maxmp,mp,maxmp,255,240,
         255,250,GMCP_OPTION,ch ? "true" : "false",
         ch ? class_name(ch->class) : "none",blood,ki,quint,paradox,points,will,255,240);
@@ -273,5 +346,7 @@ bool gmcp_update(DESCRIPTOR_DATA *d)
             return FALSE;
         memcpy(d->gmcp_cache, frame, (size_t)count + 1);
     }
-    return gmcp_room_update(d, map_visible(ch) ? ch->in_room : NULL);
+    bool visible = map_visible(ch);
+    if (!gmcp_room_update(d, visible ? ch->in_room : NULL)) return FALSE;
+    return mudforge_map_update(d, ch, visible);
 }

@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_vision_catalog import without_hostile_sight_adapter
 from test_hybrid_stun_catalog import without_hybrid_stun_adapter
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 def blob(text):
@@ -16,7 +17,7 @@ def blob(text):
 
 class HybridHealingCatalog(unittest.TestCase):
     def test_only_sunbath_permission_changes_after_arithmetic_fix(self):
-        text=without_hostile_sight_adapter((SRC/"classes/elemental/elemental.c").read_text())
+        text=without_hostile_sight_adapter(sweep_text(SRC/"classes/elemental/elemental.c"))
         self.assertEqual(text.count('#include "classes/hybrid/access.h"\n'),1)
         self.assertEqual(text.count("hybrid_power_parent("),1)
         self.assertEqual(text.count("hybrid_power_rank("),1)
@@ -27,7 +28,7 @@ class HybridHealingCatalog(unittest.TestCase):
         self.assertEqual(blob(restored),"f0ae81c799c5fa1488226dfb148a13f71b15db0a")
 
     def test_native_fix_contains_no_other_handler_changes(self):
-        text=without_hostile_sight_adapter((SRC/"classes/elemental/elemental.c").read_text()).replace(
+        text=without_hostile_sight_adapter(sweep_text(SRC/"classes/elemental/elemental.c")).replace(
             '#include "classes/hybrid/access.h"\n',"").replace(
             "hybrid_power_parent(ch,CLASS_ELEM)","IS_ELEM(ch)").replace(
             "hybrid_power_rank(ch,CLASS_ELEM,HYBRID_TRAIN_ELEMENT,ELEM_SUN)",
@@ -88,17 +89,17 @@ class HybridHealingCatalog(unittest.TestCase):
 
     def test_empty_parser_output_is_the_only_interpreter_change(self):
         from reader_fields_source import without_reader_fields_stage
-        text=without_reader_fields_stage((SRC/"interp.c").read_text())
+        text=without_reader_fields_stage(sweep_text(SRC/"interp.c"))
         fixed="    if (*argument == '\\0')\n    {\n        arg[0]='\\0';\n        return 0;\n    }"
         native="    if (*argument == '\\0')\n\treturn 0;"
         self.assertEqual(text.count(fixed),1)
         self.assertEqual(blob(text.replace(fixed,native)),
                          "a015e404104550fdc08f200de725811d65c28faf")
-        tests=(ROOT/"tests/test_hybrid_healing.c").read_text()
+        tests=sweep_text(ROOT/"tests/test_hybrid_healing.c")
         self.assertIn('assert(number_argument("",empty)==0&&empty[0]',tests)
 
     def test_touch_permissions_only_restore_fixed_native_module(self):
-        text=without_hostile_sight_adapter(without_hybrid_stun_adapter((SRC/"classes/monk/monk.c").read_text()))
+        text=without_hostile_sight_adapter(without_hybrid_stun_adapter(sweep_text(SRC/"classes/monk/monk.c")))
         self.assertEqual(text.count('#include "classes/hybrid/access.h"\n'),1)
         self.assertEqual(text.count("hybrid_power_parent("),1)
         self.assertEqual(text.count("hybrid_power_rank("),1)

@@ -3,11 +3,12 @@ import hashlib
 from pathlib import Path
 import unittest
 from aux_writers_source import without_aux_writers_stage, without_aux_writers_update
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 class AuxWritersCatalog(unittest.TestCase):
     def test_exact_prior_leaderboard_module(self):
-        text=without_aux_writers_stage((SRC/"random.c").read_text()).encode()
+        text=without_aux_writers_stage(sweep_text(SRC/"random.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(text)).encode()+b"\0"+text).hexdigest(),
                          "ef9e430bbe7a626c5d8c9e1e13cbd4bd866bf245")
     def test_no_in_place_board_or_leaderboard_writer(self):
@@ -21,7 +22,7 @@ class AuxWritersCatalog(unittest.TestCase):
         self.assertNotIn("fopen",writer)
         self.assertIn("atomic_save_leaderboard",writer)
     def test_entire_prior_update_module_unchanged_except_retry_hook(self):
-        text=without_aux_writers_update((SRC/"update.c").read_text()).encode()
+        text=without_aux_writers_update(sweep_text(SRC/"update.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(text)).encode()+b"\0"+text).hexdigest(),
                          "7ec9814a41d5f13dacf3a8c57ee3faa0b33b9270")
     def test_fixed_name_api_and_normal_name_validation(self):

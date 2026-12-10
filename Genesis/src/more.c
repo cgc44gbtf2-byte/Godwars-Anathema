@@ -44,7 +44,7 @@ void do_mindblast( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -104,6 +104,11 @@ void do_mindblast( CHAR_DATA *ch, char *argument )
 	return;
     }*/
     one_hit(ch, victim, TYPE_HIT, "mindblast");
+    if (!combat_target_live(ch, victim))
+    {
+	WAIT_STATE(ch, 12);
+	return;
+    }
 
     if (ch->fighting == NULL) set_fighting(ch, victim);
     if (victim->fighting == NULL) set_fighting(victim, ch);
@@ -272,7 +277,7 @@ void do_malleable( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -364,7 +369,7 @@ void do_malleable( CHAR_DATA *ch, char *argument )
 
 void do_fleshcraft( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -398,7 +403,7 @@ void do_bonecraft( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -470,11 +475,12 @@ void do_zuloform( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch, DISC_VICISSITUDE) < 5)
     {
@@ -541,11 +547,12 @@ void do_plasmaform( CHAR_DATA *ch, char *argument )
     ROOM_INDEX_DATA *destination;
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) || IS_MORE(ch, MORE_HEAD))
+    if (!VAMP_PARENT(ch) || IS_MORE(ch, MORE_HEAD))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_VICISSITUDE) < 4)
     {
@@ -658,7 +665,7 @@ void do_conditioning( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -861,7 +868,7 @@ void do_tongue( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -929,7 +936,7 @@ void do_mummify( CHAR_DATA *ch, char *argument )
     ROOM_INDEX_DATA *destination;
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -1007,11 +1014,11 @@ void mummify_corpse( CHAR_DATA *ch, OBJ_DATA *obj )
 	return;
     }
 
-    sprintf(buf, obj->short_descr, ch->name);
+    fill_template(buf, sizeof(buf), obj->short_descr, ch->name, 0);
     free_string(obj->short_descr);
     obj->short_descr = str_dup( buf );
 
-    sprintf(buf, obj->description, ch->name);
+    fill_template(buf, sizeof(buf), obj->description, ch->name, 0);
     free_string(obj->description);
     obj->description = str_dup( buf );
 
@@ -1025,25 +1032,25 @@ void do_controlbeast( CHAR_DATA *ch, char *argument )
 {
     char arg [MAX_INPUT_LENGTH];
     char buf [MAX_STRING_LENGTH];
-    long  cost = (100 - ch->truebeast);
+    long  cost = (100 - VAMP_TRUEBEAST(ch));
 
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
 
-    if (ch->pcdata->wolf > 0)
+    if (VAMP_RAGE(ch) > 0)
     {
 	send_to_char("Not while the beast is in control!\n\r",ch);
 	return;
     }
 
-    if (ch->beast > 99 || ch->truebeast > 99)
+    if (VAMP_BEAST(ch) > 99 || VAMP_TRUEBEAST(ch) > 99)
     {
 	send_to_char("The beast has already taken over.\n\r",ch);
 	return;
@@ -1055,13 +1062,13 @@ void do_controlbeast( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (ch->beast < 1)
+    if (VAMP_BEAST(ch) < 1)
     {
 	send_to_char("But you have already attained Golconda!\n\r",ch);
 	return;
     }
 
-    if (ch->truebeast < 1)
+    if (VAMP_TRUEBEAST(ch) < 1)
     {
 	send_to_char("You are unable to exert any further control over your beast.\n\r",ch);
 	return;
@@ -1082,7 +1089,7 @@ void do_controlbeast( CHAR_DATA *ch, char *argument )
     }
 
     ch->primal -= cost;
-    ch->truebeast--;
+    VAMP_TRUEBEAST(ch)--;
     send_to_char("You exert some control over your beast.\n\r",ch);
     return;
 }
@@ -1093,20 +1100,22 @@ void do_shroudnight( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch))
+    /* Either parent's route serves: Uktena 1 (native or secondary
+     * Werewolf) or Obtenebration 1 (native or secondary Vampire). */
+    const bool ww_ready = get_tribe(ch, TRIBE_UKTENA) >= 1;
+    const bool vamp_ready = VAMP_PARENT(ch) && get_disc(ch, DISC_OBTENEBRATION) >= 1;
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_OBTENEBRATION) < 1)
+    if (!ww_ready && !vamp_ready)
     {
-	send_to_char("You require level 1 Obtenebration to use Shroud of Night.\n\r",ch);
-	return;
-    }
-    else if (IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_UKTENA) < 1)
-    {
-	send_to_char("You require the level 1 power of the Uktena to call the Shroud of Night.\n\r",ch);
+	if (VAMP_PARENT(ch) && !IS_WEREWOLF(ch))
+	    send_to_char("You require level 1 Obtenebration to use Shroud of Night.\n\r",ch);
+	else
+	    send_to_char("You require the level 1 power of the Uktena to call the Shroud of Night.\n\r",ch);
 	return;
     }
 
@@ -1158,7 +1167,7 @@ void do_silencedeath( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1223,7 +1232,7 @@ void do_weakness( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1299,7 +1308,7 @@ void do_infirmity( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1405,7 +1414,7 @@ void do_bloodagony( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1417,7 +1426,7 @@ void do_bloodagony( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( ch->blood[BLOOD_CURRENT] < 10 )
+    if ( VAMP_BLOOD(ch)[BLOOD_CURRENT] < 10 )
     {
 	send_to_char("You have insufficient blood.\n\r",ch);
 	return;
@@ -1453,7 +1462,7 @@ void do_bloodagony( CHAR_DATA *ch, char *argument )
     act("You cut open your wrist and smear some blood onto $p.",ch,obj,NULL,TO_CHAR);
     act("$n cuts open $s wrist and smears some blood onto $p.",ch,obj,NULL,TO_ROOM);
     SET_BIT(obj->quest, QUEST_AGGRAVATED);
-    ch->blood[BLOOD_CURRENT] -= 10;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= 10;
 
     return;
 }
@@ -1467,7 +1476,7 @@ void do_spit( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1518,11 +1527,12 @@ void do_shadowbody( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_OBTENEBRATION) < 3)
     {
@@ -1596,7 +1606,7 @@ void do_arms( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -1681,7 +1691,7 @@ void do_lamprey( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -1727,10 +1737,10 @@ void do_lamprey( CHAR_DATA *ch, char *argument )
     if (victim->blood[BLOOD_CURRENT] < blood) blood = victim->blood[BLOOD_CURRENT];
 
     victim->blood[BLOOD_CURRENT] -= blood;
-    ch->blood[BLOOD_CURRENT] += blood;
-    if (ch->blood[BLOOD_CURRENT] >= ch->blood[BLOOD_POOL])
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] += blood;
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] >= VAMP_BLOOD(ch)[BLOOD_POOL])
     {
-	ch->blood[BLOOD_CURRENT] = ch->blood[BLOOD_POOL];
+	VAMP_BLOOD(ch)[BLOOD_CURRENT] = VAMP_BLOOD(ch)[BLOOD_POOL];
 	stc("Your blood lust is sated.\n\r", ch);
     }
     if (!IS_VAMPIRE(victim) && victim->blood[0] < 1) victim->blood[BLOOD_CURRENT] = 1;
@@ -1751,7 +1761,7 @@ void do_thanatopsis( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -1834,7 +1844,7 @@ void do_spiritgate( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -1885,6 +1895,15 @@ void do_spiritgate( CHAR_DATA *ch, char *argument )
     if (location == pRoomIndex)
     {
 	send_to_char("Nothing happens.\n\r",ch);
+	return;
+    }
+    /* The gate is a lasting two-way portal anyone may use: never into a
+     * room that refuses teleports or allows only its occupants. */
+    if ( IS_SET(pRoomIndex->room_flags, ROOM_PRIVATE)
+      || IS_SET(pRoomIndex->room_flags, ROOM_SOLITARY)
+      || IS_SET(pRoomIndex->room_flags, ROOM_NO_TELEPORT) )
+    {
+	send_to_char("The spirits refuse to open a way to that place.\n\r",ch);
 	return;
     }
 
@@ -1943,7 +1962,7 @@ void do_preservation( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -2035,13 +2054,13 @@ void do_zombie( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_NECROMANCY) < 5)
+    if (VAMP_PARENT(ch) && get_disc(ch,DISC_NECROMANCY) < 5)
     {
 	send_to_char("You require level 5 Necromancy to transform a corpse into a Zombie.\n\r",ch);
 	return;
@@ -2145,11 +2164,12 @@ void do_spiritform( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_PROTEAN) < 5)
     {
@@ -2242,25 +2262,31 @@ void do_spiritguardian( CHAR_DATA *ch, char *argument )
     const long mantra = monk_parent
         ? hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_MANTRA) : 0;
     const bool monk_ready = mantra >= 6;
-    if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !monk_parent)
+    const bool ww_ready = !IS_WEREWOLF(ch) &&
+        get_tribe(ch, TRIBE_CHILDREN_OF_GAIA) >= 4;
+    const bool vamp_ready = !IS_VAMPIRE(ch) && get_disc(ch, DISC_NECROMANCY) >= 4;
+    if (!VAMP_PARENT(ch) && !hybrid_power_parent(ch, CLASS_WEREWOLF) && !monk_parent)
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_NECROMANCY) < 4 && !monk_ready)
+    if (IS_VAMPIRE(ch) && get_disc(ch,DISC_NECROMANCY) < 4 && !monk_ready && !ww_ready)
     {
 	stc("You require level 4 Necromancy to summon your Spirit Guardian.\n\r", ch);
 	return;
     }
-    else if (IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_CHILDREN_OF_GAIA) < 4 && !monk_ready)
+    else if (IS_WEREWOLF(ch) && get_tribe(ch,TRIBE_CHILDREN_OF_GAIA) < 4 && !monk_ready && !vamp_ready)
     {
 	stc("You require a Children of Gaia of 4 to summon your Spirit Guardian.\n\r", ch);
 	return;
     }
-    else if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !monk_ready)
+    else if (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) && !monk_ready && !ww_ready && !vamp_ready)
     {
-	stc("You need Mantra 6 for Spirit Guardian.\n\r", ch);
+	/* Secondary Monk, Werewolf or Vampire: name the hybrid's own requirement. */
+	stc(monk_parent ? "You need Mantra 6 for Spirit Guardian.\n\r"
+	    : VAMP_PARENT(ch) ? "You require level 4 Necromancy to summon your Spirit Guardian.\n\r"
+	                : "You require a Children of Gaia of 4 to summon your Spirit Guardian.\n\r", ch);
 	return;
     }
 
@@ -2278,7 +2304,7 @@ void do_succulence( CHAR_DATA *ch, char *argument )
 
     one_argument( argument, arg );
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -2333,7 +2359,7 @@ void do_frenzy( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -2345,11 +2371,11 @@ void do_frenzy( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( ch->pcdata->wolf > 0 )
+    if ( VAMP_RAGE(ch) > 0 )
     {
 	send_to_char("You take a deep breath and force back your inner beast.\n\r",ch);
 	act("$n takes a deep breath and forces back $s inner beast.",ch,NULL,NULL,TO_ROOM);
-	ch->pcdata->wolf = 0;
+	VAMP_RAGE(ch) = 0;
 	if (IS_VAMPAFF(ch, VAM_NIGHTSIGHT) && get_disc(ch,DISC_PROTEAN) > 0) 
 	    do_nightsight(ch,"");
 	if (IS_VAMPAFF(ch, VAM_FANGS)) do_fangs(ch,"");
@@ -2368,7 +2394,7 @@ void do_frenzy( CHAR_DATA *ch, char *argument )
 	do_claws(ch,"");
     send_to_char("You bare your fangs and growl as your inner beast consumes you.\n\r",ch);
     act("$n bares $s fangs and growls as $s inner beast consumes $m.",ch,NULL,NULL,TO_ROOM);
-    ch->pcdata->wolf += number_range(50,100);
+    VAMP_RAGE(ch) += number_range(50,100);
     WAIT_STATE(ch,12);
     return;
 }
@@ -2870,7 +2896,7 @@ void do_shadowplay( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
         send_to_char( "Huh?\n\r", ch );
         return;
@@ -2918,7 +2944,7 @@ void do_shadowstep( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3001,7 +3027,7 @@ void do_spiriteyes( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -3033,7 +3059,7 @@ void do_sbreath( CHAR_DATA *ch, char *argument )
     CHAR_DATA *vch_next;
 
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -3069,7 +3095,7 @@ void do_celerity( CHAR_DATA *ch, char *argument )
 
     if (IS_NINJA(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -3102,28 +3128,36 @@ void do_celerity( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	if ( ch->blood[BLOOD_CURRENT] < 10 )
+	if ( VAMP_BLOOD(ch)[BLOOD_CURRENT] < 10 )
 	{
 	    send_to_char("You have insufficient blood.\n\r",ch);
 	    return;
 	}
 
-	if ( ch->pcdata->celerity > 50 )
+	/* A secondary Vampire's Celerity runs on the record's own timer,
+	 * never the shared pcdata->celerity (a Highlander's Twist). */
+	const bool secondary = hybrid_vamp_secondary(ch);
+	const long celerity = secondary ? hybrid_speed_timer(ch, CLASS_VAMPIRE)
+	                                : ch->pcdata->celerity;
+	if ( celerity > 50 )
 	{
 	    send_to_char("You are unable to burn any more blood for celerity.\n\r",ch);
 	    return;
 	}
 	else
 	{
-	    if ( ch->pcdata->celerity > 0 )
+	    if ( celerity > 0 )
 		send_to_char("You burn some more blood to keep your celerity running longer.\n\r",ch);
 	    else
 	    {
 		send_to_char("You start moving with supernatural speed!\n\r",ch);
 		act("$n starts moving with supernatural speed!",ch,NULL,NULL,TO_ROOM);
 	    }
-	    ch->pcdata->celerity += 50;
-	    ch->blood[BLOOD_CURRENT] -= 10;
+	    if (secondary)
+		hybrid_speed_timer_set(ch, CLASS_VAMPIRE, celerity + 50);
+	    else
+		ch->pcdata->celerity += 50;
+	    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= 10;
 	    return;
 	}
     }
@@ -3145,11 +3179,12 @@ void do_chiroptean( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch, DISC_VICISSITUDE) < 6)
     {
@@ -3196,7 +3231,7 @@ void do_empathy( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;

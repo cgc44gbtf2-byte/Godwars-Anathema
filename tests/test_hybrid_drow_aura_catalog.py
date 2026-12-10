@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from drow_aura_source import without_drow_aura_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class DrowAuraCatalog(unittest.TestCase):
     def test_previous_whole_shared_module_restores(self):
-        raw=(SRC/"clan.c").read_text()
+        raw=sweep_text(SRC/"clan.c")
         restored=without_drow_aura_stage(raw).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest(),
                          "ad243d270fb1b843a5b4eec1a6564e6e91a6dcc8")
@@ -22,7 +23,7 @@ class DrowAuraCatalog(unittest.TestCase):
         body=raw.split("void do_readaura(",1)[1].split("\nvoid do_shield(",1)[0]
         self.assertIn("hybrid_power_drow(ch, DROW_READ)",body)
         self.assertIn("const bool free_aura = monk_ready || drow_ready",body)
-        self.assertEqual(body.count("!free_aura"),11)
+        self.assertEqual(body.count("!free_aura"),12)
         self.assertEqual(body.count("spell_identify("),1)
         self.assertNotIn("save_char",body)
         self.assertNotIn("SET_BIT(",body)

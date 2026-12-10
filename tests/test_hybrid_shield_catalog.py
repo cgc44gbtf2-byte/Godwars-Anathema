@@ -3,6 +3,7 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from shield_source import without_shield_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class ShieldCatalog(unittest.TestCase):
     def body(self):
@@ -10,11 +11,11 @@ class ShieldCatalog(unittest.TestCase):
             "\nvoid do_serpent(",1)[0]
 
     def test_entire_shared_module_restores_exact_parent(self):
-        text=without_shield_stage((SRC/"clan.c").read_text()).encode()
+        text=without_shield_stage(sweep_text(SRC/"clan.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(text)).encode()+b"\0"+text).hexdigest(),
                          "7db86250a66256dd9e3958b42136e90597ea065d")
         with self.assertRaisesRegex(AssertionError,"Unreviewed"):
-            without_shield_stage((SRC/"clan.c").read_text().replace(
+            without_shield_stage(sweep_text(SRC/"clan.c").replace(
                 'send_to_char("You shield your aura','send_to_char("Changed shield',1))
 
     def test_missing_context_and_unused_arguments(self):
@@ -35,8 +36,9 @@ class ShieldCatalog(unittest.TestCase):
 
     def test_single_owned_monk_grant_and_independent_native_grants(self):
         body=self.body()
-        self.assertEqual(body.count("hybrid_power_rank("),1)
+        self.assertEqual(body.count("hybrid_power_rank("),2)
         self.assertIn("HYBRID_TRAIN_MONK, MONK_MANTRA) >= 2",body)
+        self.assertIn("HYBRID_TRAIN_SPHERE, MMIN) >= 3",body)
         for cls in ("VAMPIRE","DRAGON","WEREWOLF","MONK","MAGE"):
             self.assertIn("else if (!monk_ready && IS_"+cls+"(ch)",body)
         for requirement in ("DISC_OBFUSCATE) < 6","DRAG_SHIELD",

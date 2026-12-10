@@ -33,6 +33,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 
 
@@ -47,7 +48,7 @@ void clear_stats( CHAR_DATA *ch )
 void do_delevel( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
-    if (IS_SORCERER(ch)) ch->level = LEV_SOR;
+    if (hybrid_power_parent(ch, CLASS_SORCERER)) ch->level = LEV_SOR;
     else ch->level = LEV_AWA;
     send_to_char("Delevel Complete.\n\r", ch);
     return;

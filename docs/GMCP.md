@@ -15,10 +15,10 @@ subnegotiations below. A separate `Room.Info` packet is sent when room-map data
 changes.
 
 ```text
-Char.Base {"name":"Example","level":2,"class":"vampire"}
+Char.Base {"name":"Example","level":2,"class":"vampire","race":"human"}
 Char.Vitals {"hp":71,"maxhp":100,"mp":33,"maxmp":99,"mana":33,"maxmana":99}
 Anathema.Vitals {"available":true,"class":"vampire","blood":{"current":17,"max":50},"ki":null,"quintessence":null,"paradox":null,"class_points":null,"willpower":null}
-Room.Info {"num":12001,"name":"Temple of Mara","area":"Temple","zone":"Temple","environment":"city","terrain":"city","exits":{"n":12002,"e":12003}}
+Room.Info {"num":12001,"name":"Temple of Mara","area":"Temple","zone":"Temple","environment":"city","terrain":"city","exits":{"n":12002,"e":12003},"flags":["safe"]}
 ```
 
 ## Room mapping
@@ -32,9 +32,13 @@ widget and Mudlet mapping scripts:
 | `name` | Room title |
 | `area` / `zone` | Area name (both aliases are supplied) |
 | `environment` / `terrain` | Existing sector label (both aliases are supplied) |
-| `exits` | Open exits keyed by `n`, `e`, `s`, `w`, `u`, `d`, with destination vnums |
+| `exits` | Exits keyed by `n`, `e`, `s`, `w`, `u`, `d`, with destination vnums |
+| `flags` | `["safe"]` in safe rooms, otherwise `[]` |
 
-Closed exits are omitted, matching the game's ordinary automatic exits list.
+Every exit carries its real destination, closed doors included, so both sides
+of a door pair up on the map (MudForge draws a missing exit as a wall). Door
+state is sent in the MudForge map feed below. Colour codes are stripped from
+names.
 The world has no authored room coordinates, so clients infer layout from
 movement and build a local map as players explore. No room descriptions,
 occupants, hidden player state, or other players' locations are sent. The
@@ -53,9 +57,11 @@ Portals, non-compass travel and irregular world geometry may require manual
 mapper corrections. No automatic walking or route execution is added.
 
 `Char.Base` supplies the authenticated player's name, actual character level
-(not trust, class rank or an invented RPG level), and primary class. It uses the
+(not trust, class rank or an invented RPG level), primary class, and `race`
+(`human`, or `drow`/`dragon` for those classes; MudForge draws a player as
+race/class). It uses the
 same lowercase class labels as `Anathema.Vitals`; it does not infer a hybrid
-label. No race or status-effect list is supplied. Normal names are at most 12
+label. No status-effect list is supplied. Normal names are at most 12
 ASCII letters. For legacy/corrupt data, export is bounded to 64 name bytes;
 quotes, backslashes, control and non-ASCII bytes are JSON-escaped. This does not
 add UTF-8 input support or alter stored names.
@@ -108,8 +114,35 @@ not an inferred hybrid build. No stats, costs, powers or class eligibility chang
 - Staff snooping receives written game text, not another connection's GMCP
   or Telnet controls. Filtering retains framing across partial writes and
   mid-packet snoop attachment; telemetry cannot overwrite the staff UI.
-- Client GMCP subnegotiations (including Core.Hello/Supports) are safely
-  discarded. This is a read-only server-push feed, not a command/query API.
+- Client GMCP subnegotiations are read, bounded to 511 bytes (longer ones are
+  dropped whole) and ignored, except `MudForge.Map.Range` below. Core.Hello
+  and Core.Supports have no effect. This is not a command/query API.
+
+## MudForge graphical map
+
+Opt-in: nothing is sent until the client sends
+`MudForge.Map.Range {"x":X,"y":Y}`. Each Range is clamped to 12 and answered
+with both packages below, even when unchanged; `{"x":0,"y":0}` stops the feed.
+Afterwards each is re-sent only when its content changes.
+
+```text
+MudForge.Map.Env {"hour":14,"sky":1,"wind":1}
+MudForge.Map.View {"range":[12,12],"ents":[[3,12001,13,40,"the city guard"]],"doors":[[12001,32]]}
+```
+
+- `Env`: game hour (0–23); `sky` 0 clear, 1 cloudy, 2 rain, 3 storm from the
+  game weather; `wind` follows the weather (the game models none).
+- `View`: entities `[id, room, flags, level, name]` for characters the player
+  can see **in their own room only**, never the player. Ids are unique per
+  character for the life of the server and never reused. Flags: 1 creature,
+  32 player, 2 fighting, 4 aggressive, 8 shopkeeper, 16 in the player's group.
+  Creatures show their level, players show 0. Names are what `look` shows
+  (`someone` rules apply) without colour codes. `doors` gives the room's door
+  bits (north ×1, east ×4, south ×16, west ×64, up ×256, down ×1024; each
+  1 open, 2 closed, 3 locked).
+- Blind, asleep or in darkness: `ents` is empty and no doors are sent.
+  Switched, possessed or out-of-game sessions get nothing.
+- Copyover resets the subscription; MudForge re-subscribes after `Char.Base`.
 
 ASCII JSON with escaped name bytes and integers is UTF-8-compatible. GMCP output bypasses
 ANSI/color expansion and uses the bounded binary-safe socket output queue.

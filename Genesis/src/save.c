@@ -41,6 +41,7 @@
 #include "atomic_save.h"
 #include "classes/hybrid/player.h"
 #include "classes/hybrid/mastery.h"
+#include "classes/hybrid/conversion.h"
 #include "classes/monk/favour.h"
 #include "guardian.h"
 
@@ -293,6 +294,7 @@ enum hybrid_conversion_result hybrid_player_convert_commit(
     player.hybrid = candidate;
     player.hybrid_present = 1;
     player.quest -= HYBRID_DEFAULT_QUEST_COST;
+    hybrid_conversion_native_setup(&shadow, candidate.secondary_class);
 
     enum atomic_save_result result =
         save_player_atomic_record(ch, PLAYER_DIR, &shadow);
@@ -302,6 +304,8 @@ enum hybrid_conversion_result hybrid_player_convert_commit(
     ch->pcdata->hybrid = candidate;
     ch->pcdata->hybrid_present = 1;
     ch->pcdata->quest = player.quest;
+    ch->level = shadow.level;
+    memcpy(ch->pcdata->apprentice, player.apprentice, sizeof(player.apprentice));
     /* The next normal checkpoint writes the same state to backup. A failed
      * backup cannot roll back or duplicate the already-visible primary. */
     ch->save_pending |= PLAYER_SAVE_BACKUP;
@@ -1654,14 +1658,11 @@ break;
 	    KEY( "Deaf",	ch->deaf,		fread_number( fp ) );
 	    if ( !str_cmp( word, "Decap_char" ) )
 	    {
+		/* The retaliation name, kept as read: never the title (a
+		 * copied Title loader once overwrote the title with it and
+		 * left this pointer freed). */
+		free_string( ch->pcdata->decap_char );
 		ch->pcdata->decap_char = fread_string( fp );
-		if ( isalpha(ch->pcdata->decap_char[0])
-		||   isdigit(ch->pcdata->decap_char[0]) )
-		{
-		    sprintf( buf, " %s", ch->pcdata->decap_char );
-		    free_string( ch->pcdata->decap_char );
-		    ch->pcdata->title = str_dup( buf );
-		}
 		fMatch = TRUE;
 		break;
 	    }
@@ -2694,6 +2695,7 @@ file_reserve_open();
 
 	case LEV_BUI:
 	    stc("is a Builder, ", ch);
+	    break;
 	case LEV_IMM:
 	    stc("is an Immortal, ", ch);
 	    break;

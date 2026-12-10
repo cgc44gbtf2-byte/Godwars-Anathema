@@ -4,6 +4,7 @@ import json
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from test_hybrid_celestial_catalog import without_celestial_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def once(text,old,new):
     assert text.count(old)==1,repr(old)
@@ -60,7 +61,7 @@ class FavourExpiryCatalog(unittest.TestCase):
             ("classes/monk/monk.c",without_favour_metadata_monk,"9548574faf5f46918c83f7f87c5eb8b88f606e0e"),
             ("merc.h",without_favour_metadata_merc,"ccda7d5b986336ad2a5ed91198179d3211cf6541"),
             ("save.c",without_favour_metadata_save,"84bd02aed1099976fc31f3d6b1c70d60eb7b87af")):
-            self.assertEqual(blob(normalizer((SRC/path).read_text())),sha)
+            self.assertEqual(blob(normalizer(sweep_text(SRC/path))),sha)
 
     def test_optional_metadata_uses_legacy_comment_branch(self):
         text=(SRC/"save.c").read_text()

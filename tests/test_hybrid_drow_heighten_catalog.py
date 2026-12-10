@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from drow_heighten_source import without_drow_heighten_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class DrowHeightenCatalog(unittest.TestCase):
     def test_exact_previous_whole_module_and_negative_mutations(self):
-        raw=(SRC/"clan.c").read_text()
+        raw=sweep_text(SRC/"clan.c")
         restored=without_drow_heighten_stage(raw).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest(),
                          "bc304e9561fcde956843be1dfa9e23557c8ac532")

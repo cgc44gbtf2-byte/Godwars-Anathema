@@ -3,12 +3,13 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from drow_poison_source import without_drow_poison_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class DrowPoisonCatalog(unittest.TestCase):
     def test_exact_native_body_inverses_and_negative_edits(self):
         for file,token in (("magic.c","else if (hybrid_power_drow(victim, DROW_PIMM)) return;"),
                            ("classes/drow/drow.c","if (hybrid_power_drow(victim, DROW_PIMM))")):
-            text=(SRC/file).read_text()
+            text=sweep_text(SRC/file)
             old=without_drow_poison_stage(text)
             self.assertNotEqual(text,old)
             with self.assertRaisesRegex(AssertionError,"Unreviewed"):

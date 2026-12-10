@@ -15,7 +15,7 @@ void do_blur( CHAR_DATA *ch, char *argument )
 {
     if ( IS_NPC(ch) ) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -46,7 +46,7 @@ void do_blissful( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -79,7 +79,7 @@ void do_whelp (CHAR_DATA *ch, char *argument)
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -148,7 +148,7 @@ void do_mother( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -234,7 +234,7 @@ void do_pulse( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch) )
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) )
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -268,7 +268,7 @@ void do_grasp( CHAR_DATA *ch, char *argument )
 
     if ( IS_NPC(ch) ) return;
 
-    if ( !IS_WEREWOLF(ch) ) 
+    if ( !hybrid_power_parent(ch, CLASS_WEREWOLF) ) 
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -336,7 +336,7 @@ void do_lobotomy( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -398,7 +398,7 @@ void do_wallgranite( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -561,7 +561,7 @@ void do_geas( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -674,7 +674,7 @@ void do_wyrmcall( CHAR_DATA *ch, char *argument )
         !combat_character_in_room(ch->in_room, ch)) return;
     room = ch->in_room;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -757,7 +757,7 @@ void do_songrage( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;
@@ -837,7 +837,7 @@ void do_bridgewalk (CHAR_DATA *ch, char *argument)
         
     if (IS_NPC(ch)) return;
     
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
         stc( "Huh?\n\r", ch );
         return;
@@ -916,7 +916,7 @@ void do_helios( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
     
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r",ch);
 	return;

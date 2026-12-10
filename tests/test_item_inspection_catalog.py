@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from item_info_source import without_item_info_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class ItemInspectionCatalog(unittest.TestCase):
     def test_all_other_info_commands_and_getters_remain_pinned(self):
-        data=without_item_info_stage((SRC/"act_info.c").read_text()).encode()
+        data=without_item_info_stage(sweep_text(SRC/"act_info.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
                          "d4b24a952210f67fbfadabb480e9908422c72280")
 

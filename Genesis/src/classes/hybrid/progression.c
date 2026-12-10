@@ -107,7 +107,8 @@ static int native_range(enum hybrid_progression_kind kind, size_t index,
     case HYBRID_PROGRESS_MONK: return index < 3 ? value <= 8 : value == 0;
     case HYBRID_PROGRESS_DROW:
         if (index == DROW_SPEED) return value <= 4;
-        return (value & ~((DROW_MAX * 2L - 1) | DROW_GLOBE)) == 0;
+        /* Learned bits plus the two activation bits (globe, skip disc). */
+        return (value & ~((DROW_MAX * 2L - 1) | DROW_GLOBE | DROW_DISC)) == 0;
     case HYBRID_PROGRESS_DRAGON_SKILLS:
         return (value & ~((DRAG_SHIELD * 2L - 1) |
                          DRAG_WINGSOUT | DRAG_HORNSOUT)) == 0;

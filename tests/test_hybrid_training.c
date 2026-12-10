@@ -118,7 +118,7 @@ static void reload(CHAR_DATA *ch)
 }
 static void builds_and_choices(void)
 {
-    assert(hybrid_build_count()==25&&!hybrid_build_at(25)&&!hybrid_build_by_id(-1));
+    assert(hybrid_build_count()==32&&!hybrid_build_at(32)&&!hybrid_build_by_id(-1));
     for(size_t i=0;i<hybrid_build_count();++i) {
         const HYBRID_BUILD_DEFINITION *b=hybrid_build_at(i);
         CHAR_DATA *ch=fresh(b->parent);

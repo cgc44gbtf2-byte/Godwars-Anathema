@@ -63,7 +63,7 @@ short descriptions and command spellings are in `Genesis/area/class.hlp`.
 | Red Talons | V V P A A | Claw-parry claims not verified; combat rage ceiling at 3; Quicksand snare at 4; transient appearance curse at 5 |
 | Shadow Lords | P A A A A | Clap is active; Dominator drains rage; no separate Open Wounds power |
 | Silent Striders | P V P U A | Initiative at 1 and 3; no verified Fortitude consumer or distinct rank-4 gift; Reach 5 pulls an eligible near-Umbra target out |
-| Silver Fangs | V V A A X | Wrath 3 frightens eligible hostile vampires; Shield 4; Mastery unavailable; no implemented Luna's Avenger body form |
+| Silver Fangs | V V A A A | Wrath 3 frightens eligible hostile vampires; Shield 4; Mastery 5 restored with an action allowlist; no implemented Luna's Avenger body form |
 | Uktena | A P V A A | Shroudnight 1; underwater movement permission 2; flight claim not verified; ordinary Invisibility restored at 4 |
 | Wendigos | A A A P A | Cutting Wind is not typed cold damage; Invoke has specific weather modes |
 | Stargazers | A P P P P | Hit/damage scaling, rating-based Obfuscate sight, avoidance and probabilistic redirection |
@@ -140,7 +140,7 @@ of those projects. No foreign C code has been imported.
 | Other unverified passives | No dedicated effect or consumer was confirmed for the remaining entries | Keep honest gap labels; do not infer implementation from help text |
 | Reach | Native rank-5 handler restored as the Silent Striders command; it extracts an eligible target from near Umbra under current target-safety rules | No cost/recovery was added; foreign names are not needed |
 | Wrath | Native Silver Fangs 3 handler restored with caster/target guards and the corrected target-Beast check | Retains normal fear, rank-based hit/damage penalties and zero mana cost; 20-pulse recovery only when a target is affected |
-| Mastery | Native handler remains unbound. Foreign names also occur in Angel, Shadow or legend systems | Name collisions are not Werewolf implementations and must not be imported as substitutes |
+| Mastery | Native handler restored with an exact action allowlist, target guards and mortal-trust dispatch | Foreign names in Angel, Shadow or legend systems were not imported |
 
 For Razor Claws, some related snapshots only expose flag/display changes in the
 searched paths; the GWLow5 combat consumer is the distinguishing evidence.
@@ -182,34 +182,22 @@ non-refresh across casters, actual expiry, and full/short saved reloads.
 Exact inverse fixtures pin all other production/help bytes to the prior head.
 No new hybrid permission, training price, saved field or migration is introduced.
 
-## Remaining Mastery safety audit
+## Mastery restoration
 
-Silver Fangs 5 Mastery remains unregistered and unavailable to players. Its
-legacy handler checks primary Werewolf class, gift rank, a nearby Werewolf
-target and strictly lower Garou rank, then passes the remaining text directly
-to the target's interpreter. It has no gift-specific command allowlist or
-forced-command context. This is not an enabled player exploit.
+Silver Fangs 5 Mastery was unregistered because its legacy handler passed any
+text to the target's interpreter. The earlier audit showed that it could
+change settings for staff, non-PK, link-dead and safe-room targets, and that
+sleeping or recovering casters could invoke it.
 
-Twenty-two isolated real-engine cases, repeated under ASan/UBSan, used only
-the harmless `config +brief` command to demonstrate the authorization gap.
-The setting changed for a lower-ranked staff target, non-PK players, group
-members, link-dead targets, peace-protected targets and targets in safe rooms.
-A sleeping, dead, recovering or invalid-save caster could invoke the handler
-directly; a sleeping or waiting target could execute this configuration command.
-Existing Dominate resistance did not block it, and `conf +brief` also resolved.
-The ordinary gift-rank, primary-class and equal-Garou-rank denials still worked.
-
-The target interpreter independently rejected AFK, frozen and combat-paused
-targets, but Mastery still charged the caster's 12-pulse recovery. Empty
-command text also charged recovery. No mana was consumed. These findings
-do not establish that every possible forced command succeeds: target trust,
-posture and interpreter protections still apply. Destructive commands were
-not executed, and no live characters, saves or services were used.
-
-Restoration needs an explicit permitted-action policy, target/caster guards
-and callback-safe completion handling. Prefer a small exact action allowlist
-over a blacklist around unrestricted interpretation. No Mastery binding or
-runtime change is part of this audit.
+The restored command accepts only an exact allowlist, resolved the way the
+target would type it: the six directions, `stand`, `sit`, `rest`, `follow` and
+`flee`. Everything else, including `sleep`, item, speech, combat and account
+commands, is refused before recovery is charged. The caster must be awake;
+the target must be a lower-ranked, awake, connected, PK-eligible player Garou
+outside a safe room, and not staff. Dominate resistance and willpower apply as
+for Obedience; success leaves 10 pulses of resistance. The order runs through
+`interpret_as`, so it never exceeds mortal trust. `tests/test_class_gaps.c`
+covers the allowlist, every guard, resistance and malformed input.
 
 ## Initial Uktena Invisibility safety audit
 

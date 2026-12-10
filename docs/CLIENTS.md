@@ -45,7 +45,9 @@ players explore. It provides no hand-drawn coordinates or pre-populated atlas.
 Client aliases, text triggers and locally scripted interfaces can still use
 ordinary game text. A client advertising extra protocols must not cause
 protocol bytes, terminal names, dimensions or JSON to become game commands.
-An optional Mudlet HUD is bundled separately; no MudForge plugin is bundled.
+An optional Mudlet HUD is bundled separately; no MudForge plugin is needed:
+MudForge's map, graphical RPG map and status widgets read the server's GMCP
+directly (see [MAPPING.md](MAPPING.md) and [GMCP.md](GMCP.md)).
 MudForge's built-in Map Widget and Mudlet's Mapper can consume `Room.Info`;
 Mudlet still needs a mapping script configured for Anathema.
 

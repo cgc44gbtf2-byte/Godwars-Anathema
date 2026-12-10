@@ -32,11 +32,84 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 /*
  * Local functions.
  */
 void	dam_message	args( ( CHAR_DATA *ch, CHAR_DATA *victim, long dam, long dt, char *message ) );
+
+/* Class weapon-damage multipliers for a player's melee hit. Exactly one
+ * native line applies to any character. A secondary Highlander's Weaponry
+ * multiplier never compounds with the original's: the larger of the two
+ * results is kept (see docs/HYBRIDS.md). */
+long class_weapon_damage( CHAR_DATA *ch, long dam )
+{
+    long base_dam = dam;
+    if (IS_MAGE(ch) && ch->spheres[MENT] >= 1) dam *= 2;
+    if (IS_MONK(ch))
+    {
+        if (get_monk(ch, MONK_ART) >= 7) dam *= 2.5;
+        else if (get_monk(ch, MONK_ART) >= 1) dam *= 1.5;
+    }
+    if (IS_VAMPIRE(ch))     if (get_disc(ch, DISC_POTENCE) > 0) dam *= 1 + (get_disc(ch, DISC_POTENCE) * .4);
+    if (IS_ELEM(ch))	if (ch->pcdata->powers[ELEM_FIRE] >= 5) dam *= ch->pcdata->powers[ELEM_FIRE] * .3;
+    if (IS_DRAGON(ch))      if (IS_POLYAFF(ch, POLY_DRAGONFORM)) dam *= 1 + ((13 - ch->vampgen) * .2);
+    if (IS_DROW(ch))	if (get_drow(ch, DROW_MIGHT)) dam *= 2.5;
+    if (IS_NINJA(ch))       dam *= 1 + (get_ninja(ch, NINJA_CHIKYU) * .2);
+    if (IS_HIGHLANDER(ch))	dam *= 1 + (get_highland(ch, HIGH_WEAPON) * .3);
+    if (!IS_HIGHLANDER(ch) && hybrid_power_parent(ch, CLASS_HIGHLANDER))
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= 1 + (hybrid_power_rank(ch, CLASS_HIGHLANDER,
+            HYBRID_TRAIN_HIGHLAND, HIGH_WEAPON) * .3);
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_DROW(ch) && hybrid_power_drow(ch, DROW_MIGHT))
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= 2.5;
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_NINJA(ch) && hybrid_power_parent(ch, CLASS_NINJA))
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= 1 + (hybrid_ninja_rank(ch, NINJA_CHIKYU) * .2);
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_VAMPIRE(ch) && get_disc(ch, DISC_POTENCE) > 0)
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= 1 + (get_disc(ch, DISC_POTENCE) * .4);
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_MAGE(ch) && hybrid_power_rank(ch, CLASS_MAGE, HYBRID_TRAIN_SPHERE, MENT) >= 1)
+    {
+        long hybrid_dam = base_dam * 2;
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_DRAGON(ch) && hybrid_power_parent(ch, CLASS_DRAGON) && hybrid_dragon_form_bonus(ch) > 0)
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= 1 + (hybrid_dragon_form_bonus(ch) * .2);
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_ELEM(ch) && hybrid_power_rank(ch, CLASS_ELEM, HYBRID_TRAIN_ELEMENT, ELEM_FIRE) >= 5)
+    {
+        long hybrid_dam = base_dam;
+        hybrid_dam *= hybrid_power_rank(ch, CLASS_ELEM, HYBRID_TRAIN_ELEMENT, ELEM_FIRE) * .3;
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    if (!IS_MONK(ch) && hybrid_power_parent(ch, CLASS_MONK))
+    {
+        long art = hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_ART);
+        long hybrid_dam = base_dam;
+        if (art >= 7) hybrid_dam *= 2.5;
+        else if (art >= 1) hybrid_dam *= 1.5;
+        if (hybrid_dam > dam) dam = hybrid_dam;
+    }
+    return dam;
+}
 
 /*
  * Hit one guy once.
@@ -100,7 +173,7 @@ void one_hit( CHAR_DATA *ch, CHAR_DATA *victim, long dt, char *message )
 	else if (IS_CRAFT(ch, CRAFT_BONETALONS)) message = owned_message = str_dup("bone talons");
 	else if (IS_VAMPAFF(ch, VAM_CLAWS)) message = owned_message = str_dup("claws");
 	else if (IS_MORE(ch, MORE_HELIOS)) message = owned_message = str_dup("flaming fist");
-	else if (IS_MONK(ch) && get_monk(ch, MONK_ART) >= 6) message = owned_message = str_dup("adamantium fist");
+	else if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_ART) >= 6) message = owned_message = str_dup("adamantium fist");
 	else  message = owned_message = str_dup("fist");
     }
     if (!str_cmp(message, "backstab") || !str_cmp(message, "circle")) weap = TRUE;
@@ -147,7 +220,7 @@ void one_hit( CHAR_DATA *ch, CHAR_DATA *victim, long dt, char *message )
 	}
 	else if (dt == TYPE_UNARMED)
 	{
-	    if (IS_MONK(ch) && get_monk(ch, MONK_ART) >= 6) dam = number_range(50, 100);
+	    if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_ART) >= 6) dam = number_range(50, 100);
 	    else if (IS_MORE(ch, MORE_HELIOS)) dam = number_range(50, 100);
 	    else dam = number_range(15, 25);
 	}
@@ -158,18 +231,7 @@ void one_hit( CHAR_DATA *ch, CHAR_DATA *victim, long dt, char *message )
 
 	dam += char_damroll(ch);
 
-	if (IS_MAGE(ch) && ch->spheres[MENT] >= 1) dam *= 2;
-	if (IS_MONK(ch))
-	{
-	    if (get_monk(ch, MONK_ART) >= 7) dam *= 2.5;
-	    else if (get_monk(ch, MONK_ART) >= 1) dam *= 1.5;
-	}
-	if (IS_VAMPIRE(ch))     if (get_disc(ch, DISC_POTENCE) > 0) dam *= 1 + (get_disc(ch, DISC_POTENCE) * .4);
-	if (IS_ELEM(ch))	if (ch->pcdata->powers[ELEM_FIRE] >= 5) dam *= ch->pcdata->powers[ELEM_FIRE] * .3;
-	if (IS_DRAGON(ch))      if (IS_POLYAFF(ch, POLY_DRAGONFORM)) dam *= 1 + ((13 - ch->vampgen) * .2);
-	if (IS_DROW(ch))	if (get_drow(ch, DROW_MIGHT)) dam *= 2.5;
-	if (IS_NINJA(ch))       dam *= 1 + (get_ninja(ch, NINJA_CHIKYU) * .2);
-	if (IS_HIGHLANDER(ch))	dam *= 1 + (get_highland(ch, HIGH_WEAPON) * .3);
+	dam = class_weapon_damage(ch, dam);
 	dam *= 1 + (.5 * char_stat(ch, STAT_STR));
     }
 
@@ -302,7 +364,7 @@ void trip( CHAR_DATA *ch, CHAR_DATA *victim )
 {
     char buf [MAX_STRING_LENGTH];
 
-    if (IS_AFFECTED(victim,AFF_FLYING) || (IS_VAMPIRE(victim) && IS_VAMPAFF(victim,VAM_FLYING))) return;
+    if (IS_AFFECTED(victim,AFF_FLYING) || (VAMP_PARENT(victim) && IS_VAMPAFF(victim,VAM_FLYING))) return;
 
     if (IS_NPC(ch) && victim->level > 2 && number_percent() > 5) return;
 
@@ -380,7 +442,7 @@ void do_kill( CHAR_DATA *ch, char *argument )
 
     WAIT_STATE(ch, PULSE_VIOLENCE);
 
-    if (!IS_NPC(ch) && IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_BLACK_FURIES) >= 4 && victim->position == POS_STANDING)
+    if (!IS_NPC(ch) && hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_BLACK_FURIES) >= 4 && victim->position == POS_STANDING)
     {
 	act("You charge into $N, knocking $M from $S feet.",ch,NULL,victim,TO_CHAR);
 	act("$n charge into $N, knocking $M from $S feet.",ch,NULL,victim,TO_NOTVICT);
@@ -480,20 +542,20 @@ void do_flee( CHAR_DATA *ch, char *argument )
     }
     if (!IS_NPC(ch) && ch->pcdata->wolf >= 0)
     {
-	if (IS_VAMPIRE(ch) && number_percent() <= ch->beast && (number_range(1, 20) > 10))
+	if (VAMP_PARENT(ch) && number_percent() <= VAMP_BEAST(ch) && (number_range(1, 20) > 10))
 	{
 	    send_to_char("Your inner beast refuses to let you run!\n\r",ch);
 	    WAIT_STATE(ch, 18);
 	    return;
 	}
-	else if (IS_WEREWOLF(ch) && number_percent() <= ch->pcdata->wolf / 4)
+	else if (hybrid_ww_rage(ch) && number_percent() <= *hybrid_ww_rage(ch) / 4)
 	{
 	    send_to_char("Your rage is too great!\n\r",ch);
 	    WAIT_STATE(ch, 18);
 	    return;
 	}
     }
-    if (IS_WEREWOLF(victim) && number_percent() < get_tribe(victim, TRIBE_GET_OF_FENRIS) * 10)
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF) && number_percent() < get_tribe(victim, TRIBE_GET_OF_FENRIS) * 10)
     {
 	stc("You find yourself moving too slow to flee!.\n\r",ch);
 	stc("You Halt the Cowards Flight.\n\r",victim);
@@ -710,8 +772,8 @@ void do_punch( CHAR_DATA *ch, char *argument )
     if (!IS_AWAKE(victim)) dam *= 2;
     if (dam <= 0) dam = 1;
 
-    if ((IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 5) 
-     || (IS_VAMPIRE(victim) && get_disc(victim, DISC_FORTITUDE) >= 7)
+    if ((hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 5) 
+     || (VAMP_PARENT(victim) && get_disc(victim, DISC_FORTITUDE) >= 7)
      || (gargoyle_statue(victim) && gargoyle_visceratika(victim) >= 4))
 	dam = 0;
 
@@ -821,7 +883,7 @@ void do_hurl( CHAR_DATA *ch, char *argument )
     if ( is_safe( ch, victim ) )
       return;
 
-    if (!IS_NPC(victim) && IS_WEREWOLF(victim) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 5)
+    if (!IS_NPC(victim) && hybrid_power_parent(victim, CLASS_WEREWOLF) && get_tribe(victim, TRIBE_GET_OF_FENRIS) >= 5)
     {
 	send_to_char("You are unable to get their feet of the ground.\n\r",ch);
 	return;
@@ -835,6 +897,8 @@ void do_hurl( CHAR_DATA *ch, char *argument )
 
     WAIT_STATE( ch, 9);
 
+    /* A fatal hurl ends in raw_kill(), which counts the kill or death
+     * itself; a hurl that does not kill counts nothing. */
     rev_dir = 0;
 
     if ( arg2[0] == '\0' )
@@ -863,17 +927,15 @@ void do_hurl( CHAR_DATA *ch, char *argument )
 
     if (( pexit = ch->in_room->exit[door]) == NULL || (to_room = pexit->to_room) == NULL)
     {
-	sprintf(buf,"$n hurls $N into the %s wall.", direction);
+	snprintf(buf, sizeof(buf),"$n hurls $N into the %s wall.", direction);
 	act(buf,ch,NULL,victim,TO_NOTVICT);
-	sprintf(buf,"You hurl $N into the %s wall.", direction);
+	snprintf(buf, sizeof(buf),"You hurl $N into the %s wall.", direction);
 	act(buf,ch,NULL,victim,TO_CHAR);
-	sprintf(buf,"$n hurls you into the %s wall.", direction);
+	snprintf(buf, sizeof(buf),"$n hurls you into the %s wall.", direction);
 	act(buf,ch,NULL,victim,TO_VICT);
 	dam = number_range(ch->level, (ch->level * 4));
 	victim->hit = victim->hit - dam;
 	update_pos(victim);
-    	if (IS_NPC(victim) && !IS_NPC(ch)) ch->mkill = ch->mkill + 1;
-    	if (!IS_NPC(victim) && IS_NPC(ch)) victim->mdeath = victim->mdeath + 1;
 	if (victim->position == POS_DEAD) 
 	{
 	    raw_kill(victim, ch);
@@ -891,13 +953,13 @@ void do_hurl( CHAR_DATA *ch, char *argument )
 	    REMOVE_BIT(pexit->exit_info, EX_LOCKED);
 	if (IS_SET(pexit->exit_info, EX_CLOSED))
 	    REMOVE_BIT(pexit->exit_info, EX_CLOSED);
-	sprintf(buf,"$n hoists $N in the air and hurls $M %s.", direction);
+	snprintf(buf, sizeof(buf),"$n hoists $N in the air and hurls $M %s.", direction);
 	act(buf,ch,NULL,victim,TO_NOTVICT);
-	sprintf(buf,"You hoist $N in the air and hurl $M %s.", direction);
+	snprintf(buf, sizeof(buf),"You hoist $N in the air and hurl $M %s.", direction);
 	act(buf,ch,NULL,victim,TO_CHAR);
-	sprintf(buf,"$n hurls you %s, smashing you through the %s.", direction,pexit->keyword);
+	snprintf(buf, sizeof(buf),"$n hurls you %s, smashing you through the %s.", direction,pexit->keyword);
 	act(buf,ch,NULL,victim,TO_VICT);
-	sprintf(buf,"There is a loud crash as $n smashes through the $d.");
+	snprintf(buf, sizeof(buf),"There is a loud crash as $n smashes through the $d.");
 	act(buf,victim,NULL,pexit->keyword,TO_ROOM);
 
 	if ( ( to_room   = pexit->to_room               ) != NULL
@@ -915,13 +977,11 @@ void do_hurl( CHAR_DATA *ch, char *argument )
 	    if (door == 3) sprintf(direction,"east");
 	    char_from_room(victim);
 	    char_to_room(victim,to_room);
-	    sprintf(buf,"$n comes smashing in through the %s $d.", direction);
+	    snprintf(buf, sizeof(buf),"$n comes smashing in through the %s $d.", direction);
 	    act(buf,victim,NULL,pexit->keyword,TO_ROOM);
 	    dam = number_range(ch->level, (ch->level * 6));
 	    victim->hit = victim->hit - dam;
 	    update_pos(victim);
-    	    if (IS_NPC(victim) && !IS_NPC(ch)) ch->mkill = ch->mkill + 1;
-    	    if (!IS_NPC(victim) && IS_NPC(ch)) victim->mdeath = victim->mdeath + 1;
 	    if (victim->position == POS_DEAD) 
 	    {
 		raw_kill(victim, ch);
@@ -931,11 +991,11 @@ void do_hurl( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	sprintf(buf,"$n hurls $N %s.", direction);
+	snprintf(buf, sizeof(buf),"$n hurls $N %s.", direction);
 	act(buf,ch,NULL,victim,TO_NOTVICT);
-	sprintf(buf,"You hurl $N %s.", direction);
+	snprintf(buf, sizeof(buf),"You hurl $N %s.", direction);
 	act(buf,ch,NULL,victim,TO_CHAR);
-	sprintf(buf,"$n hurls you %s.", direction);
+	snprintf(buf, sizeof(buf),"$n hurls you %s.", direction);
 	act(buf,ch,NULL,victim,TO_VICT);
 	if (door == 0) sprintf(direction,"south");
 	if (door == 1) sprintf(direction,"west");
@@ -943,13 +1003,11 @@ void do_hurl( CHAR_DATA *ch, char *argument )
 	if (door == 3) sprintf(direction,"east");
 	char_from_room(victim);
 	char_to_room(victim,to_room);
-	sprintf(buf,"$n comes flying in from the %s.", direction);
+	snprintf(buf, sizeof(buf),"$n comes flying in from the %s.", direction);
 	act(buf,victim,NULL,NULL,TO_ROOM);
 	dam = number_range(ch->level, (ch->level * 2));
 	victim->hit = victim->hit - dam;
 	update_pos(victim);
-    	if (IS_NPC(victim) && !IS_NPC(ch)) ch->mkill = ch->mkill + 1;
-    	if (!IS_NPC(victim) && IS_NPC(ch)) victim->mdeath = victim->mdeath + 1;
 	if (victim->position == POS_DEAD) 
 	{
 	    raw_kill(victim, ch);
@@ -1067,6 +1125,7 @@ void do_decapitate( CHAR_DATA *ch, char *argument )
     char arg[MAX_INPUT_LENGTH];
     char buf[MAX_STRING_LENGTH];
     bool dox = FALSE;
+    long room_vnum;
 
     one_argument(argument, arg);
 
@@ -1131,38 +1190,47 @@ void do_decapitate( CHAR_DATA *ch, char *argument )
     act("You double over in agony as raw energy pulses through your veins!", ch, NULL, NULL, TO_CHAR);
     act("$n doubles over in agony as sparks of energy crackle around $m!", ch, NULL, NULL, TO_NOTVICT);
 
-    if (IS_WEREWOLF(victim)) if (IS_SET(victim->act, PLR_WOLFMAN)) do_unwerewolf(victim,"");
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF)) if (IS_SET(victim->act, PLR_WOLFMAN)) do_unwerewolf(victim,"");
+    fae_form_revert(victim);
     if (IS_VAMPAFF(victim, VAM_NIGHTSIGHT)) do_nightsight(victim,"");
     if (IS_VAMPAFF(victim, VAM_FANGS)) do_fangs(victim,"");
     if (IS_VAMPAFF(victim, VAM_CLAWS)) do_claws(victim,"");
     mortal_vamp(victim);
 
+    /* behead() moves the victim; log where it happened. */
+    room_vnum = victim->in_room != NULL ? victim->in_room->vnum : 0;
     behead(victim, ch);
     ch->pkill++;
     victim->pdeath++;
     victim->pcdata->wolf = 0;
 
-    if (((victim->status <= 0 && ch->status > 0) || (victim->status + 5) < ch->status) && (victim->name != ch->pcdata->decap_char))
+    /* The retaliation right names the decapitator by value: a pointer to
+     * another player's name dangles once they log out, and is saved. */
+    const bool retaliation = ch->pcdata->decap_char != NULL &&
+        ch->pcdata->decap_char[0] != '\0' && !str_cmp(victim->name, ch->pcdata->decap_char);
+    if (((victim->status <= 0 && ch->status > 0) || (victim->status + 5) < ch->status) && !retaliation)
     {
 	dox = TRUE;
 	sprintf(buf, "#r%s#n has been decapitated by #r%s#n for no status.", victim->name, ch->name);
-	sprintf(log_buf, "%s decapitated by %s at %li for no status.", victim->name, ch->name, victim->in_room->vnum);
+	sprintf(log_buf, "%s decapitated by %s at %li for no status.", victim->name, ch->name, room_vnum);
     }
     else
     {
 	ch->status++;
 	if (victim->status > 0) victim->status--;
 	sprintf(buf, "#r%s#n has been decapitated by #r%s#n.", victim->name, ch->name);
-	sprintf(log_buf, "%s decapitated by %s at %li.", victim->name, ch->name, victim->in_room->vnum);
+	sprintf(log_buf, "%s decapitated by %s at %li.", victim->name, ch->name, room_vnum);
     }
     if ((victim->status - ch->status) > 5)
     {
-	victim->pcdata->decap_char = ch->name;
+	free_string(victim->pcdata->decap_char);
+	victim->pcdata->decap_char = str_dup(ch->name);
 	stc("You now have an opportunity to retaliate.\n\r", victim);
     }
-    if (victim->name == ch->pcdata->decap_char)
+    if (retaliation)
     {
-	ch->pcdata->decap_char = "";
+	free_string(ch->pcdata->decap_char);
+	ch->pcdata->decap_char = str_dup("");
     }
     do_fatality(ch, buf);
     log_string(log_buf);

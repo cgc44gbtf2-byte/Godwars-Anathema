@@ -9,6 +9,7 @@ from test_hybrid_celestial_catalog import without_celestial_visibility_stage
 from item_info_source import without_item_info_stage
 from progress_metrics_source import without_progress_metrics_stage
 from werewolf_combat_source import without_werewolf_combat_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 NEW_VISION="""void do_vision( CHAR_DATA *ch, char *argument )
 {
@@ -123,12 +124,12 @@ class HybridVisionCatalog(unittest.TestCase):
                          "cabd4ae68983589b045df1387153cc4470058189")
 
     def test_consumers_only_readers_and_hostile_holy_removal_changed(self):
-        data=without_vision_info_adapter((SRC/"act_info.c").read_text()).encode()
+        data=without_vision_info_adapter(sweep_text(SRC/"act_info.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
                          "b24546978b3f3cf3a2191c8ec0803383bb89dea1")
         for path,digest in NATIVE_READERS.items():
             with self.subTest(path=path):
-                text=(SRC/path).read_text()
+                text=sweep_text(SRC/path)
                 if path=="classes/monk/monk.c":text=without_hybrid_stun_adapter(text)
                 if path=="classes/highlander/highland.c":
                     text=without_highlander_lunge_adapter(text)
@@ -176,14 +177,14 @@ class HybridVisionCatalog(unittest.TestCase):
     def test_broad_resets_only_add_shadow_source_cleanup(self):
         for path,sha,count in (("combat_death.c","72ef15ef3b963af036544d58777669b686ec752a",2),
                                ("act_wiz.c","3f8804e378d7e184e024378964aa4fb87b848b39",2)):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             text=without_progress_metrics_stage(text)
             if path=="combat_death.c":text=without_cloak_death_stage(text)
             native,n=re.subn(r"^    strip_shadowsight\((?:ch|victim)\);\n","",text,flags=re.M)
             self.assertEqual(n,count)
             data=native.encode()
             self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),sha)
-        test=(ROOT/"tests/test_hybrid_vision.c").read_text()
+        test=sweep_text(ROOT/"tests/test_hybrid_vision.c")
         self.assertIn("strip_shadowsight(ch)",test)
         self.assertIn("effective(ch)==5",test)
 

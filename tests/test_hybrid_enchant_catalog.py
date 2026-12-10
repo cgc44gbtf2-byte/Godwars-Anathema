@@ -4,6 +4,7 @@ import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_vision_catalog import without_sorcerer_vision_adapter
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 OWNERSHIP_GUARD="""    /* The creator and current carrier are not proof of ownership. Use the
      * existing claim/grant owner, with exact case-insensitive player matching.
@@ -33,7 +34,7 @@ class HybridEnchantCatalog(unittest.TestCase):
                          "0bccd3b62dfec56be720257da9cf5ff00ed7df1f")
 
     def test_exact_owner_before_affects_no_creator_or_staff_bypass(self):
-        body=(SRC/"classes/sorcerer/sorcerer.c").read_text().split(
+        body=sweep_text(SRC/"classes/sorcerer/sorcerer.c").split(
             "void do_enchant(",1)[1].split("\nvoid do_write(",1)[0]
         self.assertIn(OWNERSHIP_GUARD,body)
         self.assertNotIn("questmaker",body)
@@ -51,7 +52,7 @@ class HybridEnchantCatalog(unittest.TestCase):
 
 """
         from identify_source import without_identify_stage
-        magic=without_identify_stage((SRC/"magic.c").read_text())
+        magic=without_identify_stage(sweep_text(SRC/"magic.c"))
         self.assertEqual(magic.count(guard),1)
         data=magic.replace(guard,"",1).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),

@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 void do_majesty( CHAR_DATA *ch, char *argument )
 {
@@ -37,7 +38,7 @@ void do_majesty( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -75,7 +76,7 @@ void do_awe( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -108,7 +109,7 @@ void do_summoning( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -172,7 +173,7 @@ void do_entrancement( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -295,7 +296,7 @@ void do_dreadgaze( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;

@@ -3,6 +3,7 @@ import hashlib
 import json
 import unittest
 from test_class_layout import ROOT,SRC,make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def once(text,old,new):
     assert text.count(old)==1,repr(old)
@@ -16,7 +17,7 @@ def blob(text):
 
 class MonkTrainingCatalog(unittest.TestCase):
     def test_preview_restores_exact_previous_source(self):
-        text=(SRC/"classes/hybrid/selfbrid.c").read_text()
+        text=sweep_text(SRC/"classes/hybrid/selfbrid.c")
         text=once(text,'#include "mastery.h"\n',"")
         text=once(text,"    hybrid_mastery_show(ch);\n","")
         text=once(text,'#include "drow_training.h"\n',"")
@@ -39,7 +40,7 @@ class MonkTrainingCatalog(unittest.TestCase):
                          ("merc.h","3b098a58b44542ce99b83b66d9ea780932642300"),
                          ("interp.c","cd18b4a21c44e1c1dc9db1caf42caffd35235c67"),
                          ("save.c","844f819af14166cee2cb73e1462c1037cab5c991")):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             if path=="classes/monk/monk.c":
                 text=without_class_help(text)
             if path=="merc.h":
@@ -59,18 +60,18 @@ class MonkTrainingCatalog(unittest.TestCase):
                     '        break;\n'
                     '    }\n',"")
             self.assertEqual(blob(text),sha)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text(ROOT/"deploy/update_compat.json")),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
     def test_exact_secondary_route_bounded_input_explicit_gain_and_confirmation(self):
-        text=(SRC/"classes/hybrid/monk_training.c").read_text()
+        text=sweep_text(SRC/"classes/hybrid/monk_training.c")
         for part in ('strcmp(args[0],"monk")',"char out[16]","if(n==15)return 0",
                      "ch->class==CLASS_MONK","s->secondary_class!=CLASS_MONK",
                      "get_trust(ch)<LEV_AWA",'strcmp(args[2],"gain")',
                      'strcmp(args[3],"confirm")',"focus!=-1","focus==-1"):
             self.assertIn(part,text)
         self.assertLess(text.index("ch->class==CLASS_MONK"),text.index("hybrid_live_secondary(ch)"))
-        dispatch=(SRC/"classes/hybrid/selfbrid.c").read_text()
+        dispatch=sweep_text(SRC/"classes/hybrid/selfbrid.c")
         self.assertLess(dispatch.index("hybrid_monk_training_command("),
                         dispatch.index("Hybrid preview only"))
 

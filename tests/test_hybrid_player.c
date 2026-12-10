@@ -97,7 +97,8 @@ static void all_pairs(void)
             if (state.secondary_class == CLASS_VAMPIRE) {
                 assert(state.secondary_generation == 9 &&
                        state.secondary_blood[BLOOD_POOL] == 300 &&
-                       state.secondary_blood[BLOOD_CURRENT] == 0);
+                       state.secondary_blood[BLOOD_CURRENT] == 0 &&
+                       state.secondary_beast == 20 && state.secondary_truebeast == 20);
                 for (int p = 0; p < 20; ++p) assert(state.secondary_powers[p] == -1);
                 HYBRID_STATE probe = state;
                 assert(hybrid_secondary_vampire_profile(&probe, CLASS_VAMPIRE,

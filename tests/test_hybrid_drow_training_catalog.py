@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "Genesis/src/classes/hybrid"
@@ -7,7 +8,7 @@ SRC = ROOT / "Genesis/src/classes/hybrid"
 
 class HybridDrowTrainingCatalog(unittest.TestCase):
     def test_only_runtime_adapted_powers_are_exposed(self):
-        ui = (SRC / "drow_training.c").read_text()
+        ui = sweep_text(SRC / "drow_training.c")
         for entry in ('{"attunement",DROW_ATTUNE,1000}',
                       '{"faeriefire",DROW_FIRE,5000}',
                       '{"acidbolt",DROW_ACID,5000}',

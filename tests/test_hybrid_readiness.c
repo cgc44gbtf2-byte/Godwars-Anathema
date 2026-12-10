@@ -173,7 +173,7 @@ static void preview(void)
     assert(strstr(output, "Numeric prerequisites: 27/27"));
     assert(strstr(output, "not conversion eligibility"));
     assert(strstr(output, "Class/build power mastery is reported separately"));
-    assert(strstr(output, "conversion is not enabled"));
+    assert(strstr(output, "the rest are previews"));
     assert(!memcmp(&before, &actor, sizeof(actor)));
     assert(!memcmp(&pc_before, &player, sizeof(player)));
     actor.stats[STAT_STR]--;

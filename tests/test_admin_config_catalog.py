@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import unittest
 from admin_config_source import without_admin_config_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 class AdminConfigCatalog(unittest.TestCase):
@@ -11,7 +12,7 @@ class AdminConfigCatalog(unittest.TestCase):
                               ("act_wiz","74910b6319b72e474180f973c0e03ea3abd0b9bd"),
                               ("db","32c8947c50c6d150bf16da28a354ca35d7518a46")):
             with self.subTest(name=name):
-                data=without_admin_config_stage((SRC/(name+".c")).read_text()).encode()
+                data=without_admin_config_stage(sweep_text(SRC/(name+".c"))).encode()
                 self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),expected)
     def test_bounded_nonfatal_readers(self):
         text=(SRC/"admin_config.c").read_text()

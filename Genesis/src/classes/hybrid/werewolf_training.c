@@ -89,8 +89,10 @@ static void usage(CHAR_DATA *ch)
         "The focused family uses its native cap (selected gift 5, others 4); "
         "the other families cap at 3. Rank costs follow native gifts "
         "(10 x next rank for your selected gift, otherwise 15 x next rank).\n\r"
-        "Some active Werewolf commands still need hybrid-specific runtime "
-        "integration; conversion remains disabled.\n\r",ch);
+        "Raise your Werewolf rank: selfbrid wolf advance (native advance "
+        "prices, primal, experience and kills; up to rank 4).\n\r"
+        "Every gift command works for your learned gifts; rage and werewolf "
+        "form use your own rage.\n\r",ch);
 }
 
 static void result(CHAR_DATA *ch,enum hybrid_lesson_result r)
@@ -110,6 +112,9 @@ static void result(CHAR_DATA *ch,enum hybrid_lesson_result r)
     case HYBRID_LESSON_SAVE_UNCERTAIN:
         send_to_char("Lesson/payment applied; save durability is pending. "
                      "Do not repeat; wait for primary save recovery.\n\r",ch);break;
+    case HYBRID_LESSON_PREREQUISITE:
+        send_to_char("You need more primal, experience or kills for that rank. "
+                     "Nothing changed.\n\r",ch);break;
     case HYBRID_LESSON_UNCHANGED:
         send_to_char("That choice is already selected. Nothing changed.\n\r",ch);break;
     default:
@@ -151,8 +156,9 @@ static void show(CHAR_DATA *ch,const HYBRID_STATE *s)
 {
     long focus=s->secondary_progression.full_branch;
     char line[128];
-    snprintf(line,sizeof(line),"Secondary Werewolf full family: %s.\n\r",
-        focus>=0&&focus<3?family_names[focus]:"not selected");
+    snprintf(line,sizeof(line),"Secondary Werewolf full family: %s; rank %ld; rage %ld.\n\r",
+        focus>=0&&focus<3?family_names[focus]:"not selected",
+        s->secondary_progression.wolf_rank,s->secondary_rage);
     send_to_char(line,ch);
     for(int f=0;f<3;f++)display_family(ch,s,f);
     if(!hybrid_secondary_ranks_valid(s))
@@ -230,6 +236,9 @@ int hybrid_werewolf_training_command(CHAR_DATA *ch,const char *argument)
         }
         request.action=HYBRID_LESSON_GIFT_SELECT;
         request.index=(size_t)f;request.value=index;
+    }else if(!strcmp(args[1],"advance")){
+        if(*args[2]||*args[3]||*args[4]){usage(ch);return 1;}
+        request.action=HYBRID_LESSON_WOLF_RANK;
     }else if(!strcmp(args[1],"gain")){
         int f=family(args[2]),index=gift_index(f,args[3]);
         if(f<0||index<0||*args[4]){usage(ch);return 1;}

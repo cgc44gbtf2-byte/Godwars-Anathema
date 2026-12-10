@@ -17,6 +17,7 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 /* Attack pulse, attack groups and targeting; public entry points stay stable. */
 CHAR_DATA *combat_assist_target(CHAR_DATA *helper, CHAR_DATA *victim)
@@ -240,19 +241,19 @@ void multi_hit( CHAR_DATA *ch, CHAR_DATA *victim )
 	    && skill_table[sn].target != TAR_OBJ_INV && victim->position == POS_FIGHTING)
 	    (*skill_table[sn].spell_fun) (sn, wield->level, ch, victim);
     }
-    else if (style == STYLE_NATURAL && IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_BLACK_FURIES) >= 3)
+    else if (style == STYLE_NATURAL && hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_BLACK_FURIES) >= 3)
 	spell_poison(gsn_poison, 25, ch, victim);
     if (!combat_pair_in_room(combat_room, ch, victim) || IS_COMBAT_PAUSED(ch)) return;
 
     if (!IS_NPC(ch) && IS_VAMPAFF(ch, VAM_FANGS) && number_range(1, 3) <= 2) ATTACK_ONCE(victim, TYPE_PIERCE, "fangs");
-    if (IS_DRAGON(ch))
+    if (hybrid_power_parent(ch, CLASS_DRAGON))
     {
-	if (IS_DRAGAFF(ch, DRAG_HORNSOUT) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_PIERCE, "horns");
-	if (IS_DRAGAFF(ch, DRAG_WINGSOUT) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_BLUNT, "wing buffet");
+	if (hybrid_dragon_out(ch, DRAG_HORNSOUT) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_PIERCE, "horns");
+	if (hybrid_dragon_out(ch, DRAG_WINGSOUT) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_BLUNT, "wing buffet");
     }
-    if (IS_MONK(ch) && get_monk(ch, MONK_ART) >= 8 && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_HIT, "wave fist");
-    if (IS_MAGE(ch) && IS_XTRA(ch, XTRA_HOLY_SMOTE) && number_range(1, 2) == 1) ATTACK_ONCE(victim, TYPE_HIT, "holy sword");
-    if (IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_WENDIGOS) >= 5 && IS_SET(world_affects, WORLD_RAIN) && IS_OUTSIDE(ch))
+    if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_ART) >= 8 && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_HIT, "wave fist");
+    if (hybrid_power_parent(ch, CLASS_MAGE) && IS_XTRA(ch, XTRA_HOLY_SMOTE) && number_range(1, 2) == 1) ATTACK_ONCE(victim, TYPE_HIT, "holy sword");
+    if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_WENDIGOS) >= 5 && IS_SET(world_affects, WORLD_RAIN) && IS_OUTSIDE(ch))
     {
 	CHAR_DATA *vch;
 	CHAR_DATA *vch_next;
@@ -267,10 +268,13 @@ void multi_hit( CHAR_DATA *ch, CHAR_DATA *victim )
 	}
     }
 
-    if (IS_NINJA(ch))
+    if (hybrid_power_parent(ch, CLASS_NINJA))
     {
-	if (IS_VAMPAFF(ch, VAM_CLAWS) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_SLASH, "tsume");
-	if (get_ninja(ch, NINJA_NINGENNO) >= 6 && number_range(1, 3) == 1)
+	/* A Vampire/Werewolf original's own claws are not tsume. */
+	const bool tsume = IS_NINJA(ch) || (!IS_VAMPIRE(ch) && !IS_WEREWOLF(ch) &&
+	    hybrid_ninja_rank(ch, NINJA_NINGENNO) >= 1);
+	if (tsume && IS_VAMPAFF(ch, VAM_CLAWS) && number_range(1, 3) == 1) ATTACK_ONCE(victim, TYPE_SLASH, "tsume");
+	if (hybrid_ninja_rank(ch, NINJA_NINGENNO) >= 6 && number_range(1, 3) == 1)
 	{
 	    ATTACK_ONCE(victim, TYPE_PIERCE, "shuriken");
 	    if (victim == NULL || victim->position != POS_FIGHTING) return;
@@ -285,16 +289,16 @@ void multi_hit( CHAR_DATA *ch, CHAR_DATA *victim )
 	ATTACK_ONCE(victim, TYPE_SLASH, "forked tongue");
     }
 
-    if (IS_VAMPIRE(ch) && IS_XTRA(ch, XTRA_TENEBROUS))
+    if (VAMP_PARENT(ch) && IS_XTRA(ch, XTRA_TENEBROUS))
     {
 	ATTACK_ONCE(victim, TYPE_SLASH, "tendril of shadow");
 	ATTACK_ONCE(victim, TYPE_BLUNT, "shadow arm");
     }
 
-    if (IS_VAMPIRE(ch) && get_disc(ch, DISC_CHIMERSTRY) >= 2)
+    if (VAMP_PARENT(ch) && get_disc(ch, DISC_CHIMERSTRY) >= 2)
 	ATTACK_ONCE(victim, TYPE_SLASH, "chimerstral dagger");
 
-    if (IS_DROW(ch) && get_drow(ch, DROW_BITE) && number_range(1, 4) == 1)
+    if (hybrid_power_drow(ch, DROW_BITE) && number_range(1, 4) == 1)
 	ATTACK_ONCE(victim, TYPE_PIERCE, "spider fangs");
 
 #undef ATTACK_ONCE

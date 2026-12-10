@@ -20,6 +20,9 @@ int hybrid_secondary_initialize(const CHAR_DATA *ch,
         for (size_t i = 0; i < 20; ++i) candidate.secondary_powers[i] = -1;
         /* Native update_gen(9) capacity; do not modify primary willpower/blood. */
         candidate.secondary_blood[BLOOD_POOL] = 300;
+        /* The native starting beast (clearclass), the record's own. */
+        candidate.secondary_beast = 20;
+        candidate.secondary_truebeast = 20;
         break;
     case CLASS_DRAGON:
         candidate.secondary_generation = AGE_HATCHLING;

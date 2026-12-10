@@ -34,6 +34,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 long get_style( CHAR_DATA *ch, long style )
 {
@@ -81,7 +82,8 @@ void update_style( CHAR_DATA *ch )
 	else style = STYLE_ONEHAND;
     }
 
-    if (style == STYLE_UNARMED && (IS_DRAGON(ch) || IS_VAMPIRE(ch) || IS_WEREWOLF(ch)) && IS_VAMPAFF(ch, VAM_CLAWS))
+    if (style == STYLE_UNARMED && (IS_DRAGON(ch) || VAMP_PARENT(ch) || IS_WEREWOLF(ch) ||
+        (hybrid_power_dragon(ch, DRAG_CLAWS) && IS_POLYAFF(ch, POLY_DRAGONFORM))) && IS_VAMPAFF(ch, VAM_CLAWS))
 	style = STYLE_NATURAL;
 
     if (style == STYLE_ONEHAND && ch->style[0] == STYLE_TWOHAND) return;

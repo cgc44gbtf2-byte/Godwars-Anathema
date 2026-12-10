@@ -3,10 +3,11 @@ import hashlib
 from pathlib import Path
 import unittest
 from aux_readers_source import without_aux_readers_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 class AuxReadersCatalog(unittest.TestCase):
     def test_previous_leaderboard_module_restored(self):
-        data=without_aux_readers_stage((ROOT/"Genesis/src/random.c").read_text()).encode()
+        data=without_aux_readers_stage(sweep_text(ROOT/"Genesis/src/random.c")).encode()
         sha=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
         self.assertEqual(sha,"6baab743cdeb0b04c90ae7a72afa77912d940863")
     def test_stage_then_commit_and_quarantine(self):

@@ -4,6 +4,7 @@ import json
 import unittest
 from gmcp_probe import GMCPProbe
 from test_class_layout import ROOT, SRC, make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class GMCPChecks(unittest.TestCase):
@@ -26,7 +27,7 @@ class GMCPChecks(unittest.TestCase):
         self.assertNotIn("mmap_rnd_bits",ci)
 
     def test_vitals_and_transport_unchanged(self):
-        source=(SRC/"gmcp.c").read_text()
+        source=sweep_text(SRC/"gmcp.c")
         source=source.replace('#include "classes/hybrid/access.h"\n', "")
         source=source.replace(
             '_Static_assert(sizeof(((DESCRIPTOR_DATA *)0)->gmcp_room_cache) == GMCP_CACHE_SIZE,\n'
@@ -149,8 +150,8 @@ class GMCPChecks(unittest.TestCase):
         self.assertIn("MORE_HEAD", gmcp)
 
     def test_room_info_is_separate_cached_gmcp_package(self):
-        header=(SRC/"merc.h").read_text()
-        source=(SRC/"gmcp.c").read_text()
+        header=sweep_text(SRC/"merc.h")
+        source=sweep_text(SRC/"gmcp.c")
         self.assertIn("gmcp_room_cache[2048]",header)
         self.assertIn(r'Room.Info {\"num\":%ld,\"name\":\"%s\",\"area\":\"%s\"',source)
         self.assertIn(r'\"environment\":\"%s\",\"terrain\":\"%s\",',source)

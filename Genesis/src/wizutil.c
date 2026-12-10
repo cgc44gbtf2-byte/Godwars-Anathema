@@ -97,9 +97,10 @@ char * area_name (AREA_DATA *pArea)
 	static char buffer[64]; /* short filename */
 	char  *period;
 
-	assert (pArea != NULL);
+	if (pArea == NULL || pArea->filename == NULL)
+		return "unknown"; /* an OLC-created area before its first save */
 	
-	strncpy (buffer, pArea->filename, 64); /* copy the filename */	
+	snprintf (buffer, sizeof(buffer), "%s", pArea->filename); /* copy the filename */	
 	period = strchr (buffer, '.'); /* find the period (midgaard.are) */
 	if (period) /* if there was one */
 		*period = '\0'; /* terminate the string there (midgaard) */
@@ -446,61 +447,53 @@ void do_for (CHAR_DATA *ch, char *argument)
 	} /* if strchr */
 } /* do_for */
 
-/* make a list of unallocated vnums. Thanos */
+/* make a list of unallocated vnums. Thanos.
+ * Bounded rewrite: the old fixed 45000-entry stack array was written past
+ * its end by any area above that vnum and read past it when the top was
+ * free; it also reported each free range one vnum too high. */
 void do_vopen( CHAR_DATA *ch, char *argument )
 {
     AREA_DATA *pArea;
     char buf[MAX_INPUT_LENGTH];
-/* change top_vnum to reflect your muds highest known vnum 
-   this is 10499 (Hell) in stock muds, anything higher is open */
-    long top_vnum = 45000;
-    long i,lvnum,uvnum,col=1;
-    long vlist[top_vnum];
+    long top_vnum = 45000;          /* everything above is listed as open */
+    long i, lvnum, col = 1;
+    unsigned char *used;
 
-/* initialize the array */
-    for ( i=0;i<top_vnum;i++ )
-    	vlist[i] = -1;
-
-/* fill in the used vnums */
     for ( pArea = area_first; pArea; pArea = pArea->next )
-	for ( i=pArea->lvnum;i<pArea->uvnum;i++ )
-	    vlist[i] = 1;
+	if ( pArea->uvnum >= top_vnum && pArea->uvnum < 10000000 )
+	    top_vnum = pArea->uvnum + 1;
+    if ( ( used = calloc( (size_t) top_vnum, 1 ) ) == NULL )
+    {
+	send_to_char( "Not enough memory to list vnums.\n\r", ch );
+	return;
+    }
+    for ( pArea = area_first; pArea; pArea = pArea->next )
+	for ( i = UMAX( pArea->lvnum, 0 ); i <= pArea->uvnum && i < top_vnum; i++ )
+	    used[i] = 1;
 
-/* some visual aids */
     send_to_char(" (lvnum - uvnum) " " (lvnum - uvnum) "
 		 " (lvnum - uvnum) " " (lvnum - uvnum)\n\r"
 		 "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-"
 		 "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n\r", ch);
 
-
     for ( i = 1; i < top_vnum; i++ )
     {
-	/* if its used skip it */
-	if ( vlist[i] > 0 )
+	if ( used[i] )
 	    continue;
-
-	/* set the lower open vnum */
-	lvnum = i+1;
-
-	/* run through the list until the next used vnum */
-	while ( vlist[i] < 0 ) i++;
-	/* set the upper open vnum */
-	uvnum = i-1;
-
-	/* the if statement is so we don't list the 0 and other single
-	   open vnums */
-	if ( lvnum < uvnum )
+	lvnum = i;
+	while ( i + 1 < top_vnum && !used[i + 1] ) i++;
+	/* skip single open vnums */
+	if ( lvnum < i )
 	{
-	    /* format it up */
-	    sprintf(buf," (%5li - %5li) ",lvnum,uvnum);
-	    send_to_char(buf,ch);
+	    snprintf( buf, sizeof(buf), " (%5li - %5li) ", lvnum, i );
+	    send_to_char( buf, ch );
 	    if ( col++ % 4 == 0 )
-	    	send_to_char("\n\r",ch);
+		send_to_char( "\n\r", ch );
 	}
     }
+    free( used );
 
-    /* show the top vnum */
-    sprintf(buf," (%5li and up)\n\r", top_vnum);
-    send_to_char(buf,ch);
+    snprintf( buf, sizeof(buf), " (%5li and up)\n\r", top_vnum );
+    send_to_char( buf, ch );
     return;
 }

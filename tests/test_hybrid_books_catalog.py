@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_vision_catalog import without_vision_info_adapter
 from test_hybrid_creation_catalog import without_sorcerer_creation_adapter
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 def blob(data):
@@ -59,7 +60,7 @@ class HybridBooksCatalog(unittest.TestCase):
             "act_info.c": "b24546978b3f3cf3a2191c8ec0803383bb89dea1",
             "interp.c": "cd18b4a21c44e1c1dc9db1caf42caffd35235c67",
         }.items():
-            data=(SRC/path).read_bytes()
+            data=sweep_bytes(SRC/path)
             if path=="act_info.c":data=without_vision_info_adapter(data.decode()).encode()
             if path=="interp.c":
                 from reader_fields_source import without_reader_fields_stage

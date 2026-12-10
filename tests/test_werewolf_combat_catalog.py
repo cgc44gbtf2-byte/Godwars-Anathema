@@ -6,6 +6,7 @@ import re
 import unittest
 from werewolf_combat_source import without_werewolf_combat_stage
 from werewolf_reaction_source import without_werewolf_reaction_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src/classes/werewolf"
@@ -25,9 +26,9 @@ class WerewolfCombatCatalog(unittest.TestCase):
             ("wwbreed.c","9ba911553359dbdc556e33d1382a96eaf306f6a3"),
             ("wwtribe.c","f7528ddc81ca95188d6c621ccccff62b97d457e1"),
         ):
-            text=without_werewolf_combat_stage((SRC/file).read_text())
+            text=without_werewolf_combat_stage(sweep_text(SRC/file))
             self.assertEqual(blob(text),expected)
-        changed=(SRC/"wwtribe.c").read_text().replace(
+        changed=sweep_text(SRC/"wwtribe.c").replace(
             "strike < 3","strike < 30",1)
         with self.assertRaises(AssertionError):
             without_werewolf_combat_stage(changed)
@@ -37,12 +38,12 @@ class WerewolfCombatCatalog(unittest.TestCase):
             ("wwbreed.c",("elemental",),"746c435b66b8d6ae243061ad2b1c18a86886766e"),
             ("wwtribe.c",("surge","cutting","invoke"),"e41266af1dd59d7525cde5e89b4e98221e8e6a42"),
         ):
-            text=without_werewolf_reaction_stage((SRC/file).read_text())
+            text=without_werewolf_reaction_stage(sweep_text(SRC/file))
             for name in names:text=text.replace(body(text,name),"",1)
             self.assertEqual(blob(text),expected,file)
 
     def test_restored_disquiet_is_byte_identical(self):
-        self.assertEqual(blob(body((SRC/"wwbreed.c").read_text(),"disquiet")),
+        self.assertEqual(blob(body(sweep_text(SRC/"wwbreed.c"),"disquiet")),
                          "a50e84aefd89a7a2a06c42a475cf52525bd82079")
 
     def test_weather_modes_are_byte_identical(self):
@@ -52,8 +53,8 @@ class WerewolfCombatCatalog(unittest.TestCase):
         self.assertEqual(blob(text),"b298b0bc29938755c863a3cbbaba174a7fff4052")
 
     def test_original_access_and_damage_ranges_remain(self):
-        breed=body((SRC/"wwbreed.c").read_text(),"elemental")
-        tribe=(SRC/"wwtribe.c").read_text()
+        breed=body(sweep_text(SRC/"wwbreed.c"),"elemental")
+        tribe=sweep_text(SRC/"wwtribe.c")
         for token in ("IS_WEREWOLF(ch)","BREED_LUPUS) < 5",
                       "number_range(1000, 1500)","number_range(250, 500)",
                       "number_range(2000, 3000)","strike < 4"):
@@ -82,11 +83,11 @@ class WerewolfCombatCatalog(unittest.TestCase):
                       body((SRC/"wwtribe.c").read_text(),"cutting"))
 
     def test_native_and_contract_cases_are_in_both_phases(self):
-        make=(ROOT/"Makefile").read_text()
+        make=sweep_text(ROOT/"Makefile")
         self.assertIn("TESTS += tests/test_werewolf_combat",make)
         self.assertIn("tests/test_werewolf_combat: tests/test_werewolf_combat.c",make)
-        test=(ROOT/"tests/test_werewolf_combat.c").read_text()
-        for token in ("15599035253278121217","cases==1064",
+        test=sweep_text(ROOT/"tests/test_werewolf_combat.c")
+        for token in ("9834708312498626693","cases==560",
                       "remove_mobile();","callback_boundaries(0)",
                       "target_selection(0)","entry_guards()"):
             self.assertIn(token,test)

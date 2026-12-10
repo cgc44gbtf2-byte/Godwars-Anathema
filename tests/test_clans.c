@@ -367,7 +367,11 @@ static void write_text(const char *text)
 static void corrupt_files(void)
 {
     static const char *bad[] = {
-        "", "AnathemaClans 4 2\nEnd\n",
+        "", "AnathemaClans 5 2\nEnd\n",
+        "AnathemaClans 4 2\nH 9 Merc\nEnd\n",
+        "AnathemaClans 3 2\nC 1 32 4f72646572\nM 1 32 3 Leader 0 0\nH 1 Merc\nEnd\n",
+        "AnathemaClans 4 2\nC 1 16 4f72646572\nM 1 16 3 Leader 0 0\nH 1 Leader\nEnd\n",
+        "AnathemaClans 4 2\nC 1 32 4f72646572\nM 1 32 3 Leader 0 0\nH 1 Merc\nH 1 merc\nEnd\n",
         "AnathemaClans 3 2\nM 0 32 0 Other 0 0 extra\nEnd\n",
         "AnathemaClans 3 2\nM 0 32 0 Other 0 -1\nEnd\n",
         "AnathemaClans 3 2\nM 0 32 0 Other 0 9999999999999999999999\nEnd\n",
@@ -501,7 +505,14 @@ static void native_recruitment(void)
         {CLASS_MAGE,"mage ecstasy"}, {CLASS_MAGE,"mage dreamspeakers"},
         {CLASS_MAGE,"mage euthanatos"}, {CLASS_MAGE,"mage hermes"},
         {CLASS_MAGE,"mage ether"}, {CLASS_MAGE,"mage verbena"},
-        {CLASS_MAGE,"mage virtual"}, {CLASS_MAGE,"mage hollow"}
+        {CLASS_MAGE,"mage virtual"}, {CLASS_MAGE,"mage hollow"},
+        /* Clans passed from sponsor to recruit. */
+        {CLASS_VAMPIRE,"vampire giovanni"}, {CLASS_VAMPIRE,"vampire tremere"},
+        {CLASS_WEREWOLF,"werewolf silver fangs"}, {CLASS_WEREWOLF,"werewolf uktena"},
+        {CLASS_FAE,"fae ice"}, {CLASS_FAE,"fae lightning"},
+        {CLASS_DROW,"drow devir"}, {CLASS_DROW,"drow xorlarrin"},
+        {CLASS_NINJA,"ninja kotaro"}, {CLASS_MONK,"monk heaven"},
+        {CLASS_SORCERER,"sorcerer red"}, {CLASS_ELEM,"elementalist moon"}
     };
     for (size_t n = 0; n < sizeof(cases)/sizeof(cases[0]); ++n) {
         fixture(cases[n].id);
@@ -1577,6 +1588,141 @@ static void gargoyle_reflection(void)
     puts("Gargoyle reflection: 256 rank/form/path/rounding pairs and lifecycle guards passed");
 }
 
+/* Highlanders, Gargoyles and Nightstalkers hired as mercenaries. */
+static void mercenaries(void)
+{
+    char *file;
+    fixture(CLASS_VAMPIRE);
+    run(4, "clanadmin create Leader Order");
+    join_other();                                   /* Other: a Member   */
+    actors[3].class = CLASS_HIGHLANDER;             /* Visitor: for hire */
+    free_string(actors[3].clan); actors[3].clan = str_dup("");
+
+    /* Only leaders and officers hire, and only Highlanders. */
+    unchanged(2, "clan hire Visitor");
+    assert(strstr(outputs[2], "Only clan leaders and officers"));
+    unchanged(0, "clan hire Other");
+    assert(strstr(outputs[0], "available Highlander, Gargoyle or Nightstalker"));
+    unchanged(3, "clan hire Leader");                /* not a member */
+    unchanged(3, "clan sign Leader");                /* nothing offered */
+
+    /* An offer changes nothing until it is signed. */
+    unchanged(0, "clan hire Visitor");
+    assert(strstr(outputs[3], "clan sign Leader"));
+    assert(clan_mercenary_employer(&actors[3]) == NULL);
+    unchanged(2, "clan sign Leader");                /* not addressed to Other */
+    run(3, "clan sign Leader");
+    assert(clan_mercenary_employer(&actors[3]) != NULL &&
+           !strcmp(clan_mercenary_employer(&actors[3]), "Order"));
+    file = snapshot();
+    assert(!strncmp(file, "AnathemaClans 4 ", 16) && strstr(file, "\nH ") && strstr(file, " Visitor\n"));
+    free(file);
+
+    /* A contract is not membership and grants no authority. */
+    assert(clan_member_role(&actors[3]) == 0);
+    assert(!strcmp(clan_affiliation(&actors[3]), "Loner"));
+    unchanged(3, "clan invite Other");
+    unchanged(0, "clan kick Visitor");
+    unchanged(0, "clan promote Visitor");
+    assert(clan_block_class_change(&actors[3]));
+    assert(clan_identity_reserved("Visitor"));
+
+    /* Both sides see it; who shows it. */
+    run(0, "clan roster");
+    assert(strstr(outputs[0], "Mercenaries: Visitor."));
+    run(3, "clan");
+    assert(strstr(outputs[3], "Mercenary contract: Order."));
+    run(0, "who");
+    assert(strstr(outputs[0], "mercenary of Order"));
+
+    /* One employer at a time; contracts survive a reload. */
+    unchanged(0, "clan hire Visitor");
+    assert(strstr(outputs[0], "already under contract"));
+    clan_registry_close();
+    assert(clan_load_registry());
+    assert(clan_mercenary_employer(&actors[3]) != NULL);
+
+    /* Members cannot dismiss; leaders and officers can. */
+    unchanged(2, "clan dismiss Visitor");
+    run(0, "clan dismiss Visitor");
+    assert(clan_mercenary_employer(&actors[3]) == NULL);
+    assert(!clan_block_class_change(&actors[3]));
+    file = snapshot();
+    /* Without contracts the registry is written in its older format again. */
+    assert(strncmp(file, "AnathemaClans 4 ", 16) && !strstr(file, "\nH "));
+    free(file);
+
+    /* Offers expire; the Highlander may resign. */
+    run(0, "clan hire Visitor");
+    current_time += 121;
+    unchanged(3, "clan sign Leader");
+    current_time -= 121;
+    run(0, "clan hire Visitor");
+    run(3, "clan sign Leader");
+    assert(clan_mercenary_employer(&actors[3]) != NULL);
+    run(3, "clan resign");
+    assert(clan_mercenary_employer(&actors[3]) == NULL);
+    unchanged(3, "clan resign");
+
+    /* Decline clears an offer; disband ends contracts. */
+    run(0, "clan hire Visitor");
+    run(3, "clan decline");
+    unchanged(3, "clan sign Leader");
+    run(0, "clan hire Visitor");
+    run(3, "clan sign Leader");
+    assert(clan_mercenary_employer(&actors[3]) != NULL);
+    disband_admin();
+    assert(clan_mercenary_employer(&actors[3]) == NULL);
+
+    /* Gargoyles and Nightstalkers sell their swords too; plain Ninja do not. */
+    fixture(CLASS_VAMPIRE);
+    run(4, "clanadmin create Leader Order");
+    free_string(actors[3].clan); actors[3].clan = str_dup("");
+    actors[3].class = CLASS_NINJA;
+    actors[3].pcdata->cland[0] = 0;
+    unchanged(0, "clan hire Visitor");
+    assert(strstr(outputs[0], "available Highlander, Gargoyle or Nightstalker"));
+    actors[3].pcdata->cland[0] = NINJA_BUILD_NIGHTSTALKER;
+    run(0, "clan hire Visitor");
+    run(3, "clan sign Leader");
+    assert(clan_mercenary_employer(&actors[3]) != NULL);
+    run(0, "who");
+    assert(strstr(outputs[0], "mercenary of Order"));
+    run(3, "clan resign");
+    actors[3].class = CLASS_VAMPIRE;
+    actors[3].pcdata->cland[0] = VAMPIRE_BUILD_GARGOYLE;
+    assert(clan_mercenary_employer(&actors[3]) == NULL);
+    /* A vampire clan invites a Gargoyle as a member instead of hiring. */
+    unchanged(0, "clan hire Visitor");
+    assert(strstr(outputs[0], "invite their own class as members"));
+    disband_admin();
+
+    /* A Highlander clan invites Highlanders but may hire a Gargoyle. */
+    fixture(CLASS_HIGHLANDER);
+    run(4, "clanadmin create Leader Order");
+    actors[3].class = CLASS_HIGHLANDER;
+    free_string(actors[3].clan); actors[3].clan = str_dup("");
+    unchanged(0, "clan hire Visitor");
+    assert(strstr(outputs[0], "invite their own class as members"));
+    actors[3].class = CLASS_VAMPIRE;
+    actors[3].pcdata->cland[0] = VAMPIRE_BUILD_GARGOYLE;
+    run(0, "clan hire Visitor");
+    run(3, "clan sign Leader");
+    assert(clan_mercenary_employer(&actors[3]) != NULL &&
+           !strcmp(clan_mercenary_employer(&actors[3]), "Order"));
+    assert(clan_block_class_change(&actors[3]));
+    /* Members of a managed clan are not for hire. */
+    run(3, "clan resign");
+    join_other();
+    actors[2].class = CLASS_VAMPIRE;
+    actors[2].pcdata->cland[0] = VAMPIRE_BUILD_GARGOYLE;
+    unchanged(0, "clan hire Other");
+    actors[2].pcdata->cland[0] = 0;
+    actors[2].class = CLASS_HIGHLANDER;
+    disband_admin();
+    actors[3].pcdata->cland[0] = 0;
+}
+
 int main(void)
 {
     char root[] = "/tmp/anathema-clans-XXXXXX", original[4096];
@@ -1607,6 +1753,7 @@ int main(void)
     gargoyle_reflection();
     gargoyle_reflection_interruptions();
     gargoyle_form_ownership();
+    mercenaries();
     clan_registry_close();
     char_list = NULL; descriptor_list = NULL;
     for (int i = 0; i < 5; ++i) free_string(actors[i].clan);

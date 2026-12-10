@@ -4,15 +4,16 @@ import json
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from scry_source import without_scry_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class ScryCatalog(unittest.TestCase):
     def body(self):
         from drow_scry_source import without_drow_scry_stage
-        return without_drow_scry_stage((SRC/"clan.c").read_text()).split("void do_scry(",1)[1].split(
+        return without_drow_scry_stage(sweep_text(SRC/"clan.c")).split("void do_scry(",1)[1].split(
             "\nvoid do_readaura(",1)[0]
 
     def test_entire_shared_module_restores_exact_previous_source(self):
-        text=without_scry_stage((SRC/"clan.c").read_text()).encode()
+        text=without_scry_stage(sweep_text(SRC/"clan.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(text)).encode()+b"\0"+text).hexdigest(),
                          "7998a94b2d35e434e6979f4c5a16acf316155e1a")
 
@@ -40,11 +41,11 @@ class ScryCatalog(unittest.TestCase):
                          "if (IS_MAGE(ch) && !monk_ready)"):
             self.assertIn(fragment,body)
         self.assertEqual(body.count("hybrid_power_rank("),1)
-        fixture=(ROOT/"tests/test_hybrid_scry.c").read_text()
+        fixture=sweep_text(ROOT/"tests/test_hybrid_scry.c")
         for fragment in ("scry_pairs();scry_bad_records();","count==23328","count==72",
                          "bad<5","LONG_MIN","scry_loaders();"):
             self.assertIn(fragment,fixture)
-        self.assertIn("scry (Mantra2; free)",(SRC/"classes/hybrid/help.c").read_text())
+        self.assertIn("scry (Mantra2; free)",sweep_text(SRC/"classes/hybrid/help.c"))
 
     def test_native_privacy_warning_and_remote_state_policies_retained(self):
         body=self.body()

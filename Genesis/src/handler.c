@@ -246,10 +246,15 @@ if (invisibility_active && IS_SET(paf->bitvector, AFF_INVISIBLE) &&
     case APPLY_SAVING_SPELL:  ch->saving_throw		+= mod;	break;
     case APPLY_POLY:	      ch->polyaff		+= mod;	break;
     case APPLY_BLOOD_MAX:
-        ch->blood[BLOOD_POOL] += mod;
-        ch->blood[BLOOD_POOL] = UMAX(0, ch->blood[BLOOD_POOL]);
-        ch->blood[BLOOD_CURRENT] = URANGE(0, ch->blood[BLOOD_CURRENT], ch->blood[BLOOD_POOL]);
+    {
+        /* Potency strengthens the Vampire parent's own pool (a secondary's
+         * record); gear keeps the native pool, as before. */
+        long *blood = paf->type == gsn_potency ? hybrid_vamp_blood(ch) : ch->blood;
+        blood[BLOOD_POOL] += mod;
+        blood[BLOOD_POOL] = UMAX(0, blood[BLOOD_POOL]);
+        blood[BLOOD_CURRENT] = URANGE(0, blood[BLOOD_CURRENT], blood[BLOOD_POOL]);
         break;
+    }
     }
 
     return;
@@ -710,14 +715,18 @@ void refresh_equipment_state(CHAR_DATA *ch)
 {
     long flags = 0, resistance = 0;
     if (ch == NULL) return;
-    if (IS_DRAGON(ch) && IS_POLYAFF(ch, POLY_DRAGONFORM) &&
-        ch->vampgen >= 1 && ch->vampgen < 7)
-        resistance = ch->vampgen == 1 ? 50 : (7 - ch->vampgen) * 10;
+    /* Dragon Form resistance by the Dragon parent's own age; a hybrid's
+     * vampgen may be a Vampire original's generation. */
+    const long dragon_age = hybrid_dragon_age(ch);
+    if (dragon_age && (IS_DRAGON(ch) || hybrid_dragon_form_bonus(ch) > 0) &&
+        IS_POLYAFF(ch, POLY_DRAGONFORM) &&
+        dragon_age >= 1 && dragon_age < 7)
+        resistance = dragon_age == 1 ? 50 : (7 - dragon_age) * 10;
     for (OBJ_DATA *obj = ch->carrying; obj != NULL; obj = obj->next_content) {
         if (obj->wear_loc == WEAR_NONE) continue;
-        if (IS_HIGHLANDER(ch) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
+        if (hybrid_power_parent(ch, CLASS_HIGHLANDER) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
             resistance = UMIN(75, resistance + 50);
-        if (IS_DROW(ch) && IS_SET(obj->spectype, SITEM_DROW))
+        if (hybrid_power_parent(ch, CLASS_DROW) && IS_SET(obj->spectype, SITEM_DROW))
             resistance = UMIN(75, resistance + 10);
         if (IS_SET(obj->quest, QUEST_ARTIFACT)) flags |= ITEMA_ARTIFACT;
         if (IS_SET(obj->spectype, SITEM_SILVER) && obj->wear_loc == WEAR_WEAPON)
@@ -727,6 +736,8 @@ void refresh_equipment_state(CHAR_DATA *ch)
         if (equipment_spell(obj) == 20) flags |= ITEMA_REFLECT;
     }
     if (flags & ITEMA_REFLECT) resistance = UMIN(75, resistance + 50);
+    /* Fae Elemental Defence also turns magic: 2% per rank, +10% Earthshield. */
+    if (IS_FAE(ch)) resistance = UMIN(75, resistance + fae_resistance(ch));
     ch->itemaffect = (ch->itemaffect &
         ~(ITEMA_REFLECT | ITEMA_ARTIFACT | ITEMA_RIGHT_SILVER | ITEMA_LEFT_SILVER)) | flags;
     if (!IS_NPC(ch) && ch->pcdata != NULL) ch->pcdata->atm = resistance;
@@ -746,14 +757,14 @@ static void equip_char_inner( CHAR_DATA *ch, OBJ_DATA *obj, long iWear )
 	return;
     }
 
-    if ((!IS_VAMPIRE(ch) && IS_SET(obj->spectype, SITEM_VAMPIRE))
-     || (!IS_DROW(ch) && IS_SET(obj->spectype, SITEM_DROW))
-     || (!IS_MONK(ch) && IS_SET(obj->spectype, SITEM_MONK))
-     || (!IS_NINJA(ch) && IS_SET(obj->spectype, SITEM_NINJA))
-     || (!IS_ELEM(ch) && IS_SET(obj->spectype, SITEM_ELEM))
-     || (!IS_WEREWOLF(ch) && IS_SET(obj->spectype, SITEM_WEREWOLF))
-     || (!IS_HIGHLANDER(ch) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
-     || (!IS_MAGE(ch) && IS_SET(obj->spectype, SITEM_MAGE))
+    if ((!VAMP_PARENT(ch) && IS_SET(obj->spectype, SITEM_VAMPIRE))
+     || (!hybrid_power_parent(ch, CLASS_DROW) && IS_SET(obj->spectype, SITEM_DROW))
+     || (!hybrid_power_parent(ch, CLASS_MONK) && IS_SET(obj->spectype, SITEM_MONK))
+     || (!hybrid_power_parent(ch, CLASS_NINJA) && IS_SET(obj->spectype, SITEM_NINJA))
+     || (!hybrid_power_parent(ch, CLASS_ELEM) && IS_SET(obj->spectype, SITEM_ELEM))
+     || (!hybrid_power_parent(ch, CLASS_WEREWOLF) && IS_SET(obj->spectype, SITEM_WEREWOLF))
+     || (!hybrid_power_parent(ch, CLASS_HIGHLANDER) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
+     || (!hybrid_power_parent(ch, CLASS_MAGE) && IS_SET(obj->spectype, SITEM_MAGE))
      || (!IS_IMM(ch) && IS_SET(obj->quest, QUEST_ARTIFACT) && IS_ITEMAFF(ch, ITEMA_ARTIFACT)))
     {
 	act("You are zapped by $p and drop it.", ch, obj, NULL, TO_CHAR);
@@ -801,9 +812,9 @@ static void equip_char_inner( CHAR_DATA *ch, OBJ_DATA *obj, long iWear )
     if ( obj->wear_loc == WEAR_NONE )
 	return;
 
-    if (IS_HIGHLANDER(ch) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
+    if (hybrid_power_parent(ch, CLASS_HIGHLANDER) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
 	ch->pcdata->atm += 50;
-    if (IS_DROW(ch) && IS_SET(obj->spectype, SITEM_DROW))
+    if (hybrid_power_parent(ch, CLASS_DROW) && IS_SET(obj->spectype, SITEM_DROW))
 	ch->pcdata->atm += 10;
     if (   ((obj->item_type == ITEM_ARMOR ) && (obj->value[3] >= 1   ))
 	|| ((obj->item_type == ITEM_WEAPON) && (obj->value[0] >= 1000))
@@ -1018,9 +1029,9 @@ static void unequip_char_inner( CHAR_DATA *ch, OBJ_DATA *obj )
 	&& !IS_SET(obj->spectype, SITEM_TRANSPORTER) )
 	kavitem(obj->victpoweroff,ch,obj,NULL,TO_ROOM);
 
-    if (IS_HIGHLANDER(ch) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
+    if (hybrid_power_parent(ch, CLASS_HIGHLANDER) && IS_SET(obj->spectype, SITEM_HIGHLANDER))
 	ch->pcdata->atm -= 50;
-    if (IS_DROW(ch) && IS_SET(obj->spectype, SITEM_DROW))
+    if (hybrid_power_parent(ch, CLASS_DROW) && IS_SET(obj->spectype, SITEM_DROW))
 	ch->pcdata->atm -= 10;
     if (!IS_NPC(ch) && ch->pcdata->atm < 0)
 	ch->pcdata->atm = 0;
@@ -1970,6 +1981,46 @@ OBJ_DATA *get_obj_world( CHAR_DATA *ch, char *argument )
 /*
  * Create a 'money' obj.
  */
+/* Fill a description template such as "the corpse of %s" or "%d gold coins".
+ * Only the first %s (text) and the first %d/%li/%ld (number) are filled;
+ * every other '%' is copied as it is. Templates are builder- or player-set
+ * text, so they must never be handed to printf as a format. */
+void fill_template( char *out, size_t size, const char *template, const char *text, long number )
+{
+    size_t used = 0;
+    bool text_done = text == NULL, number_done = FALSE;
+
+    if ( size == 0 ) return;
+    for ( template = template ? template : ""; *template != '\0' && used + 1 < size; )
+    {
+        char piece[32];
+        const char *insert = NULL;
+        size_t skip = 0;
+
+        if ( template[0] == '%' && template[1] == 's' && !text_done )
+        { insert = text; skip = 2; text_done = TRUE; }
+        else if ( template[0] == '%' && !number_done
+               && ( template[1] == 'd' || template[1] == 'i'
+                 || ( template[1] == 'l' && ( template[2] == 'd' || template[2] == 'i' ) ) ) )
+        {
+            snprintf( piece, sizeof(piece), "%ld", number );
+            insert = piece;
+            skip = template[1] == 'l' ? 3 : 2;
+            number_done = TRUE;
+        }
+        if ( insert != NULL )
+        {
+            while ( *insert != '\0' && used + 1 < size ) out[used++] = *insert++;
+            template += skip;
+        }
+        else
+            out[used++] = *template++;
+    }
+    out[used] = '\0';
+}
+
+
+
 OBJ_DATA *create_money( long amount )
 {
     char buf[MAX_STRING_LENGTH];
@@ -1988,7 +2039,7 @@ OBJ_DATA *create_money( long amount )
     else
     {
 	obj = create_object( get_obj_index( OBJ_VNUM_MONEY_SOME ), 0 );
-	sprintf( buf, obj->short_descr, amount );
+	fill_template( buf, sizeof(buf), obj->short_descr, NULL, amount );
 	free_string( obj->short_descr );
 	obj->short_descr	= str_dup( buf );
 	obj->value[0]		= amount;
@@ -2086,7 +2137,7 @@ bool can_see( CHAR_DATA *ch, CHAR_DATA *victim )
     if (IS_EXTRA(ch, BLINDFOLDED)) return FALSE;
     if (IS_ITEMAFF(ch, ITEMA_VISION)) return TRUE;
     if (!IS_NPC(victim) && IS_VAMPAFF(victim, VAM_EARTHMELDED)) return FALSE;
-    if (IS_AFFECTED(victim, AFF_KAKUSU) && !IS_NINJA(ch)) return FALSE;
+    if (IS_AFFECTED(victim, AFF_KAKUSU) && !hybrid_power_parent(ch, CLASS_NINJA)) return FALSE;
     if (IS_AFFECTED(ch, AFF_SHADOWPLANE) != IS_AFFECTED(victim, AFF_SHADOWPLANE)
      && !effective_shadowsight(ch) && !IS_VAMPAFF(ch, VAM_SPIRITEYES))
         return FALSE;

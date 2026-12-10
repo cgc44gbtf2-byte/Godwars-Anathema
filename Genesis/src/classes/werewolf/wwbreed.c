@@ -9,12 +9,13 @@
 #include <time.h>
 #include <limits.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 #include "guardian.h"
 #include "../hybrid/player.h"
 
 void do_persuasion( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -47,7 +48,7 @@ void do_jamtech( CHAR_DATA *ch, char *argument )
   argument = one_argument( argument, arg );
     
   if ( IS_NPC(ch) ) return;
-  if (!IS_WEREWOLF(ch))
+  if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     stc("Huh?\n\r",ch);
   else if (get_breed(ch,BREED_HOMID) < 2)
     stc("You require Homid 2 to use Jam Technology.\n\r",ch);
@@ -90,7 +91,7 @@ void do_reshape( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -243,7 +244,7 @@ void do_disquiet( CHAR_DATA *ch, char *argument )
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL ||
         ch->in_room == NULL || !hybrid_player_save_valid(ch))
         return;
-    if (!IS_WEREWOLF(ch) || ch->level < LEV_AWA)
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) || ch->level < LEV_AWA)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -340,7 +341,7 @@ void do_disquiet( CHAR_DATA *ch, char *argument )
 
 void do_spiritward( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -365,7 +366,7 @@ void do_spiritward( CHAR_DATA *ch, char *argument )
 
 void do_primalanger( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -387,7 +388,7 @@ void do_primalanger( CHAR_DATA *ch, char *argument )
     act("Pain covers $n's face as $e begins to snarl in rage.", ch, NULL, NULL, TO_ROOM);
     ch->hit -= ch->hit * .1;
     do_werewolf(ch, "");
-    ch->pcdata->wolf = 400;
+    HYBRID_WW_RAGE(ch) = 400;
     if (ch->position == POS_FIGHTING) WAIT_STATE(ch, 12);
     return;
 }
@@ -396,7 +397,7 @@ void do_burrow( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -426,7 +427,7 @@ void do_porcupine( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch) )
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF) )
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -461,7 +462,7 @@ void do_animal( CHAR_DATA *ch, char *argument )
 {
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -507,7 +508,7 @@ void do_elemental( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;

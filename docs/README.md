@@ -14,7 +14,10 @@ and the current development status. Use the guides below for details.
 - [Werewolf commands and advancement](WEREWOLF.md)
 - [Nightstalker](NIGHTSTALKER.md) and [Gargoyle](GARGOYLE.md) variants
 - [Clan management](../deploy/CLAN_MANAGEMENT.md)
-- [Class factions](CLASS_FACTIONS.md)
+- [Class factions and class clans](CLASS_FACTIONS.md)
+- [Fae](FAE.md)
+- [Command reference by group](COMMANDS.md)
+- [Online building (OLC)](OLC.md)
 
 ## Operating the server
 
@@ -25,6 +28,8 @@ and the current development status. Use the guides below for details.
 - [Autosave recovery](../deploy/AUTOSAVE_RECOVERY.md)
 - [Administrative configuration](ADMIN_CONFIGURATION.md)
 - [Auxiliary saves](AUXILIARY_SAVES.md)
+- [Staff command changes](COMMANDS.md#staff-command-changes)
+- [Security](SECURITY.md)
 - [Discord health monitoring](../deploy/MONITORING.md)
 
 ## Development and audit references

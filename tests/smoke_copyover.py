@@ -57,8 +57,8 @@ def validate_identity(records):
     snapshots = [value for package, value in records if package == "Char.Base"]
     assert snapshots, "No authenticated identity received"
     for data in snapshots:
-        assert set(data) == {"name", "level", "class"}
-        assert data == {"name": "Restarter", "level": 6, "class": "ninja"}
+        assert set(data) == {"name", "level", "class", "race"}
+        assert data == {"name": "Restarter", "level": 6, "class": "ninja", "race": "human"}
     return snapshots
 
 
@@ -67,7 +67,8 @@ def validate_rooms(records):
     assert rooms, "No authenticated room map received"
     for room in rooms:
         assert set(room) == {"num", "name", "area", "zone",
-                             "environment", "terrain", "exits"}
+                             "environment", "terrain", "exits", "flags"}
+        assert set(room["flags"]) <= {"safe"}
         assert type(room["num"]) is int and room["num"] > 0
         assert room["name"] and room["area"] == room["zone"]
         assert room["terrain"] == room["environment"]
@@ -88,10 +89,10 @@ def validate_engine_identity_bytes():
     assert room_info[0] == {
         "num": 100, "name": "Test Room", "area": "Test Area",
         "zone": "Test Area", "environment": "city", "terrain": "city",
-        "exits": {"n": 101},
+        "exits": {"n": 101, "s": 102}, "flags": [],
     }
     for byte, data in enumerate(names, 1):
-        assert data == {"name": chr(byte), "level": 6, "class": "none"}
+        assert data == {"name": chr(byte), "level": 6, "class": "none", "race": "human"}
     assert probe.state == 0, "Unterminated Telnet frame"
 
 

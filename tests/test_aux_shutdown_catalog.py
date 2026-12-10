@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import unittest
 from aux_shutdown_source import without_aux_shutdown_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 
@@ -17,7 +18,7 @@ class AuxiliaryShutdownCatalog(unittest.TestCase):
             "auxiliary_save.h":"a4add7550e45ab2646fe525a0140369489256d44",
         }
         for path,sha in expected.items():
-            body=without_aux_shutdown_stage((SRC/path).read_text()).encode()
+            body=without_aux_shutdown_stage(sweep_text(SRC/path)).encode()
             self.assertEqual(hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest(),sha,path)
 
     def test_both_destinations_are_attempted_without_loop_or_short_circuit(self):

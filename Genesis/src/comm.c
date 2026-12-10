@@ -58,6 +58,8 @@
 #include <crypt.h>
 
 #include "merc.h"
+#include "login_guard.h"
+#include "classes/hybrid/access.h"
 #include "progress_metrics.h"
 #include "telnet_input.h"
 #include "gmcp.h"
@@ -373,6 +375,7 @@ int port, control;
 
 static void record_descriptor_activity(DESCRIPTOR_DATA *d)
 {
+    d->login_activity = current_time;
     if (d->character != NULL) d->character->timer = 0;
     if (d->original != NULL) d->original->timer = 0;
 }
@@ -850,6 +853,8 @@ void game_loop_unix( int control )
 	if ( shutdown_requested )
 	    break;
 
+	login_expire_idle( current_time );
+
 	/*
 	 * New connection?
 	 */
@@ -1044,7 +1049,6 @@ void new_descriptor( int control )
     DESCRIPTOR_DATA *dnew;
     BAN_DATA *pban;
     struct sockaddr_in sock;
-    struct hostent *from;
     long desc;
     long size;
 
@@ -1092,40 +1096,27 @@ void new_descriptor( int control )
     if ( getpeername( desc, (struct sockaddr *) &sock, (socklen_t *)&size ) < 0 )
     {
 	perror( "New_descriptor: getpeername" );
-	dnew->host = str_dup( "(unknown)" );
+	snprintf( buf, sizeof(buf), "(unknown)" );
     }
     else
     {
-	/*
-	 * Would be nice to use inet_ntoa here but it takes a struct arg,
-	 * which ain't very compatible between gcc and system libraries.
-	 */
-	long addr;
-
-	addr = ntohl( sock.sin_addr.s_addr );	
-       sprintf( buf, "%li.%li.%li.%li",
+	/* Numeric address only: no DNS lookup in the game loop (it blocks
+	 * every player) and no attacker-chosen host name for bans. */
+	unsigned long addr = ntohl( sock.sin_addr.s_addr );
+	snprintf( buf, sizeof(buf), "%lu.%lu.%lu.%lu",
 	    ( addr >> 24 ) & 0xFF, ( addr >> 16 ) & 0xFF,
-	    ( addr >>  8 ) & 0xFF, ( addr       ) & 0xFF
-	    );
-	from = gethostbyaddr( (char *) &sock.sin_addr,
-	    sizeof(sock.sin_addr), AF_INET );
-	dnew->host = str_dup( from ? from->h_name : buf );
+	    ( addr >>  8 ) & 0xFF, ( addr       ) & 0xFF );
     }
+    dnew->host = str_dup( buf );
+    dnew->login_activity = current_time;
 
-    sprintf( log_buf, "Sock.sinaddr:  %s", buf );
+    snprintf( log_buf, MAX_STRING_LENGTH, "Sock.sinaddr:  %.64s", buf );
     log_string( log_buf );
-	
-    /*
-     * Swiftest: I added the following to ban sites.  I don't
-     * endorse banning of sites, but Copper has few descriptors now
-     * and some people from certain sites keep abusing access by
-     * using automated 'autodialers' and leaving connections hanging.
-     *
-     * Furey: added suffix check by request of Nickel of HiddenWorlds.
-     */
+
+    /* Site bans: a numeric address or subnet prefix (see login_guard.c). */
     for ( pban = ban_list; pban != NULL; pban = pban->next )
     {
-	if ( !str_suffix( pban->name, dnew->host ) || !str_prefix(pban->name, dnew->host) )
+	if ( login_ban_matches( pban->name, dnew->host ) )
 	{
 	    write_to_descriptor( desc,
 		"Your site has been banned from this Mud.\n\r", 0 );
@@ -1137,6 +1128,20 @@ void new_descriptor( int control )
 	    descriptor_free	= dnew;
 	    return;
 	}
+    }
+
+    /* One address may hold only a few connections at the login prompts. */
+    if ( !login_admit( dnew->host ) )
+    {
+	write_to_descriptor( desc,
+	    "Too many connections from your address are logging in; try again shortly.\n\r", 0 );
+	log_string( "Connection refused: too many pending logins from one address." );
+	close( desc );
+	free_string( dnew->host );
+	free_mem( dnew->outbuf, dnew->outsize );
+	dnew->next		= descriptor_free;
+	descriptor_free	= dnew;
+	return;
     }
 
     /*
@@ -1355,7 +1360,7 @@ bool read_from_descriptor( DESCRIPTOR_DATA *d )
     while (iStart < sizeof(d->inbuf) && d->inbuf[iStart] != '\0') ++iStart;
     if ( iStart >= sizeof(d->inbuf) - 10 )
     {
-const char *host = d->character != NULL ? d->character->lasthost : d->host;
+const char *host = d->host;
 snprintf(log_buf, 2 * MAX_INPUT_LENGTH, "%s input overflow!",
          host != NULL ? host : "(unknown)");
 	log_string( log_buf );
@@ -1488,10 +1493,7 @@ void read_from_buffer( DESCRIPTOR_DATA *d )
 	{
 	    if ( ++d->repeat >= 40 )
 	    {
-		if (d != NULL && d->character != NULL)
-		    sprintf( log_buf, "%s input spamming!", d->character->lasthost );
-		else
-		    sprintf( log_buf, "%s input spamming!", d->host );
+		snprintf( log_buf, MAX_STRING_LENGTH, "%.64s input spamming!", d->host );
 		log_string( log_buf );
 		write_to_descriptor( d->descriptor,
 		    "\n\r*** PUT A LID ON IT!!! ***\n\r", 0 );
@@ -2001,7 +2003,6 @@ void nanny( DESCRIPTOR_DATA *d, char *argument )
     char kav[MAX_STRING_LENGTH];
     CHAR_DATA *ch;
     char *strtime;
-    char *lasttime;
     bool fOld; 
 
     /* Delete leading spaces UNLESS character is writing a note */
@@ -2052,18 +2053,8 @@ if (!fOld && clan_identity_reserved(argument))
     return;
 }
 
-	if ( fOld && ch->lasthost != NULL && strlen(ch->lasthost) > 1 &&
-		ch->lasttime != NULL && strlen(ch->lasttime) > 1 )
-	{
-//	    sprintf(kav,"Last connected from %s at %s\n\r",ch->lasthost,ch->lasttime);
-	    sprintf(kav,"Last connected at %s\n\r",ch->lasttime);
-	    write_to_buffer( d, kav, 0 );
-	}
-	else if ( fOld && ch->lasthost != NULL && strlen(ch->lasthost) > 1 )
-	{
-	    sprintf(kav,"Last connected from %s.\n\r",ch->lasthost);
-	    write_to_buffer( d, kav, 0 );
-	}
+	/* Nothing about the account is shown before the password: anyone can
+	 * type a name, and the last host is the player's IP address. */
 
 	if ( !IS_NPC(ch) && ch->pcdata->denydate > 0 )
 	{
@@ -2152,14 +2143,24 @@ if (!fOld && clan_identity_reserved(argument))
 #endif
 
 
+	/* Refused before hashing: a locked address costs no password work. */
+	if ( login_locked( d->host, current_time ) )
+	{
+	    write_to_buffer( d, "Too many failed logins from your address; try again later.\n\r", 0 );
+	    close_socket( d );
+	    return;
+	}
+
 if ( ch == NULL || ch->pcdata == NULL ||
      !password_matches( argument, ch->pcdata->pwd,
                         !IS_EXTRA(ch,EXTRA_NEWPASS) ) )
 	{
+	    login_failed( d->host, current_time );
 	    write_to_buffer( d, "Wrong password.\n\r", 0 );
 	    close_socket( d );
 	    return;
 	}
+	login_succeeded( d->host );
 
 	write_to_buffer( d, echo_on_str, 0 );
 
@@ -2205,23 +2206,12 @@ if ( !password_prepare_live(d, argument) )
         }
 
 	if (ch->lasthost != NULL) free_string(ch->lasthost);
+	/* Always record the real host: legacy per-name overrides let anyone who
+	 * took those names hide their address from the connection log. */
 	if (ch->desc != NULL && ch->desc->host != NULL)
-	{
-	    if                                                                 (!str_cmp(ch->name,"Pandora")) ch->lasthost = str_dup("mhd1.moorhead.msus.edu");
-	    else if                                                            (!str_cmp(ch->name,"Zadmar")) ch->lasthost = str_dup("hell.demon.co.uk");
-	    else if                                                            (!str_cmp(ch->name,"Trina")) ch->lasthost = str_dup("scitsc.wlv.ac.uk");
-	    else ch->lasthost = str_dup(ch->desc->host);
-	}
+	    ch->lasthost = str_dup(ch->desc->host);
 	else
 	    ch->lasthost = str_dup("(unknown)");
-
-	if ( strlen(ch->lasttime) >= 11 )
-	{
-	    lasttime = str_dup( ch->lasttime );
-	    lasttime[11] = '\0';
-	    strtime = ctime( &current_time );
-	    strtime[11] = '\0';
-	}
 
 	strtime = ctime( &current_time );
 	strtime[strlen(strtime)-1] = '\0';
@@ -2946,21 +2936,26 @@ void bust_a_prompt( DESCRIPTOR_DATA *d )
                sprintf( buf2, "%li", ch->pcdata->wolf );
                ADD_COLOUR(ch, buf2, D_RED);
             }
+            else if (hybrid_vamp_secondary(ch))
+            {
+               sprintf( buf2, "%li", VAMP_RAGE(ch) );
+               ADD_COLOUR(ch, buf2, D_RED);
+            }
             else strcpy( buf2, "0" );
             i = buf2; break;
          case 'b' :
-            sprintf( buf2, "%li", ch->beast );
+            sprintf( buf2, "%li", *hybrid_vamp_beast(ch) );
             ADD_COLOUR(ch, buf2, L_CYAN);
             i = buf2; break;
          case 'B' :
-            sprintf( buf2, "%li", ch->blood[BLOOD_CURRENT] );
+            sprintf( buf2, "%li", hybrid_vamp_blood(ch)[BLOOD_CURRENT] );
             ADD_COLOUR(ch, buf2, D_RED);
             i = buf2; break;
          case 'c' :
             sprintf( buf2, "%li", char_ac(ch) );
             i = buf2; break;
          case 'C' :
-            sprintf( buf2, "%li", ch->blood[BLOOD_POOL] );
+            sprintf( buf2, "%li", hybrid_vamp_blood(ch)[BLOOD_POOL] );
             ADD_COLOUR(ch, buf2, D_RED);
             i = buf2; break;
          case 'd' :

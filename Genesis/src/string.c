@@ -47,7 +47,9 @@ void string_edit( CHAR_DATA *ch, char **pString )
     }
     else
     {
-        **pString = '\0';
+        /* Never write into the old text: boot strings are shared. */
+        free_string( *pString );
+        *pString = str_dup( "" );
     }
 
     ch->desc->pString = pString;
@@ -128,7 +130,8 @@ void string_add( CHAR_DATA *ch, char *argument )
         if ( !str_cmp( arg1, ".c" ) )
         {
             send_to_char( "String cleared.\n\r", ch );
-            **ch->desc->pString = '\0';
+            free_string( *ch->desc->pString );
+            *ch->desc->pString = str_dup( "" );
             return;
         }
 

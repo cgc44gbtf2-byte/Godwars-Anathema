@@ -390,6 +390,74 @@ A
 19 50
 A
 12 500
+#29663
+fae crown relic~
+#Ga #gcrown#G of woven #gthorns#n~
+#GA crown of woven thorns glitters here.#n~
+~
+9 16384 17
+25 0 0 0
+1 0 0
+A
+13 500
+A
+18 40
+A
+19 40
+#29664
+fae cape cloak relic~
+#Ga #gtranslucent#G fae cape#n~
+#GA translucent cape shimmers on the ground.#n~
+~
+9 16384 1025
+25 0 0 0
+1 0 0
+A
+13 500
+A
+18 40
+A
+19 40
+#29665
+fae talisman relic~
+#Ga #gleaf-green#G fae talisman#n~
+#GA leaf-green talisman lies here.#n~
+~
+9 16384 16385
+25 0 0 0
+1 0 0
+A
+12 500
+A
+18 40
+A
+19 40
+#29666
+fae pendant relic~
+#Ga #gdewdrop#G pendant#n~
+#GA pendant holding a single dewdrop lies here.#n~
+~
+9 16384 5
+25 0 0 0
+1 0 0
+A
+13 500
+A
+18 40
+A
+19 40
+#29667
+fae rapier relic~
+#Ga #gslender#G fae rapier#n~
+#GA slender rapier of living wood lies here.#n~
+~
+5 16384 8193
+0 25 50 3
+1 0 0
+A
+18 50
+A
+19 50
 #0
 
 

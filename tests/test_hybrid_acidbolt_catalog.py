@@ -2,6 +2,7 @@
 import json
 import unittest
 from test_class_layout import ROOT, SRC, make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class HybridAcidBoltCatalog(unittest.TestCase):
@@ -33,14 +34,14 @@ class HybridAcidBoltCatalog(unittest.TestCase):
         self.assertIn("-Wl,--wrap=one_hit",make)
 
     def test_no_implicit_other_power_or_compatibility_change(self):
-        ui=(SRC/"classes/hybrid/drow_training.c").read_text()
+        ui=sweep_text(SRC/"classes/hybrid/drow_training.c")
         self.assertIn('{"acidbolt",DROW_ACID,5000}',ui)
         self.assertIn('{"llothsweb",DROW_WEB,8000}',ui)
         self.assertNotIn("DROW_SPIDER",ui)
-        compat=json.loads((ROOT/"deploy/update_compat.json").read_text())
+        compat=json.loads(sweep_text(ROOT/"deploy/update_compat.json"))
         self.assertEqual(compat["save_epoch"],4)
         self.assertEqual(compat["handoff"],2)
-        preview=(SRC/"classes/hybrid/selfbrid.c").read_text()
+        preview=sweep_text(SRC/"classes/hybrid/selfbrid.c")
         self.assertNotIn("hybrid_player_attach(",preview)
 
 

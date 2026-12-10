@@ -88,14 +88,24 @@ void regen( CHAR_DATA *ch )
 	if (!IS_NPC(ch) && ch->fight_timer <= 0) heal *= 1 + (ch->hit / 20000);
 
 	if (IS_WEREWOLF(ch)) heal *= 1.5;
-	if (IS_MONK(ch) && get_monk(ch, MONK_MANTRA) >= 3) heal *= 1.5;
+	if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_MANTRA) >= 3) heal *= 1.5;
 	if (IS_NINJA(ch) && ch->pcdata->regenerate > 0)
 	{
 	    heal *= 1.5;
 	    ch->pcdata->regenerate--;
 	    if (ch->pcdata->regenerate <= 0) stc("Your improved regen fades.\n\r", ch);
 	}
-	if (IS_VAMPIRE(ch) && ch->pcdata->regenerate != 0)
+	else if (hybrid_speed_timer(ch, CLASS_NINJA) > 0)
+	{
+	    /* A secondary's Orimasu: its own timer, never pcdata->regenerate. */
+	    long left = hybrid_speed_timer(ch, CLASS_NINJA) - 1;
+	    heal *= 1.5;
+	    hybrid_speed_timer_set(ch, CLASS_NINJA, left);
+	    if (left <= 0) stc("Your improved regen fades.\n\r", ch);
+	}
+	/* A secondary Vampire (never a Ninja original, whose Orimasu owns
+	 * this field) regenerates from its own blood pool. */
+	if (VAMP_PARENT(ch) && !IS_NINJA(ch) && ch->pcdata->regenerate != 0)
 	{
 	    int cost = 4;
 
@@ -105,11 +115,11 @@ void regen( CHAR_DATA *ch )
 		stc("Your thinned blood makes it difficult to regenerate.\n\r", ch);
 	    }
 
-	    if (ch->blood[BLOOD_CURRENT] < cost)
+	    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < cost)
 		stc("You do not have enough blood to regenerate more.\n\r", ch);
 	    else
 	    {
-		ch->blood[BLOOD_CURRENT] -= cost;
+		VAMP_BLOOD(ch)[BLOOD_CURRENT] -= cost;
 		if (IS_MORE(ch, MORE_THINBLOOD)) heal *= 1.5;
 		else heal *= 2;
 	    }
@@ -125,7 +135,11 @@ void regen( CHAR_DATA *ch )
 	}
     }
 
-    if (IS_ITEMAFF(ch, ITEMA_BLISSFUL) || (IS_MAGE(ch) && IS_MORE(ch, MORE_SHIELDED)))
+    /* A secondary Mage's shield costs mana like a native Mage's, unless the
+     * original class has its own shield. */
+    const bool mage_shield = IS_MAGE(ch) || (!IS_NPC(ch) && hybrid_power_parent(ch, CLASS_MAGE) &&
+        !IS_VAMPIRE(ch) && !IS_DRAGON(ch) && !IS_WEREWOLF(ch) && !IS_MONK(ch));
+    if (IS_ITEMAFF(ch, ITEMA_BLISSFUL) || (mage_shield && IS_MORE(ch, MORE_SHIELDED)))
     {
 	ch->mana -= 1000;
 	if (ch->mana < 0)
@@ -133,7 +147,7 @@ void regen( CHAR_DATA *ch )
 	    ch->mana = 0;
 	    stc("You no longer have the mana to keep yourself hidden.\n\r", ch);
 	    REMOVE_BIT(ch->itemaffect, ITEMA_BLISSFUL);
-	    if (IS_MAGE(ch)) REMOVE_BIT(ch->more, MORE_SHIELDED);
+	    if (mage_shield) REMOVE_BIT(ch->more, MORE_SHIELDED);
 	}
     }
     else if (ch->mana < ch->max_mana)
@@ -145,8 +159,8 @@ void regen( CHAR_DATA *ch )
 
 	if (ch->fight_timer <= 0) heal *= 1 + (ch->mana / 20000);
 
-	if (IS_MONK(ch) && get_monk(ch, MONK_MANTRA) >= 3) heal *= 1.5;
-	if (IS_SORCERER(ch) || IS_MAGE(ch)) heal *= 1.5;
+	if (hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_MANTRA) >= 3) heal *= 1.5;
+	if (IS_SORCERER(ch) || IS_MAGE(ch) || hybrid_power_parent(ch, CLASS_SORCERER)) heal *= 1.5;
 
 	ch->mana += heal;
 	if (ch->mana > ch->max_mana)
@@ -187,10 +201,16 @@ void mobile_update( void )
 	    if (ch->position <= POS_STUNNED && ch->pcdata->wolf > 0 && !IS_NINJA(ch))
 	    {
 		ch->pcdata->wolf = 0;
-		if (IS_WEREWOLF(ch)) do_unwerewolf(ch, "");
+		if (hybrid_power_parent(ch, CLASS_WEREWOLF)) do_unwerewolf(ch, "");
 		if (IS_VAMPAFF(ch, VAM_NIGHTSIGHT) && !IS_POLYAFF(ch, POLY_ZULO)) do_nightsight(ch, "");
 		if (IS_VAMPAFF(ch, VAM_FANGS) && !IS_POLYAFF(ch, POLY_ZULO)) do_fangs(ch, "");
 		if (IS_VAMPAFF(ch, VAM_CLAWS) && !IS_POLYAFF(ch, POLY_ZULO)) do_claws(ch, "");
+		stc("You feel your beast release its hold.\n\r", ch);
+	    }
+	    /* A secondary Vampire's frenzy is its record's own rage. */
+	    if (ch->position <= POS_STUNNED && hybrid_vamp_secondary(ch) && VAMP_RAGE(ch) > 0)
+	    {
+		VAMP_RAGE(ch) = 0;
 		stc("You feel your beast release its hold.\n\r", ch);
 	    }
 
@@ -236,9 +256,10 @@ void mobile_update( void )
 		    update_pos(vch);
 
 		    if (amount > vch->blood[BLOOD_CURRENT]) amount = vch->blood[BLOOD_CURRENT];
-		    ch->blood[BLOOD_CURRENT] += amount;
+		    /* Into the Vampire parent's own pool (a secondary's record). */
+		    VAMP_BLOOD(ch)[BLOOD_CURRENT] += amount;
 		    vch->blood[BLOOD_CURRENT] -= amount;
-		    if (ch->blood[BLOOD_CURRENT] >= ch->blood[BLOOD_POOL]) ch->blood[BLOOD_CURRENT] = ch->blood[BLOOD_POOL];
+		    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] >= VAMP_BLOOD(ch)[BLOOD_POOL]) VAMP_BLOOD(ch)[BLOOD_CURRENT] = VAMP_BLOOD(ch)[BLOOD_POOL];
 
 		    if (vch->blood[BLOOD_CURRENT] <= vch->blood[BLOOD_POOL] / 3)
 		    {
@@ -255,12 +276,12 @@ void mobile_update( void )
 			}
 		    }
 
-		    if ((IS_WEREWOLF(vch) && get_tribe(vch, TRIBE_GET_OF_FENRIS) >= 3)
+		    if ((hybrid_power_parent(vch, CLASS_WEREWOLF) && get_tribe(vch, TRIBE_GET_OF_FENRIS) >= 3)
 		     || (IS_VAMPIRE(vch) && get_disc(vch, DISC_VICISSITUDE) >= 6))
 		    {
 			long dam = number_range(150, 300) * amount;
 			act("Your lips blister and burn as $N's blood enters your mouth!", ch, NULL, vch, TO_CHAR);
-			hurt_person(ch, vch, dam);
+			hurt_person(vch, ch, dam);
 			if (ch->position <= POS_STUNNED)
 			{
 			    act("$n keels over and collapses on the floor.",ch,NULL,NULL,TO_ROOM);
@@ -271,7 +292,9 @@ void mobile_update( void )
 			}
 		    }
 
-		    if (IS_MORE(vch, MORE_BRISTLES))
+		    /* A drinker killed or moved by the defences above stops feeding. */
+		    if (ch->embrace == vch && ch->in_room == vch->in_room
+		     && IS_MORE(vch, MORE_BRISTLES))
 		    {
 			long dam = number_range(5000, 7500);
 			damage(vch, ch, dam, TYPE_HIT, "bristles");
@@ -287,7 +310,8 @@ void mobile_update( void )
 			}
 		    }
 
-		    if (vch->blood[BLOOD_CURRENT] <= 0)
+		    if (ch->embrace == vch && ch->in_room == vch->in_room
+		     && vch->blood[BLOOD_CURRENT] <= 0)
 		    {
 			act("Your body falls limply to the ground.", vch, NULL, NULL, TO_CHAR);
 			act("$n's body falls limply to the ground.", vch, NULL, NULL, TO_ROOM);
@@ -299,9 +323,11 @@ void mobile_update( void )
 			{
 			    ch->exp += vch->exp /2;
 			    vch->exp -= vch->exp / 2;
-			    ch->truebeast += 10;
+			    VAMP_TRUEBEAST(ch) += 10;
 			}
-			if (IS_VAMPIRE(vch) && vch->vampgen < ch->vampgen)
+			/* Diablerie lowers only an original's generation; a
+			 * secondary's generation and pool stay its own. */
+			if (IS_VAMPIRE(ch) && IS_VAMPIRE(vch) && vch->vampgen < ch->vampgen)
 			{
 			    ch->vampgen = vch->vampgen;
 			    if (vch->vampgen > 3) vch->vampgen += 2;
@@ -447,6 +473,88 @@ if (ch->pcdata->wolf > 0)
 		{
 		    stc("You are unable to maintain your globe of darkness.\n\r",ch);
 		    act("Darkness fades from the room as $n relaxes.",ch,NULL,NULL,TO_ROOM);
+		}
+	    }
+
+	    /* A secondary Mage's own quintessence and paradox, natively. */
+	    if (!IS_MAGE(ch) && hybrid_mage_quint(ch) != NULL)
+	    {
+		long *quint = hybrid_mage_quint(ch), *dox = hybrid_mage_paradox(ch);
+		const long arete = hybrid_mage_arete(ch);
+		if (quint[BODY] < arete && number_range(1, 2) == 1) quint[BODY]++;
+		if (ch->fighting == NULL && *dox > 0 && number_range(1,20) == 1) (*dox)--;
+		if (IS_AFFECTED(ch, AFF_DEEPUMBRA) && quint[BODY] < arete) quint[BODY]++;
+	    }
+
+	    /* A secondary Werewolf's own rage, by the native rules. */
+	    if (!IS_WEREWOLF(ch) && hybrid_ww_rage(ch) != NULL)
+	    {
+		long *rage = hybrid_ww_rage(ch);
+		if (ch->position == POS_FIGHTING)
+		{
+		    long cap = 300;
+		    if (IS_ITEMAFF(ch, ITEMA_BLISSFUL)) REMOVE_BIT(ch->itemaffect, ITEMA_BLISSFUL);
+		    if (get_tribe(ch, TRIBE_RED_TALONS) >= 3) cap += 50;
+		    if (*rage < cap)
+		    {
+			*rage += get_auspice(ch, AUSPICE_AHROUN) >= 4 ?
+			    number_range(15, 30) : number_range(5, 10);
+			if (*rage > cap) *rage = cap;
+		    }
+		    if (!IS_SET(ch->act, PLR_WOLFMAN) && *rage >= 100) do_werewolf(ch, "");
+		}
+		else if (*rage > 0)
+		{
+		    --*rage;
+		    if (*rage < 100) do_unwerewolf(ch, "");
+		}
+	    }
+
+	    /* A secondary Vampire's own blood upkeep and frenzy, by the
+	     * native rules. Hunger, sunlight and torpor stay with the
+	     * original body: a secondary pool never starves the character. */
+	    if (hybrid_vamp_secondary(ch))
+	    {
+		long *blood = VAMP_BLOOD(ch);
+		if (IS_VAMPAFF(ch, VAM_OBFUSCATE))
+		{
+		    blood[BLOOD_CURRENT] = blood[BLOOD_CURRENT] > 0 ? blood[BLOOD_CURRENT] - 1 : 0;
+		    if (blood[BLOOD_CURRENT] <= 0)
+		    {
+			REMOVE_BIT(ch->vampaff, VAM_OBFUSCATE);
+			stc("You drop out of obfuscate.\n\r", ch);
+		    }
+		}
+		if (IS_POLYAFF(ch, POLY_SHADOW))
+		{
+		    blood[BLOOD_CURRENT] = blood[BLOOD_CURRENT] > 5 ? blood[BLOOD_CURRENT] - 5 : 0;
+		    if (blood[BLOOD_CURRENT] <= 0)
+		    {
+			stc("You reform your human body\n\r", ch);
+			REMOVE_BIT(ch->polyaff, POLY_SHADOW);
+			REMOVE_BIT(ch->affected_by, AFF_ETHEREAL);
+			REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
+		    }
+		}
+		if (IS_ITEMAFF(ch, ITEMA_PEACE))
+		{
+		    blood[BLOOD_CURRENT] = blood[BLOOD_CURRENT] > 5 ? blood[BLOOD_CURRENT] - 5 : 0;
+		    if (blood[BLOOD_CURRENT] <= 0)
+		    {
+			REMOVE_BIT(ch->itemaffect, ITEMA_PEACE);
+			stc("You are no longer so imposing.\n\r", ch);
+		    }
+		}
+		if (VAMP_RAGE(ch) > 0)
+		{
+		    if (ch->position == POS_FIGHTING && VAMP_RAGE(ch) < VAMP_BEAST(ch) * 0.5)
+			VAMP_RAGE(ch)++;
+		    else
+		    {
+			if (number_percent() < VAMP_BEAST(ch)) beast_rage(ch);
+			else VAMP_RAGE(ch)--;
+			if (VAMP_RAGE(ch) <= 0) stc("You feel your beast release it's hold.\n\r", ch);
+		    }
 		}
 	    }
 
@@ -631,13 +739,13 @@ if (ch->spec_fun != 0)
                   &&  !IS_MORE(ch, MORE_HEAD))
                {
                   send_to_char( "You hear a clock in the distance strike midnight.\n\r",ch);
-                  if ( IS_VAMPIRE(ch))
+                  if ( VAMP_PARENT(ch))
                   {
-                     if (ch->beast > ch->truebeast && ch->beast > 0 && 
-                        ch->beast < 100 && number_range(1,25) == 1)
+                     if (VAMP_BEAST(ch) > VAMP_TRUEBEAST(ch) && VAMP_BEAST(ch) > 0 && 
+                        VAMP_BEAST(ch) < 100 && number_range(1,25) == 1)
                      {
-			ch->beast--;
-                        if (ch->beast == 0)
+			VAMP_BEAST(ch)--;
+                        if (VAMP_BEAST(ch) == 0)
                         {
                            send_to_char("You have attained Golconda!\n\r", ch);
                         }
@@ -1388,6 +1496,13 @@ void update_handler( void )
 		    }
 		}
 
+		hybrid_secondary_celerity_second(ch);
+		if (hybrid_secondary_second_update(ch))
+		{
+		    stc("Your movements slow down.\n\r", ch);
+		    act("$n is no longer moving with supernatural speed.", ch, NULL, NULL, TO_ROOM);
+		}
+
 		if (ch->pcdata->obeah > 0)
 		{
 		    ch->pcdata->obeah--;
@@ -1418,7 +1533,7 @@ void update_handler( void )
 		    if (ch->pcdata->majesty <= 0)
 		    {
 			if (IS_WEREWOLF(ch)) stc("You can now use your Icy Chill of Despair again if you wish.\n\r", ch);
-			if (IS_VAMPIRE(ch)) stc("You can now raise your Majesty again if you wish.\n\r", ch);
+			else if (VAMP_PARENT(ch)) stc("You can now raise your Majesty again if you wish.\n\r", ch);
 		    }
 		}
 

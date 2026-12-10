@@ -112,7 +112,10 @@ static void native_cases(bool dump)
 {
     uint64_t hash=UINT64_C(1469598103934665603);unsigned count=0;
     const int metis[]={0,2,3,5};
-    for(int mode=0;mode<19;mode++)for(int ahroun=1;ahroun<=5;ahroun++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for(int mode=0;mode<10;mode++)for(int ahroun=1;ahroun<=5;ahroun++)
     for(int rank=0;rank<4;rank++)for(int path=0;path<4;path++)
     for(unsigned seed=0;seed<2;seed++) {
         setup(mode,ahroun,metis[rank],path,seed);
@@ -121,8 +124,8 @@ static void native_cases(bool dump)
         do_unwerewolf(actor,"");
         hash=snapshot(mode,ahroun,metis[rank],path,seed,1,hash,dump);++count;
     }
-    assert(count==6080);
-    assert(hash==UINT64_C(179437905898800419));
+    assert(count==3200);
+    assert(hash==UINT64_C(16103879453296792723));
     if(!dump)printf("native Werewolf lifecycle rows=%u hash=%llu\n",
                     count,(unsigned long long)hash);
 }

@@ -27,6 +27,27 @@
 #include "merc.h" 
 #include "classes/hybrid/access.h"
 
+/* The acting Elementalist parent's rank: native powers[] for an original,
+ * the record's capped rank for a secondary. Never pcdata->powers[] for a
+ * hybrid, whose original class uses that array for its own powers. */
+#define ELEM_RANK(ch, element) \
+    hybrid_power_rank((ch), CLASS_ELEM, HYBRID_TRAIN_ELEMENT, (element))
+
+/* Ends Phoenix Form if active. Only the Elementalist parent sets
+ * POLY_PHOENIXFORM, so this never touches another class's form. */
+bool elem_phoenix_revert( CHAR_DATA *ch )
+{
+    if (ch == NULL || IS_NPC(ch) || !IS_POLYAFF(ch, POLY_PHOENIXFORM)) return FALSE;
+    free_string(ch->morph);
+    ch->morph = str_dup("");
+    REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
+    REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
+    REMOVE_BIT(ch->polyaff, POLY_PHOENIXFORM);
+    stc("You dispel the fiery form around you.\n\r", ch);
+    act("A fire phoenix's form fades away to reveal $n.", ch, NULL, NULL, TO_ROOM);
+    return TRUE;
+}
+
 
 void do_element( CHAR_DATA *ch, char *argument )
 {
@@ -297,13 +318,13 @@ void do_flarearrow( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_FIRE] < 1)
+    if (ELEM_RANK(ch, ELEM_FIRE) < 1)
     {
 	stc("You need Fire 1 to use Flare Arrows.\n\r", ch);
 	return;
@@ -326,7 +347,7 @@ void do_flarearrow( CHAR_DATA *ch, char *argument )
 
     if (is_safe(ch, victim)) return;
 
-    power = 100 + 50 * ch->pcdata->powers[ELEM_FIRE];
+    power = 100 + 50 * ELEM_RANK(ch, ELEM_FIRE);
     if (ch->mana < power)
     {
 	stc("You don't have enough mana.\n\r", ch);
@@ -339,7 +360,7 @@ void do_flarearrow( CHAR_DATA *ch, char *argument )
 
     ch->mana -= power;
     hpcheck = victim->hit;
-    WAIT_STATE(ch, 20 - ch->pcdata->powers[ELEM_FIRE]);
+    WAIT_STATE(ch, 20 - ELEM_RANK(ch, ELEM_FIRE));
 
     one_hit(ch, victim, TYPE_HIT, "flare arrow");
     if (!combat_target_live(ch, victim)) return;
@@ -366,13 +387,13 @@ void do_flarearrow( CHAR_DATA *ch, char *argument )
 
 void do_fireblade(CHAR_DATA *ch, char *argument)
 {
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_FIRE] < 8)
+    if (ELEM_RANK(ch, ELEM_FIRE) < 8)
     {
 	stc("You need Fire 8 to use Fireblade.\n\r", ch);
 	return;
@@ -404,35 +425,28 @@ void do_phoenixform( CHAR_DATA *ch, char *argument )
 {
     char buf[50];
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_FIRE] < 10)
+    if (ELEM_RANK(ch, ELEM_FIRE) < 10)
     {
 	stc("You need Fire 10 to use Phoenixform.\n\r", ch);
 	return;
     }
 
-    if (IS_AFFECTED(ch, AFF_POLYMORPH) && !IS_VAMPAFF(ch, VAM_DISGUISED))
+    /* Any other body (a hybrid's Chimera, Werewolf or Vampire form) first:
+     * two forms never stack. */
+    if ((IS_AFFECTED(ch, AFF_POLYMORPH) && !IS_VAMPAFF(ch, VAM_DISGUISED))
+     || (ch->polyaff & ~POLY_PHOENIXFORM) != 0)
     {
 	stc("Not while polymorphed.\n\r", ch);
 	return;
     }
 
-    if (IS_POLYAFF(ch, POLY_PHOENIXFORM))
-    {
-	free_string(ch->morph);
-	ch->morph = str_dup("");
-	REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
-	REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
-	REMOVE_BIT(ch->polyaff, POLY_PHOENIXFORM);
-	stc("You dispel the fiery form around you.\n\r", ch);
-	act("A fire phoenix's form fades away to reveal $n.", ch, NULL, NULL, TO_ROOM);
-	return;
-    }
+    if (elem_phoenix_revert(ch)) return;
 
     if (ch->mana < 5000)
     {
@@ -461,19 +475,19 @@ void do_iciclestorm( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WATER] < 1)
+    if (ELEM_RANK(ch, ELEM_WATER) < 1)
     {
 	send_to_char("You need Water 1 to use Icicle Storm.\n\r", ch);
 	return;
     }
 
-    power = 150 * ch->pcdata->powers[ELEM_WATER];
+    power = 150 * ELEM_RANK(ch, ELEM_WATER);
 
     if (arg[0] == '\0' && ch->fighting == NULL)
     {
@@ -515,13 +529,13 @@ void do_watertravel( CHAR_DATA *ch, char *argument)
 
     argument = one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WATER] < 5)
+    if (ELEM_RANK(ch, ELEM_WATER) < 5)
     {
 	stc("You need Water 5 to use Water Travel.\n\r", ch);
 	return;
@@ -582,13 +596,13 @@ void do_aquabarrier( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WATER] < 8)
+    if (ELEM_RANK(ch, ELEM_WATER) < 8)
     {
 	stc("You need Water 8 to use Aqua Barrier.\n\r", ch);
 	return;
@@ -628,13 +642,13 @@ void do_watercontrol(CHAR_DATA *ch, char *argument)
 
     argument = one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WATER] < 10)
+    if (ELEM_RANK(ch, ELEM_WATER) < 10)
     {
 	stc("You need Water 10 to use Water Control.\n\r", ch);
 	return;
@@ -681,19 +695,21 @@ void do_watercontrol(CHAR_DATA *ch, char *argument)
 
 void do_windwings( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WIND] < 1)
+    if (ELEM_RANK(ch, ELEM_WIND) < 1)
     {
 	stc("You need Wind 1 to use Wind Wings.\n\r", ch);
 	return;
     }
 
-    if (!IS_ITEMAFF(ch, AFF_FLYING))
+    /* Raw flight bit: an item-affect bit with AFF_FLYING's value used to
+     * decide the toggle, so it could fail to lift or land the caster. */
+    if (!IS_SET(ch->affected_by, AFF_FLYING))
     {
 	stc("You start floating on a cushion of air.\n\r", ch);
 	SET_BIT(ch->affected_by, AFF_FLYING);
@@ -715,13 +731,13 @@ void do_windblades( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_WIND] < 8)
+    if (ELEM_RANK(ch, ELEM_WIND) < 8)
     {
 	stc("You need Wind 8 to use Wind Blades.\n\r", ch);
 	return;
@@ -744,7 +760,7 @@ void do_windblades( CHAR_DATA *ch, char *argument )
 
     if (is_safe(ch, victim)) return;
 
-    power = ch->pcdata->powers[ELEM_WIND] * 100;
+    power = ELEM_RANK(ch, ELEM_WIND) * 100;
 
     if (ch->mana < power)
     {
@@ -783,25 +799,25 @@ void do_stoneblast( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_ELEM(ch))
+    if (!hybrid_power_parent(ch, CLASS_ELEM))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->powers[ELEM_EARTH] < 8)
+    if (ELEM_RANK(ch, ELEM_EARTH) < 8)
     {
 	stc("You lack the ability to control the earth for this attack!.\n\r", ch);
 	return;
     }
 
-    if (ch->mana < ch->pcdata->powers[ELEM_EARTH] * 350)
+    if (ch->mana < ELEM_RANK(ch, ELEM_EARTH) * 350)
     {
 	stc("You can't concentrate enough!\n\r", ch);
 	return;
     }
 
-    ch->mana -= ch->pcdata->powers[ELEM_EARTH] * 350;
+    ch->mana -= ELEM_RANK(ch, ELEM_EARTH) * 350;
     stc("You strike the ground, sending a blast of rocks flying everywhere!!\n\r", ch);
     act("$n strikes the ground, sending a blast of rocks flying everywhere!!!", ch, NULL, NULL, TO_ROOM);
     for (victim = ch->in_room->people; victim; victim = victim_next)
@@ -830,17 +846,17 @@ void do_localquake( CHAR_DATA *ch, char *argument ) {
 	char buf[MAX_INPUT_LENGTH];
 	one_argument( argument, arg );
 	if (IS_NPC(ch)) return;
-	if ( !IS_ELEM(ch) )
+	if ( !hybrid_power_parent(ch, CLASS_ELEM) )
 	{
 	   send_to_char("Huh?\n\r", ch);
 	   return;
 	}
-	if (ch->pcdata->powers[ELEM_EARTH] < 1)
+	if (ELEM_RANK(ch, ELEM_EARTH) < 1)
 	{
 	   send_to_char("You need Earth Mastery Level 1 to use this ability\n\r",ch);
 	   return;
 	}
-	earthlevel = ch->pcdata->powers[ELEM_EARTH];
+	earthlevel = ELEM_RANK(ch, ELEM_EARTH);
 	if ( arg[0] == '\0' && ch->fighting == NULL)
 	{
 	   send_to_char( "Cast Local Quake on whom?\n\r", ch );
@@ -899,6 +915,12 @@ if (!IS_AFFECTED(victim,AFF_FLYING))
 		act("$n's local quake rips up the ground underneath $N!!", ch,NULL, victim, TO_NOTVICT);
 	   }
 	   hurt_person(ch, victim, dam);
+	   /* A lethal quake extracts an NPC victim; never stun or engage it. */
+	   if (!combat_target_live(ch, victim))
+	   {
+		WAIT_STATE( ch, earthlevel*1 );
+		return;
+	   }
 	   if((number_range(1,40)<(earthlevel+1))/*||(earthlevel == 10)*/)
 	   {
 		stc("The quake knocks you off your feet!\n\r",victim);
@@ -927,23 +949,23 @@ void do_holyaura( CHAR_DATA *ch, char *argument )
     	char arg[MIL];
     	argument = one_argument( argument, arg );
     	if(IS_NPC(ch)) return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
     	}
-    	if(ch->pcdata->powers[ELEM_SUN]<5)
+    	if(ELEM_RANK(ch, ELEM_SUN)<5)
     	{
            stc("You haven't reached a high enough level in Sun control for this!\n\r",ch);
 	   return;
     	}
-	if(ch->mana < ch->pcdata->powers[ELEM_SUN] *500)
+	if(ch->mana < ELEM_RANK(ch, ELEM_SUN) *500)
 	{
 	    stc("You don't have enough mana.\n\r", ch);
 	    return;
 	}
 
-	ch->mana -= ch->pcdata->powers[ELEM_SUN] *500;
+	ch->mana -= ELEM_RANK(ch, ELEM_SUN) *500;
     	if (!IS_ITEMAFF(ch, ITEMA_AURA) )
     	{
 	   SET_BIT(ch->itemaffect, ITEMA_AURA);
@@ -967,12 +989,12 @@ void do_solarflash(CHAR_DATA *ch, char *argument)
     	CHAR_DATA *victim;
     	argument = one_argument(argument, arg);
     	if(IS_NPC(ch)) return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
 	}
-    	if(ch->pcdata->powers[ELEM_SUN]<8)
+    	if(ELEM_RANK(ch, ELEM_SUN)<8)
     	{
     	   stc("You cannot control the light effectively enough yet!.\n\r", ch);
     	   return;
@@ -988,7 +1010,7 @@ void do_solarflash(CHAR_DATA *ch, char *argument)
     	   return;
     	}
     	if (is_safe(ch,victim)) return;
-	if (ch->mana < ch->pcdata->powers[ELEM_SUN] * 250)
+	if (ch->mana < ELEM_RANK(ch, ELEM_SUN) * 250)
 	{
 	    stc("You don't have enough mana.\n\r", ch);
 	    return;
@@ -1021,7 +1043,7 @@ void do_solarflash(CHAR_DATA *ch, char *argument)
 	   victim->position = POS_FIGHTING;
 	   if(ch->fighting == NULL) set_fighting (ch, victim);
 	}
-	ch->mana -= ch->pcdata->powers[ELEM_SUN] *250;
+	ch->mana -= ELEM_RANK(ch, ELEM_SUN) *250;
     	WAIT_STATE(ch,15);
     	return;
 }
@@ -1076,23 +1098,23 @@ void do_sunbath(CHAR_DATA *ch, char *argument) {
 void do_solarlight( CHAR_DATA *ch, char *argument )
 {
     	if (IS_NPC(ch)) return;
-    	if (!IS_ELEM(ch))
+    	if (!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            send_to_char("Huh?\n\r",ch);
            return;
     	}
-	if (ch->pcdata->powers[ELEM_SUN] < 10)
+	if (ELEM_RANK(ch, ELEM_SUN) < 10)
     	{
     	   send_to_char("Only one who has mastered the art of light control can do this technique.\n\r",ch);
     	   return;
     	}
 	
-	if (ch->mana < ch->pcdata->powers[ELEM_SUN]*600)
+	if (ch->mana < ELEM_RANK(ch, ELEM_SUN)*600)
 	{
 	    stc("You don't have enough mana.]\n\r", ch);
 	    return;
 	}
-	ch->mana -= ch->pcdata->powers[ELEM_SUN]*600;
+	ch->mana -= ELEM_RANK(ch, ELEM_SUN)*600;
     	if (IS_ITEMAFF(ch,ITEMA_SUNSHIELD) )
     	{
     	   send_to_char("The aura of sunlight around you fades away.\n\r",ch);
@@ -1108,12 +1130,12 @@ void do_solarlight( CHAR_DATA *ch, char *argument )
 
 void do_infinitesight( CHAR_DATA *ch, char *argument ) {
     if ( IS_NPC(ch) )return;
-    if ( !IS_ELEM(ch) )
+    if ( !hybrid_power_parent(ch, CLASS_ELEM) )
     {
   	send_to_char("Huh?\n\r", ch);
   	return;
     }
-    if ( ch->pcdata->powers[ELEM_INFIN] < 5 )
+    if ( ELEM_RANK(ch, ELEM_INFIN) < 5 )
     {
   	send_to_char("You have not learned enough in the ways of Infinity.\n\r", ch);
   	return;
@@ -1136,17 +1158,17 @@ void do_mirageslice( CHAR_DATA *ch, char *argument ) {
     	CHAR_DATA *victim;
     	int loop;
     	one_argument( argument, arg );
-    	if (!IS_ELEM(ch) )
+    	if (!hybrid_power_parent(ch, CLASS_ELEM) )
     	{
 	   send_to_char ("Huh?\n\r",ch);
 	   return;
     	}
-    	if (ch->pcdata->powers[ELEM_MOON] < 3)
+    	if (ELEM_RANK(ch, ELEM_MOON) < 3)
     	{
 	   send_to_char("You lack the illusionary skill for Mirage Slice.\n\r",ch);
 	   return;
     	}
-	if (ch->mana < ch->pcdata->powers[ELEM_MOON]* 100)
+	if (ch->mana < ELEM_RANK(ch, ELEM_MOON)* 100)
 	{
 	   stc("You can't focus enough to use this ability!\n\r",ch);
 	   return;
@@ -1170,7 +1192,7 @@ void do_mirageslice( CHAR_DATA *ch, char *argument ) {
            send_to_char( "Use this? On Yourself?\n\r", ch );
            return;
     	}
-	ch->mana -= ch->pcdata->powers[ELEM_MOON]*100;
+	ch->mana -= ELEM_RANK(ch, ELEM_MOON)*100;
     	act("You form an illusionary double and you both attack $N!",ch, NULL, victim, TO_CHAR);
     	act( "$n forms an illusionary double and both attack you!", ch, NULL, victim, TO_VICT );
     	act( "$n forms an illusionary double and both attack $N!", ch, NULL, victim, TO_NOTVICT);
@@ -1191,12 +1213,12 @@ void do_ultimawave( CHAR_DATA *ch, char *argument ) {
     	char buf[MAX_INPUT_LENGTH];
     	one_argument( argument, arg );
     	if (IS_NPC(ch)) return;
-    	if (!IS_ELEM(ch))
+    	if (!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            send_to_char("Huh?\n\r",ch);
            return;
     	}
-    	if (ch->pcdata->powers[ELEM_INFIN] < 10){
+    	if (ELEM_RANK(ch, ELEM_INFIN) < 10){
     	   stc("Only a master in the arts of the infinite can use this ability!",ch);
     	   return;
     	}
@@ -1248,7 +1270,7 @@ void do_elemarmor( CHAR_DATA *ch, char *argument )
     	int vnum = 0;
     	argument = one_argument( argument, arg );
     	if (IS_NPC(ch)) return;
-    	if (!IS_ELEM(ch))
+    	if (!hybrid_power_parent(ch, CLASS_ELEM))
     	{
 	   send_to_char("Huh?\n\r",ch);
 	   return;
@@ -1292,12 +1314,12 @@ void do_elemarmor( CHAR_DATA *ch, char *argument )
 void do_cloak( CHAR_DATA *ch, char *argument)
 {
 	if (IS_NPC(ch)) return;
-	if (!IS_ELEM(ch))
+	if (!hybrid_power_parent(ch, CLASS_ELEM))
 	{
 	   stc("Huh?\n\r",ch);
 	   return;
 	}
-	if(ch->pcdata->powers[ELEM_INFIN] < 3)
+	if(ELEM_RANK(ch, ELEM_INFIN) < 3)
 	{
 	   stc("You lack the skill and discipline in the Infinity Element for this ability.\n\r",ch);
 	   return;
@@ -1322,12 +1344,12 @@ void do_atoningwinds( CHAR_DATA *ch, char *argument )
     	argument = one_argument( argument, arg );
   
   	if(IS_NPC(ch))  return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
     	}
-    	if(ch->pcdata->powers[ELEM_WIND]<10)
+    	if(ELEM_RANK(ch, ELEM_WIND)<10)
     	{
            stc("You cannot control the winds well enough to use this ability!\n\r",ch);
            return;
@@ -1359,12 +1381,12 @@ void do_atoningwinds( CHAR_DATA *ch, char *argument )
            stc("But they are already being held down by the winds!\n\r",ch);
            return;
     	}
-	if(ch->mana < ch->pcdata->powers[ELEM_WIND]* 600)
+	if(ch->mana < ELEM_RANK(ch, ELEM_WIND)* 600)
 	{
 	    stc("You don't have enough mana.\n\r", ch);
 	    return;
 	}
-	ch->mana -= ch->pcdata->powers[ELEM_WIND]* 600;
+	ch->mana -= ELEM_RANK(ch, ELEM_WIND)* 600;
     	if( number_range(1,(char_stat(victim, STAT_INT)+char_stat(victim, STAT_DEX)))> 14){
 	   act("You call down a ferocious wind on $N, but they manage to escape!", ch, NULL, victim, TO_CHAR);
 	   act("$n calls down a ferocious wind on you, but you manage to escape!", ch,NULL, victim, TO_VICT);
@@ -1405,12 +1427,12 @@ void do_spiralmoon( CHAR_DATA *ch, char *argument )
 	long amount;
     	argument = one_argument( argument, arg );
     	if(IS_NPC(ch))  return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
     	}
-    	if(ch->pcdata->powers[ELEM_MOON]<10)
+    	if(ELEM_RANK(ch, ELEM_MOON)<10)
     	{
            stc("You cannot control the shadows and characteristics of the moon  well enough to use this ability!\n\r",ch);
            return;
@@ -1490,12 +1512,12 @@ void do_liquifyearth( CHAR_DATA *ch, char *argument )
     	argument = one_argument( argument, arg );
   
   	if(IS_NPC(ch))  return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
     	}
-    	if(ch->pcdata->powers[ELEM_EARTH]<10)
+    	if(ELEM_RANK(ch, ELEM_EARTH)<10)
     	{
            stc("You cannot control the earth well enough to use this ability!\n\r",ch);
            return;
@@ -1527,12 +1549,12 @@ void do_liquifyearth( CHAR_DATA *ch, char *argument )
            stc("But they are already being slowed down by the earth!\n\r",ch);
            return;
     	}
-	if (ch->mana < ch->pcdata->powers[ELEM_EARTH] * 800)
+	if (ch->mana < ELEM_RANK(ch, ELEM_EARTH) * 800)
 	{
 	    stc("You don't have enough mana.\n\r", ch);
 	    return;
 	}
-	ch->mana -= ch->pcdata->powers[ELEM_EARTH] * 800;
+	ch->mana -= ELEM_RANK(ch, ELEM_EARTH) * 800;
     	if( number_range(1,(char_stat(victim, STAT_STR)+char_stat(victim, STAT_DEX)))> 14){
 	   act("You liquify the ground below $N, but they break free!", ch, NULL, victim, TO_CHAR);
 	   act("$n liquifies the ground below you, but you break free!", ch,NULL, victim, TO_VICT);
@@ -1575,12 +1597,12 @@ void do_slow( CHAR_DATA *ch, char *argument )
     	argument = one_argument( argument, arg );
   
   	if(IS_NPC(ch))  return;
-    	if(!IS_ELEM(ch))
+    	if(!hybrid_power_parent(ch, CLASS_ELEM))
     	{
            stc("Huh?\n\r",ch);
            return;
     	}
-    	if(ch->pcdata->powers[ELEM_TIME]<10)
+    	if(ELEM_RANK(ch, ELEM_TIME)<10)
     	{
            stc("You cannot control time well enough to use this ability!\n\r",ch);
            return;
@@ -1612,12 +1634,12 @@ void do_slow( CHAR_DATA *ch, char *argument )
            stc("But they are already being slowed by the forces of time!\n\r",ch);
            return;
     	}
-	if (ch->mana < ch->pcdata->powers[ELEM_TIME] * 800)
+	if (ch->mana < ELEM_RANK(ch, ELEM_TIME) * 800)
         {
             stc("You don't have enough mana.\n\r", ch);
             return;
         }
-        ch->mana -= ch->pcdata->powers[ELEM_TIME] * 800;
+        ch->mana -= ELEM_RANK(ch, ELEM_TIME) * 800;
 
 
     	if( number_range(1,(char_stat(victim, STAT_INT)+char_stat(victim, STAT_WIS)))> 14){
@@ -1664,12 +1686,12 @@ void do_farsight( CHAR_DATA *ch, char *argument ) {
     	smash_tilde( argument );
     	argument = one_argument( argument, arg );
     	if (IS_NPC(ch)) return;
-    	if (!IS_ELEM(ch))
+    	if (!hybrid_power_parent(ch, CLASS_ELEM))
     	{
 	   send_to_char("Huh?\n\r",ch);
 	   return;
     	}
-    	if ( ch->pcdata->powers[ELEM_INFIN] < 2 )
+    	if ( ELEM_RANK(ch, ELEM_INFIN) < 2 )
     	{
 	   send_to_char("You have not learned how to see the infinite well enough yet!\n\r",ch);
 	   return;
@@ -1750,12 +1772,12 @@ void do_nightblade( CHAR_DATA *ch, char *argument)
 	int loop;
 	one_argument( argument, arg);
 	if(IS_NPC(ch)) return;
-	if(!IS_ELEM(ch))
+	if(!hybrid_power_parent(ch, CLASS_ELEM))
 	{
 	   stc("Huh?",ch);
 	   return;
 	}
-	if(ch->pcdata->powers[ELEM_MOON] < 8)
+	if(ELEM_RANK(ch, ELEM_MOON) < 8)
 	{
 	   stc("You haven't learned to control Luna's shadowy light well enough for this ability.\n\r",ch);
 	   return;
@@ -1778,14 +1800,14 @@ void do_nightblade( CHAR_DATA *ch, char *argument)
            send_to_char( "It'd hurt. It'd suck. It's also in no shape or form advised. =)\n\r", ch );
            return;
 	}
-	if (ch->mana < ch->pcdata->powers[ELEM_MOON] * 450)
+	if (ch->mana < ELEM_RANK(ch, ELEM_MOON) * 450)
         {
             stc("You don't have enough mana.\n\r", ch);
             return;
         }
 	if (!hurt_fighting(ch, victim)) return;
 
-        ch->mana -= ch->pcdata->powers[ELEM_MOON] * 450;
+        ch->mana -= ELEM_RANK(ch, ELEM_MOON) * 450;
 
 	dam = (mod_damcap(ch, victim)*1.5);
 	if (!IS_NPC(victim) && (victim->pcdata->atm > 0)){
@@ -1845,7 +1867,7 @@ void do_nightblade( CHAR_DATA *ch, char *argument)
 		act("$n's night blade strikes $N *REALLY* hard.", ch, NULL, victim, TO_NOTVICT);
 	   }
  	   hurt_person(ch, victim, dam);
-	   hitpoints = (dam*ch->pcdata->powers[ELEM_MOON]*(number_range(1,5)+15))/1000;
+	   hitpoints = (dam*ELEM_RANK(ch, ELEM_MOON)*(number_range(1,5)+15))/1000;
 	   ch->hit += hitpoints;
 	   if (ch->hit> ch->max_hit) ch->hit = ch->max_hit;
 	}

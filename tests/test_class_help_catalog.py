@@ -10,6 +10,7 @@ from class_help_source import (
     PROOFS, without_class_help,
 )
 from elemental_help_source import ELEMENT_HELP
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,7 +135,7 @@ class ClassHelpCatalog(unittest.TestCase):
 
     def test_only_reviewed_help_changes_restore_exact_previous_sources(self):
         for path, expected, hunks in PROOFS:
-            text = (ROOT / path).read_text()
+            text = sweep_text(ROOT / path)
             with self.subTest(path=path):
                 self.assertEqual(blob(without_class_help(text)), expected)
                 self.assertEqual(without_class_help(without_class_help(text)),
@@ -170,7 +171,8 @@ class ClassHelpCatalog(unittest.TestCase):
             body = re.split(r"\bvoid\s+" + handler + r"\s*\(", source, maxsplit=1)[1]
             body = body.split("\nvoid ", 1)[0]
             compact = re.sub(r"\s+", "", body)
-            guard = f"ch->pcdata->powers[ELEM_{element}]<{rank}"
+            # The acting Elementalist parent's rank (native or secondary record).
+            guard = f"ELEM_RANK(ch,ELEM_{element})<{rank}"
             if command == "sunbath":
                 guard = "hybrid_power_rank(ch,CLASS_ELEM,HYBRID_TRAIN_ELEMENT,ELEM_SUN)<3"
             self.assertTrue(guard in compact, f"Help rank differs from {handler}")

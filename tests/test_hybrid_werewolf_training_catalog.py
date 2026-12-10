@@ -3,14 +3,15 @@
 import pathlib
 import re
 import unittest
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "Genesis/src"
-UI = (SRC / "classes/hybrid/werewolf_training.c").read_text()
-CAPS = (SRC / "classes/hybrid/specialization.c").read_text()
-NATIVE = (SRC / "classes/werewolf/werewolf.c").read_text()
-MODULES = (SRC / "classes/modules.mk").read_text()
-SELFBRID = (SRC / "classes/hybrid/selfbrid.c").read_text()
+UI = sweep_text((SRC / "classes/hybrid/werewolf_training.c"))
+CAPS = sweep_text((SRC / "classes/hybrid/specialization.c"))
+NATIVE = sweep_text((SRC / "classes/werewolf/werewolf.c"))
+MODULES = sweep_text((SRC / "classes/modules.mk"))
+SELFBRID = sweep_text((SRC / "classes/hybrid/selfbrid.c"))
 
 
 def ui_catalog(array):

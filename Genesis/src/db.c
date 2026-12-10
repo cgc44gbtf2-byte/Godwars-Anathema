@@ -692,7 +692,9 @@ void load_mobiles( FILE *fp )
 	pMobIndex->pShop		= NULL;
 	/* Alignment removed */		  fread_number( fp );
 	letter				= fread_letter( fp );
-	pMobIndex->level		= number_fuzzy( fread_number( fp ) );
+	/* Exact: create_mobile fuzzes each mobile. Fuzzing the prototype too
+	 * made levels drift every time OLC saved and the game rebooted. */
+	pMobIndex->level		= fread_number( fp );
 
 	/*
 	 * The unused stuff is for imps who want to use the old-style
@@ -921,6 +923,9 @@ void load_resets( FILE *fp )	/* OLC */
 	if ( ( letter = fread_letter( fp ) ) == 'S' )
 	    break;
 
+	/* A 'D' line adds no reset; never re-append the previous one. */
+	pReset = NULL;
+
 	if ( letter == '*' )
 	{
 	    fread_to_eol( fp );
@@ -996,29 +1001,28 @@ void load_resets( FILE *fp )	/* OLC */
 	    break;
 
 	case 'D':
-/* kavirp
-	    pRoomIndex = get_room_index( arg1 );
-
-	    if ( arg2 < 0
-	    ||   arg2 > MAX_DIR
-	    || ( pexit = pRoomIndex->exit[arg2] ) == NULL
-	    || !IS_SET( pexit->rs_flags, EX_ISDOOR ) )
+	    /* Closed or locked door: sets the exit's reset state. A bad line
+	     * is reported and skipped rather than stopping the boot. */
 	    {
-		bug( "Load_resets: 'D': exit %li not door.", arg2 );
-		exit( 1 );
-	    }
+		bool boot = fBootDb;
+		EXIT_DATA *pexit = NULL;
 
-	    switch ( arg3 )
-	    {
-		default:
-		    bug( "Load_resets: 'D': bad 'locks': %li.", arg3 );
-		    exit( 1 ); break;
-		case 0: break;
-		case 1: SET_BIT( pexit->exit_info, EX_CLOSED ); break;
-		case 2: SET_BIT( pexit->exit_info, EX_CLOSED );
-			SET_BIT( pexit->exit_info, EX_LOCKED ); break;
+		fBootDb = FALSE;
+		pRoomIndex = get_room_index( arg1 );
+		fBootDb = boot;
+		if ( pRoomIndex != NULL && arg2 >= 0 && arg2 < MAX_DIR )
+		    pexit = pRoomIndex->exit[arg2];
+		if ( pexit == NULL || !IS_SET( pexit->rs_flags, EX_ISDOOR )
+		  || arg3 < 0 || arg3 > 2 )
+		{
+		    bug( "Load_resets: 'D': no door to set in room %li.", arg1 );
+		    break;
+		}
+		REMOVE_BIT( pexit->rs_flags, EX_CLOSED | EX_LOCKED );
+		if ( arg3 >= 1 ) SET_BIT( pexit->rs_flags, EX_CLOSED );
+		if ( arg3 == 2 ) SET_BIT( pexit->rs_flags, EX_LOCKED );
+		pexit->exit_info = pexit->rs_flags;
 	    }
-*/
 	    break;
 
 	case 'R':
@@ -2064,6 +2068,7 @@ if (ch->pcdata->in_progress) {
 	free_string( ch->pcdata->covenant	);
 	free_string( ch->pcdata->cov_time	);
 	free_string( ch->pcdata->leader		);
+	free_string( ch->pcdata->decap_char	);
 	free_string( ch->pcdata->vleader	);
 	ch->pcdata->next = pcdata_free;
 	pcdata_free      = ch->pcdata;
@@ -2099,7 +2104,9 @@ MOB_INDEX_DATA *get_mob_index( long vnum )
 {
     MOB_INDEX_DATA *pMobIndex;
 
-    for ( pMobIndex  = mob_index_hash[vnum % MAX_KEY_HASH];
+    /* A negative vnum (typed by staff, or from a bad item value) would
+     * index before the hash table. */
+    for ( pMobIndex  = vnum >= 0 ? mob_index_hash[vnum % MAX_KEY_HASH] : NULL;
 	  pMobIndex != NULL;
 	  pMobIndex  = pMobIndex->next )
     {
@@ -2126,7 +2133,9 @@ OBJ_INDEX_DATA *get_obj_index( long vnum )
 {
     OBJ_INDEX_DATA *pObjIndex;
 
-    for ( pObjIndex  = obj_index_hash[vnum % MAX_KEY_HASH];
+    /* A negative vnum (typed by staff, or from a bad item value) would
+     * index before the hash table. */
+    for ( pObjIndex  = vnum >= 0 ? obj_index_hash[vnum % MAX_KEY_HASH] : NULL;
 	  pObjIndex != NULL;
 	  pObjIndex  = pObjIndex->next )
     {
@@ -2153,7 +2162,9 @@ ROOM_INDEX_DATA *get_room_index( long vnum )
 {
     ROOM_INDEX_DATA *pRoomIndex;
 
-    for ( pRoomIndex  = room_index_hash[vnum % MAX_KEY_HASH];
+    /* A negative vnum (typed by staff, or from a bad item value) would
+     * index before the hash table. */
+    for ( pRoomIndex  = vnum >= 0 ? room_index_hash[vnum % MAX_KEY_HASH] : NULL;
 	  pRoomIndex != NULL;
 	  pRoomIndex  = pRoomIndex->next )
     {

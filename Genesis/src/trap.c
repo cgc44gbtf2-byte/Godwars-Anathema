@@ -11,6 +11,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 /*
  * Triggers traps.  NPCs and Imms are not affected by traps.
@@ -28,8 +29,8 @@ void trigger_trap( CHAR_DATA *ch, TRAP_DATA *trap )
     if (trap == NULL || IS_NPC(ch) || IS_BUI(ch)) return;
 
     dodge = char_stat(ch, STAT_DEX);
-    if (IS_NINJA(ch)) dodge += get_ninja(ch, NINJA_NINGENNO) / 2;
-    if (IS_VAMPIRE(ch)) dodge += (get_disc(ch, DISC_CELERITY) + 1) / 2;
+    dodge += hybrid_ninja_rank(ch, NINJA_NINGENNO) / 2;
+    if (VAMP_PARENT(ch)) dodge += (get_disc(ch, DISC_CELERITY) + 1) / 2;
 
     roll = number_range(1, 20);
 

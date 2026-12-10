@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT,SRC,make_values
 from reader_fields_source import without_reader_fields_stage
 from test_guardian_lifecycle_catalog import without_hybrid_forms_save
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def blob(text):
     b=text.encode()
@@ -20,7 +21,8 @@ class ReaderFieldsCatalog(unittest.TestCase):
                         "## Install and start","## Server management","## Guides",
                         "## Building and testing","## Credits and licensing"):
             self.assertIn(heading,text)
-        self.assertIn("Players cannot convert into hybrids yet.",text)
+        self.assertIn("**Open now: every second class**",text)
+        self.assertIn("converts only after `confirm`",text)
         self.assertIn("LaWaylon (Luto)",text)
         for target in re.findall(r"\]\(([^)]+)\)",text):
             if not target.startswith(("https://","#")):
@@ -35,7 +37,7 @@ class ReaderFieldsCatalog(unittest.TestCase):
             "rename.c":"109f8ae08d341caa14f8eb5dae5749a96d8975de",
         }.items():
             with self.subTest(path=path):
-                text=without_reader_fields_stage((SRC/path).read_text())
+                text=without_reader_fields_stage(sweep_text(SRC/path))
                 if path=="save.c":text=without_hybrid_forms_save(text)
                 self.assertEqual(blob(text),expected)
 

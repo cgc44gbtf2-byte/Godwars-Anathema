@@ -28,6 +28,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 void do_mirrorimage( CHAR_DATA *ch, char *argument )
 {
@@ -37,7 +38,7 @@ void do_mirrorimage( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -118,7 +119,7 @@ void do_control( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -188,11 +189,12 @@ void do_truedisguise( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 send_to_char( "Huh?\n\r", ch );
 return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_CHIMERSTRY) < 6)
     {

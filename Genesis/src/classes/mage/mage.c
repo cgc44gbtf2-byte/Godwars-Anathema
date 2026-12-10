@@ -5,6 +5,16 @@
 #include <errno.h>
 #include <limits.h>
 #include "merc.h"
+#include "../hybrid/access.h"
+
+/* The acting Mage parent's spheres and resources: native fields for an
+ * original Mage, the hybrid record for a secondary. Resource macros are used
+ * only after the Mage-parent gate, so their pointers are never NULL. */
+#define MAGE_SPHERE(ch, sphere) \
+    hybrid_power_rank((ch), CLASS_MAGE, HYBRID_TRAIN_SPHERE, (sphere))
+#define MAGE_QUINT(ch)         (hybrid_mage_quint(ch))
+#define MAGE_PARADOX(ch)       (*hybrid_mage_paradox(ch))
+#define MAGE_PARADOX_WARD(ch)  (*hybrid_mage_paradox_ward(ch))
 
 long spellpower(CHAR_DATA *ch, long highest_sphere);
 void add_paradox(CHAR_DATA *ch, long paradox, bool botch);
@@ -37,8 +47,8 @@ static bool parse_quint(CHAR_DATA *ch, const char *text, long *quint)
  * Consume only the body portion still available after conversion. */
 static void spend_body_quint(CHAR_DATA *ch, long amount)
 {
-    long available = UMAX(0, ch->quint[BODY]);
-    ch->quint[BODY] = available - UMIN(available, UMAX(0, amount));
+    long available = UMAX(0, MAGE_QUINT(ch)[BODY]);
+    MAGE_QUINT(ch)[BODY] = available - UMIN(available, UMAX(0, amount));
 }
 
 /* is_safe examines the caster's room. Local targets need no move; removing
@@ -123,7 +133,7 @@ static bool mage_target_ready(CHAR_DATA *ch, CHAR_DATA *victim,
         return FALSE;
     }
     correspondence = correspondence_level(ch, victim);
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't have enough knowledge of correspondence to target them.\n\r", ch);
         return FALSE;
@@ -174,13 +184,13 @@ void do_rift( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg1 );
     argument = one_argument( argument, arg2 );
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MCOR] < 4)
+    if (MAGE_SPHERE(ch, MCOR) < 4)
     {
         send_to_char("You do not have enough knowledge of correspondence to use rift.\n\r",ch);
         return;
@@ -207,6 +217,17 @@ void do_rift( CHAR_DATA *ch, char *argument )
         return;
     }
 
+    /* Same destination rules as Celestial Path and Spirit Gate. */
+    if ( victim->in_room == NULL || ch->in_room == NULL
+      || IS_SET(victim->in_room->room_flags, ROOM_PRIVATE)
+      || IS_SET(victim->in_room->room_flags, ROOM_SOLITARY)
+      || IS_SET(victim->in_room->room_flags, ROOM_NO_TELEPORT) )
+    {
+        act("You attempt to open an astral gate to $N, but fail.",ch,NULL,victim,TO_CHAR);
+        act("$n attempts to open an astral gate, but fails.",ch,NULL,victim,TO_ROOM);
+        return;
+    }
+
     if ( !IS_NPC(victim) && !IS_EXTRA(victim, EXTRA_SUMMON) )
     {
         act("You attempt to open an astral gate to $N, but the rift quickly closes.",ch,NULL,victim,TO_CHAR);
@@ -225,16 +246,16 @@ void do_rift( CHAR_DATA *ch, char *argument )
 
     if (!parse_quint(ch, arg2, &quintessence)) return;
 
-    if (quintessence > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quintessence > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quintessence > ch->quint[BODY] && (quintessence - ch->quint[BODY]) < 6)
+    else if (quintessence > MAGE_QUINT(ch)[BODY] && (quintessence - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quintessence);
     }
-    else if (quintessence > ch->quint[BODY])
+    else if (quintessence > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -292,13 +313,13 @@ void do_beginners_luck(CHAR_DATA* ch, char * argument)
     char       arg [MAX_INPUT_LENGTH];
     long power, quintessence;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
 	send_to_char("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->spheres[MENT] < 2)
+    if (MAGE_SPHERE(ch, MENT) < 2)
     {
         send_to_char("You do not have enough knowledge of entropy to use beginners luck.\n\r",ch);
         return;
@@ -316,16 +337,16 @@ void do_beginners_luck(CHAR_DATA* ch, char * argument)
 
     if (!parse_quint(ch, arg, &quintessence)) return;
 
-    if (quintessence > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quintessence > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quintessence > ch->quint[BODY] && (quintessence - ch->quint[BODY]) < 6)
+    else if (quintessence > MAGE_QUINT(ch)[BODY] && (quintessence - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quintessence);
     }
-    else if (quintessence > ch->quint[BODY])
+    else if (quintessence > MAGE_QUINT(ch)[BODY])
     {
 	send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -371,13 +392,13 @@ void do_brittle_bones(CHAR_DATA * ch, char * argument)
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MENT] < 3)
+    if (MAGE_SPHERE(ch, MENT) < 3)
     {
         send_to_char("You do not have enough knowledge of the entropy sphere to use brittle bones.\n\r", ch);
         return;
@@ -392,17 +413,17 @@ void do_brittle_bones(CHAR_DATA * ch, char * argument)
     {
         if (!parse_quint(ch, arg2, &quint)) return;
 
-        if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+        if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
         {
             send_to_char("You do not have that much quintessence.\n\r", ch);
             return;
          }
 
-     else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+     else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -423,7 +444,7 @@ void do_brittle_bones(CHAR_DATA * ch, char * argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
 	send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
 	return;
@@ -444,6 +465,15 @@ void do_brittle_bones(CHAR_DATA * ch, char * argument)
     {
 	stc("They resisted your spell.\n\r", ch);
 	return;
+    }
+
+    /* A failed roll (or one spent on correspondence) leaves power <= 0:
+     * negative damage would heal and a negative duration never expires. */
+    if (power <= 0)
+    {
+        send_to_char("You failed to cast Brittle Bones.\n\r", ch);
+        WAIT_STATE(ch, 8);
+        return;
     }
 
         act("You make $N's bones become weak and fragile.",ch,NULL,victim,TO_CHAR);
@@ -481,13 +511,13 @@ char arg1[MAX_STRING_LENGTH], arg2[MAX_STRING_LENGTH];
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MENT] < 5)
+    if (MAGE_SPHERE(ch, MENT) < 5)
     {
         send_to_char("You do not have enough knowledge of the entropy sphere to use mutate ephemera.\n\r", ch);
         return;
@@ -501,16 +531,16 @@ char arg1[MAX_STRING_LENGTH], arg2[MAX_STRING_LENGTH];
     {
         if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-     else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+     else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -537,7 +567,7 @@ char arg1[MAX_STRING_LENGTH], arg2[MAX_STRING_LENGTH];
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -590,13 +620,13 @@ void do_destroy_sculpture(CHAR_DATA* ch, char * argument)
 
 one_argument( argument, arg );
 
- if (!IS_MAGE(ch))
+ if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r",ch);
         return;
     }
 
-    if (ch->spheres[MMAT] < 2)
+    if (MAGE_SPHERE(ch, MMAT) < 2)
     {
         send_to_char("You do not have enough knowledge of matter to use sculpture.\n\r",ch);
         return;
@@ -646,8 +676,15 @@ one_argument( argument, arg );
 
 	if (direction == 6)
 	{
-	    send_to_char("There are no walls that you can destory in this room.\n\r", ch);
+	    send_to_char("There are no walls that you can destroy in this room.\n\r", ch);
 	    return;
+	}
+	/* Feed the detected wall to the parser below; an empty arg used to
+	 * fall through to "Select direction" and never shatter anything. */
+	{
+	    static const char *const dir_word[6] =
+		{ "north", "east", "south", "west", "up", "down" };
+	    strcpy(arg, dir_word[direction]);
 	}
     }
 
@@ -708,28 +745,20 @@ switch (direction)
         return;
     }
 
-    for ( obj = object_list; obj != NULL; obj = obj->next )
+    /* extract_obj() puts obj on the free list, so take obj->next first.
+     * Both wall halves are matched by room; the caster never moves. */
     {
-	if (obj->item_type == ITEM_WALL && obj->in_room == ch->in_room && obj->value[0] == direction)
-	extract_obj(obj);
-	else
-	continue;
-   }
+	OBJ_DATA *obj_next;
 
-
-    char_from_room(ch);
-    char_to_room(ch, to_room);
-    
-   for ( obj = object_list; obj != NULL; obj = obj->next )
-    {
-        if (obj->item_type == ITEM_WALL && obj->in_room == ch->in_room && obj->value[0] == rev)
-        extract_obj(obj);
-        else
-        continue;
-   }
-
-    char_from_room(ch);
-    char_to_room(ch, location);
+	for ( obj = object_list; obj != NULL; obj = obj_next )
+	{
+	    obj_next = obj->next;
+	    if (obj->item_type != ITEM_WALL) continue;
+	    if ((obj->in_room == location && obj->value[0] == direction)
+	    ||  (obj->in_room == to_room  && obj->value[0] == rev))
+		extract_obj(obj);
+	}
+    }
     sprintf(buf, "You destroy the wall to the %s.\n\r", arg); stc(buf, ch);
     sprintf(buf, "$n shatters the wall to the %s.", arg);
     act(buf, ch, NULL, NULL, TO_ROOM);
@@ -754,13 +783,13 @@ void do_sculpture( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r",ch);
         return;
     }
 
-    if (ch->spheres[MMAT] < 3)
+    if (MAGE_SPHERE(ch, MMAT) < 3)
     {
         send_to_char("You do not have enough knowledge of matter to use sculpture.\n\r",ch);
         return;
@@ -916,13 +945,13 @@ void do_alterweight( CHAR_DATA *ch, char * argument)
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MMAT] < 5)
+    if (MAGE_SPHERE(ch, MMAT) < 5)
     {
         send_to_char("You do not have enough knowledge of the matter sphere to use alter weight.\n\r", ch);
         return;
@@ -936,16 +965,16 @@ void do_alterweight( CHAR_DATA *ch, char * argument)
     {
         if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-     else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+     else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -972,7 +1001,7 @@ void do_alterweight( CHAR_DATA *ch, char * argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -1001,6 +1030,15 @@ void do_alterweight( CHAR_DATA *ch, char * argument)
         return;
     }
 
+    /* A failed roll (or one spent on correspondence) leaves power <= 0:
+     * negative damage would heal and a negative duration never expires. */
+    if (power <= 0)
+    {
+        send_to_char("You failed to cast Alter Weight.\n\r", ch);
+        WAIT_STATE(ch, 8);
+        return;
+    }
+
     dam = number_range(900 * power, 1400 * power);
 
     if (ch->fighting != victim && ch != victim && victim->fighting == NULL)  set_fighting(victim, ch);
@@ -1016,6 +1054,8 @@ void do_alterweight( CHAR_DATA *ch, char * argument)
 
     hurt_person(ch, victim, dam);
     WAIT_STATE(ch, 8);
+    /* A lethal crush extracts an NPC; never attach an affect to it. */
+    if (!combat_target_live(ch, victim)) return;
 
     if ((sn = skill_lookup("Alter Weight")) < 0)
     {
@@ -1049,13 +1089,13 @@ void do_mage_invis( CHAR_DATA *ch, char * argument)
 
     quintessence = 0;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MMIN] < 5)
+    if (MAGE_SPHERE(ch, MMIN) < 5)
     {
         send_to_char("You don't have enough knoweldge of the mind sphere to use invisability.\n\r", ch);
         return;
@@ -1065,16 +1105,16 @@ void do_mage_invis( CHAR_DATA *ch, char * argument)
     else
     if (!parse_quint(ch, arg, &quintessence)) return;
 
-    if (quintessence > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quintessence > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quintessence > ch->quint[BODY] && (quintessence - ch->quint[BODY]) < 6)
+    else if (quintessence > MAGE_QUINT(ch)[BODY] && (quintessence - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quintessence);
     }
-    else if (quintessence > ch->quint[BODY])
+    else if (quintessence > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -1135,13 +1175,13 @@ void do_spirit_sense( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r",ch);
         return;
     }
 
-     if (ch->spheres[MSPI] < 1)
+     if (MAGE_SPHERE(ch, MSPI) < 1)
     {
         send_to_char("You don't have enough knoweldge of the spirit sphere to use spirit sense.\n\r", ch);
         return;
@@ -1163,13 +1203,13 @@ void do_spirit_sense( CHAR_DATA *ch, char *argument )
 void do_spirit_caress(CHAR_DATA* ch, char* argument)
 {
 
-    if(!IS_MAGE(ch))
+    if(!hybrid_power_parent(ch, CLASS_MAGE))
     {
 	send_to_char("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->spheres[MSPI] < 2)
+    if (MAGE_SPHERE(ch, MSPI) < 2)
     {
         send_to_char("You don't have enough knoweldge of the spirit sphere to use spirit caress.\n\r", ch);
         return;
@@ -1196,13 +1236,13 @@ void do_step_sideways(CHAR_DATA* ch, char * argument)
 
     one_argument( argument, arg);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MSPI] < 3)
+    if (MAGE_SPHERE(ch, MSPI) < 3)
     {
         send_to_char("You don't have enough knoweldge of the spirit sphere to step sideways.\n\r", ch);
         return;
@@ -1227,16 +1267,16 @@ void do_step_sideways(CHAR_DATA* ch, char * argument)
     {
         if (!parse_quint(ch, arg, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -1254,7 +1294,7 @@ void do_step_sideways(CHAR_DATA* ch, char * argument)
     }
     dam = 0;
 
-    for(loop = 0; loop < (ch->arete + ch->paradox - power); loop++)
+    for(loop = 0; loop < (hybrid_mage_arete(ch) + MAGE_PARADOX(ch) - power); loop++)
     {
 	if (number_range(1, 10) >= 6)	dam += number_range(1, 1000);
     }
@@ -1289,13 +1329,13 @@ void do_break_dreamshell(CHAR_DATA* ch, char * argument)
 
     one_argument( argument, arg);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MSPI] < 5)
+    if (MAGE_SPHERE(ch, MSPI) < 5)
     {
         send_to_char("You don't have enough knoweldge of the spirit sphere to break the dreamshell.\n\r", ch);
         return;
@@ -1320,16 +1360,16 @@ void do_break_dreamshell(CHAR_DATA* ch, char * argument)
     {
         if (!parse_quint(ch, arg, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -1347,7 +1387,7 @@ void do_break_dreamshell(CHAR_DATA* ch, char * argument)
     }
     dam = 0;
 
-    for(loop = 0; loop < (ch->arete + ch->paradox - power); loop++)
+    for(loop = 0; loop < (hybrid_mage_arete(ch) + MAGE_PARADOX(ch) - power); loop++)
     {
         if (number_range(1, 10) >= 6)   dam += number_range(500, 2000);
     }
@@ -1392,7 +1432,7 @@ void hearts_blood(CHAR_DATA *ch, long quint)
     char buf[MAX_STRING_LENGTH];
     long heart, loop, dam;
 
-    heart = quint - ch->quint[BODY];
+    heart = quint - MAGE_QUINT(ch)[BODY];
 
     dam = 0;
 
@@ -1413,13 +1453,13 @@ void do_hearts_blood( CHAR_DATA *ch, char * argument)
 {
 
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MPRI] < 1)
+    if (MAGE_SPHERE(ch, MPRI) < 1)
     {
         send_to_char("You don't have enough knoweldge of the prime sphere to use heart's blood.\n\r", ch);
         return;
@@ -1443,13 +1483,13 @@ void do_holy_smote(CHAR_DATA *ch, char * argument)
 
     long power, quint;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MPRI] < 2)
+    if (MAGE_SPHERE(ch, MPRI) < 2)
     {
         send_to_char("You don't have enough knoweldge of the prime sphere to use holy smote.\n\r", ch);
         return;
@@ -1465,12 +1505,12 @@ void do_holy_smote(CHAR_DATA *ch, char * argument)
     
     quint = 2;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have enough quintessence to use holy smote.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
@@ -1504,13 +1544,13 @@ void do_mageenchant(CHAR_DATA *ch, char * argument)
     OBJ_DATA * obj;
     long power, quintessence;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MPRI] < 3)
+    if (MAGE_SPHERE(ch, MPRI) < 3)
     {
         send_to_char("You don't have enough knoweldge of the prime sphere to use enchant.\n\r", ch);
         return;
@@ -1544,7 +1584,7 @@ void do_mageenchant(CHAR_DATA *ch, char * argument)
 
    quintessence = 5;
 
-    if (ch->quint[BODY] < 0)
+    if (MAGE_QUINT(ch)[BODY] < 0)
     {
         send_to_char("Your quintessence is invalid; please tell staff.\n\r", ch);
         return;
@@ -1554,15 +1594,15 @@ void do_mageenchant(CHAR_DATA *ch, char * argument)
         send_to_char("You don't have enough mana to cast enchant.\n\r", ch);
         return;
     }
-    if (quintessence > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quintessence > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have enough quintessence.\n\r", ch);
         return;
     }
     /* Heart's blood deals 200-500 HP per missing point. Never enter a
      * potentially fatal self-damage path before committing the cast cost. */
-    long missing = quintessence > ch->quint[BODY] ?
-        quintessence - ch->quint[BODY] : 0;
+    long missing = quintessence > MAGE_QUINT(ch)[BODY] ?
+        quintessence - MAGE_QUINT(ch)[BODY] : 0;
     if (missing > 0 && ch->hit <= missing * 500)
     {
         send_to_char("You cannot survive channeling that much heart's blood.\n\r", ch);
@@ -1570,7 +1610,7 @@ void do_mageenchant(CHAR_DATA *ch, char * argument)
     }
 
     ch->mana -= MANA_ENCHANT;
-    ch->quint[BODY] -= quintessence - missing;
+    MAGE_QUINT(ch)[BODY] -= quintessence - missing;
     if (missing > 0) hearts_blood(ch, missing);
 
     power = spellpower(ch, 3); //enchant uses lvl 3 prime
@@ -1601,13 +1641,13 @@ void do_paradox_ward(CHAR_DATA *ch, char * argument)
 
     one_argument( argument, arg);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
     send_to_char("Huh?\n\r", ch);
     return;
     }
 
-    if (ch->spheres[MPRI] < 5)
+    if (MAGE_SPHERE(ch, MPRI) < 5)
     {
 	send_to_char("You don't have enough knoweldge of the prime sphere to use paradox ward.\n\r", ch);
 	return;
@@ -1627,16 +1667,16 @@ void do_paradox_ward(CHAR_DATA *ch, char * argument)
 	return;
     }
 
-    if (quintessence > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quintessence > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quintessence > ch->quint[BODY] && (quintessence - ch->quint[BODY]) < 6)
+    else if (quintessence > MAGE_QUINT(ch)[BODY] && (quintessence - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quintessence);
     }
-    else if (quintessence > ch->quint[BODY])
+    else if (quintessence > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -1662,7 +1702,7 @@ void do_paradox_ward(CHAR_DATA *ch, char * argument)
 
     power += quintessence;
 
-    ch->paradox_ward = power;
+    MAGE_PARADOX_WARD(ch) = power;
 
     sprintf( buf1, "$n creates a glowing shield around $mself." );
     sprintf( buf2, "You create a ward against paradox around yourself.");
@@ -1711,13 +1751,13 @@ void backlash(CHAR_DATA *ch)
 
     dam = 0;
 
-    ch->paradox -= ch->paradox_ward;
-    ch->paradox_ward = 0;
+    MAGE_PARADOX(ch) -= MAGE_PARADOX_WARD(ch);
+    MAGE_PARADOX_WARD(ch) = 0;
 
-    while(ch->paradox > 0)
+    while(MAGE_PARADOX(ch) > 0)
     {
 	dam += number_range(250, 750);
-	ch->paradox--;
+	MAGE_PARADOX(ch)--;
     }
 
     if (!IS_FLAG(ch, FLAG_PK)) dam /= 2; //making paradox not as bad for non-pks
@@ -1776,9 +1816,9 @@ void add_paradox(CHAR_DATA *ch, long highest_sphere, bool botch)
     else if (vulgar && witness && botch)
 	paradox = 2 * highest_sphere + 2;
 
-   if (!IS_AFFECTED(ch, AFF_DEEPUMBRA))    ch->paradox += paradox;
+   if (!IS_AFFECTED(ch, AFF_DEEPUMBRA))    MAGE_PARADOX(ch) += paradox;
 
-    if ((paradox > 5 || botch || ch->paradox > 40) && !IS_AFFECTED(ch, AFF_DEEPUMBRA))
+    if ((paradox > 5 || botch || MAGE_PARADOX(ch) > 40) && !IS_AFFECTED(ch, AFF_DEEPUMBRA))
 	backlash(ch);
 }
 
@@ -1793,7 +1833,7 @@ long spellpower(CHAR_DATA *ch, long highest_sphere)
     possible_botch = FALSE;
 
     success = 0;
-    rolls = ch->arete;
+    rolls = hybrid_mage_arete(ch);
     difficulty = 3 + highest_sphere; //will add vulgar later
 
     for( loop = 0; loop < rolls; loop++)
@@ -1844,13 +1884,13 @@ void do_mage_heal(CHAR_DATA *ch, char*argument)
     healing = 0;
     quint = 0;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->spheres[MLIF] < 2)
+    if (MAGE_SPHERE(ch, MLIF) < 2)
     {
 	stc("You do not have enough knowledge of the life sphere to use healing.\n\r", ch);
 	return;
@@ -1867,7 +1907,7 @@ void do_mage_heal(CHAR_DATA *ch, char*argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         stc("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -1886,16 +1926,16 @@ void do_mage_heal(CHAR_DATA *ch, char*argument)
 
     if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -1948,13 +1988,13 @@ void do_better_body(CHAR_DATA *ch, char *argument)
 
    quint = 0;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MLIF] < 3)
+    if (MAGE_SPHERE(ch, MLIF) < 3)
     {
         send_to_char("You do not have enough knowledge of the life sphere to use better body.\n\r", ch);
         return;
@@ -1969,16 +2009,16 @@ void do_better_body(CHAR_DATA *ch, char *argument)
     {
         if (!parse_quint(ch, arg3, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -2010,7 +2050,7 @@ void do_better_body(CHAR_DATA *ch, char *argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -2068,13 +2108,13 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
 
     quint = 0;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MLIF] < 5)
+    if (MAGE_SPHERE(ch, MLIF) < 5)
     {
         send_to_char("You do not have enough knowledge of the life sphere to use polymorph other.\n\r", ch);
         return;
@@ -2088,16 +2128,16 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
     {
         if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -2136,7 +2176,7 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -2168,7 +2208,7 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
     }
 
     //First remove the target from any current polymorph affect
-    if (IS_WEREWOLF(victim) && IS_POLYAFF(victim,POLY_MASK)) do_doppleganger(victim,"self");
+    if (hybrid_power_parent(victim, CLASS_WEREWOLF) && IS_POLYAFF(victim,POLY_MASK)) do_doppleganger(victim,"self");
     if (IS_POLYAFF(victim,POLY_MASK) ) do_mask(victim,"self");
     if (IS_POLYAFF(victim,POLY_TRUE) ) do_truedisguise(victim,"self");
     if (IS_CRAFT(victim, CRAFT_MALLEABLE)) do_malleable(victim, "self");
@@ -2177,7 +2217,7 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
     if (IS_POLYAFF(victim,POLY_SHADOW) ) do_shadowbody(victim,"");
 
     //remove from chrinos
-    if(IS_WEREWOLF(victim) && IS_SET(victim->act, PLR_WOLFMAN))
+    if(hybrid_power_parent(victim, CLASS_WEREWOLF) && IS_SET(victim->act, PLR_WOLFMAN))
     {
     victim->pcdata->wolf = 0;
     do_unwerewolf(victim,"");
@@ -2213,7 +2253,7 @@ void do_polymorph_other(CHAR_DATA *ch, char *argument)
         victim->pcdata->atm = 0;
     }
 
-    if (IS_MONK(victim) && IS_POLYAFF(victim, POLY_CHIMERA))
+    if (hybrid_power_parent(victim, CLASS_MONK) && IS_POLYAFF(victim, POLY_CHIMERA))
     {
         free_string(victim->morph);
         victim->morph = str_dup("");
@@ -2263,13 +2303,13 @@ void do_friction_curse(CHAR_DATA *ch, char *argument)
 
     quint = 0;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
 	send_to_char("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->spheres[MFOR] < 3)
+    if (MAGE_SPHERE(ch, MFOR) < 3)
     {
 	send_to_char("You don't have enough knoweldge of the forces sphere to use friction curse.\n\r", ch);
 	return;
@@ -2286,7 +2326,7 @@ void do_friction_curse(CHAR_DATA *ch, char *argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -2296,12 +2336,12 @@ void do_friction_curse(CHAR_DATA *ch, char *argument)
 
             if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) > 5)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) > 5)
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -2320,7 +2360,7 @@ void do_friction_curse(CHAR_DATA *ch, char *argument)
         return;
     }
 
-    if (quint > ch->quint[BODY])
+    if (quint > MAGE_QUINT(ch)[BODY])
         hearts_blood(ch, quint);
     spend_body_quint(ch, quint);
     power += quint;
@@ -2395,13 +2435,13 @@ void do_electrical_chaos( CHAR_DATA *ch, char *argument)
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MFOR] < 2)
+    if (MAGE_SPHERE(ch, MFOR) < 2)
     {
         send_to_char("You do not have enough knowledge of the forces sphere to use electrical chaos.\n\r", ch);
         return;
@@ -2416,16 +2456,16 @@ void do_electrical_chaos( CHAR_DATA *ch, char *argument)
     {
         if (!parse_quint(ch, arg2, &quint)) return;
 
-    if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+    if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
     {
         send_to_char("You do not have that much quintessence.\n\r", ch);
         return;
     }
-    else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+    else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
     {
         hearts_blood(ch, quint);
     }
-    else if (quint > ch->quint[BODY])
+    else if (quint > MAGE_QUINT(ch)[BODY])
     {
         send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
         return;
@@ -2459,7 +2499,7 @@ void do_electrical_chaos( CHAR_DATA *ch, char *argument)
 
     correspondence = correspondence_level(ch, victim);
 
-    if (correspondence > ch->spheres[MCOR])
+    if (correspondence > MAGE_SPHERE(ch, MCOR))
     {
         send_to_char("You don't not have enough knowledge of correspondence to target them.\n\r", ch);
         return;
@@ -2486,6 +2526,15 @@ void do_electrical_chaos( CHAR_DATA *ch, char *argument)
     if (!IS_NPC(victim) && victim->pcdata->atm >= number_percent())
     {
         stc("They resisted your spell.\n\r", ch);
+        return;
+    }
+
+    /* A failed roll (or one spent on correspondence) leaves power <= 0:
+     * negative damage would heal and a negative duration never expires. */
+    if (power <= 0)
+    {
+        send_to_char("You failed to cast Electrical Chaos.\n\r", ch);
+        WAIT_STATE(ch, 8);
         return;
     }
 
@@ -2524,13 +2573,13 @@ void do_inferno( CHAR_DATA *ch, char *argument)
 
     if (!parse_quint(ch, arg1, &quint)) return;
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MFOR] < 5)
+    if (MAGE_SPHERE(ch, MFOR) < 5)
     {
         send_to_char("You do not have enough knowledge of the forces sphere to use inferno.\n\r", ch);
         return;
@@ -2550,16 +2599,16 @@ void do_inferno( CHAR_DATA *ch, char *argument)
     if (arg1[0] != '\0')
     {
 
-        if (quint > ch->quint[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
+        if (quint > MAGE_QUINT(ch)[BODY] && !IS_XTRA(ch, XTRA_HEARTS_BLOOD))
         {
             send_to_char("You do not have that much quintessence.\n\r", ch);
             return;
         }
-        else if (quint > ch->quint[BODY] && (quint - ch->quint[BODY]) < 6)
+        else if (quint > MAGE_QUINT(ch)[BODY] && (quint - MAGE_QUINT(ch)[BODY]) < 6)
         {
             hearts_blood(ch, quint);
         }
-        else if (quint > ch->quint[BODY])
+        else if (quint > MAGE_QUINT(ch)[BODY])
         {
             send_to_char("You cannot use heart's blood too put more than 5 quintessence into a spell.\n\r", ch);
             return;
@@ -2639,13 +2688,13 @@ void do_contingency( CHAR_DATA* ch, char * argument)
     argument = one_argument(argument, arg1);
     argument = one_argument(argument, arg2);
 
-     if (!IS_MAGE(ch))
+     if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MTIM] < 3)
+    if (MAGE_SPHERE(ch, MTIM) < 3)
     {
         send_to_char("You do not have enough knowledge of the time sphere to use contingency.\n\r", ch);
         return;
@@ -2738,13 +2787,13 @@ void do_double_cast( CHAR_DATA* ch, char * argument)
     argument = one_argument(argument, arg1);
 //    arg2 = argument;
 
-     if (!IS_MAGE(ch))
+     if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         send_to_char("Huh?\n\r", ch);
         return;
     }
 
-    if (ch->spheres[MTIM] < 5)
+    if (MAGE_SPHERE(ch, MTIM) < 5)
     {
         send_to_char("You do not have enough knowledge of the time sphere to use double cast.\n\r", ch);
         return;
@@ -2923,7 +2972,7 @@ void do_spheres( CHAR_DATA *ch, char *argument )
       }
 	else
       {
-	 stc("Matter powers include shatterwall, sculpture and alterweight.\n\r"
+	 stc("Matter powers include analyze, shatterwall, sculpture and alterweight.\n\r"
      "Use 'magepowers' for rank-based unlocks; other spell requirements still apply.\n\r"
      "Train with 'sphere matter learn'.\n\r", ch);
         return;
@@ -3128,89 +3177,89 @@ void do_magepowers( CHAR_DATA *ch, char * argument)
 stc("                  Mage Powers\n\r", ch);
 stc("----------------------------------------------\n\r", ch);    
 
-    if (ch->spheres[MCOR] > 0)
+    if (MAGE_SPHERE(ch, MCOR) > 0)
     {
 	stc("Correspondence: ", ch);
-	if (ch->spheres[MCOR] >= 4) stc("Rift, ", ch);
-	if (ch->spheres[MCOR] == 1) stc("Self Targeting.\n\r", ch);
-	else if (ch->spheres[MCOR] == 2 || ch->spheres[MCOR] == 3 || ch->spheres[MCOR] == 4) stc("Local Targeting.\n\r", ch);
-	else if (ch->spheres[MCOR] == 5) stc("Same Area Targeting.\n\r", ch);
+	if (MAGE_SPHERE(ch, MCOR) >= 4) stc("Rift, ", ch);
+	if (MAGE_SPHERE(ch, MCOR) == 1) stc("Self Targeting.\n\r", ch);
+	else if (MAGE_SPHERE(ch, MCOR) == 2 || MAGE_SPHERE(ch, MCOR) == 3 || MAGE_SPHERE(ch, MCOR) == 4) stc("Local Targeting.\n\r", ch);
+	else if (MAGE_SPHERE(ch, MCOR) == 5) stc("Same Area Targeting.\n\r", ch);
     }
 
-    if (ch->spheres[MENT] > 0)
+    if (MAGE_SPHERE(ch, MENT) > 0)
     {
 	stc("Entropy: ", ch);
-	if (ch->spheres[MENT] >= 2) stc("beginnersluck", ch);
-if (ch->spheres[MENT] >= 3) stc(", brittlebones", ch);
-	if (ch->spheres[MENT] >= 5) stc(", mutateephemera", ch);
+	if (MAGE_SPHERE(ch, MENT) >= 2) stc("beginnersluck", ch);
+if (MAGE_SPHERE(ch, MENT) >= 3) stc(", brittlebones", ch);
+	if (MAGE_SPHERE(ch, MENT) >= 5) stc(", mutateephemera", ch);
 	stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MFOR] > 0)
+    if (MAGE_SPHERE(ch, MFOR) > 0)
     {
         stc("Forces: ", ch);
-	if (ch->spheres[MFOR] >= 1) stc("nightsight", ch);
-        if (ch->spheres[MFOR] >= 2) stc(", electricalchaos", ch);
-        if (ch->spheres[MFOR] >= 3) stc(", friction", ch);
-        if (ch->spheres[MFOR] >= 5) stc(", inferno", ch);
+	if (MAGE_SPHERE(ch, MFOR) >= 1) stc("nightsight", ch);
+        if (MAGE_SPHERE(ch, MFOR) >= 2) stc(", electricalchaos", ch);
+        if (MAGE_SPHERE(ch, MFOR) >= 3) stc(", friction", ch);
+        if (MAGE_SPHERE(ch, MFOR) >= 5) stc(", inferno", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MLIF] > 0)
+    if (MAGE_SPHERE(ch, MLIF) > 0)
     {
         stc("Life: ", ch);
-	if (ch->spheres[MLIF] >= 1) stc("readaura", ch);
-        if (ch->spheres[MLIF] >= 2) stc(", mageheal", ch);
-        if (ch->spheres[MLIF] >= 3) stc(", betterbody", ch);
-        if (ch->spheres[MLIF] >= 5) stc(", polymorphother", ch);
+	if (MAGE_SPHERE(ch, MLIF) >= 1) stc("readaura", ch);
+        if (MAGE_SPHERE(ch, MLIF) >= 2) stc(", mageheal", ch);
+        if (MAGE_SPHERE(ch, MLIF) >= 3) stc(", betterbody", ch);
+        if (MAGE_SPHERE(ch, MLIF) >= 5) stc(", polymorphother", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MMAT] > 0)
+    if (MAGE_SPHERE(ch, MMAT) > 0)
     {
         stc("Matter: ", ch);
-	if (ch->spheres[MMAT] < 2) stc("no standalone rank-1 command", ch);
-        if (ch->spheres[MMAT] >= 2) stc("shatterwall", ch);
-        if (ch->spheres[MMAT] >= 3) stc(", sculpture", ch);
-        if (ch->spheres[MMAT] >= 5) stc(", alterweight", ch);
+	if (MAGE_SPHERE(ch, MMAT) >= 1) stc("analyze", ch);
+        if (MAGE_SPHERE(ch, MMAT) >= 2) stc(", shatterwall", ch);
+        if (MAGE_SPHERE(ch, MMAT) >= 3) stc(", sculpture", ch);
+        if (MAGE_SPHERE(ch, MMAT) >= 5) stc(", alterweight", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MMIN] > 0)
+    if (MAGE_SPHERE(ch, MMIN) > 0)
     {
         stc("Mind: ", ch);
-        if (ch->spheres[MMIN] >= 1) stc("heighten", ch);
-        if (ch->spheres[MMIN] >= 2) stc(", scry", ch);
-        if (ch->spheres[MMIN] >= 3) stc(", shield", ch);
-        if (ch->spheres[MMIN] >= 5) stc(", mageinvis", ch);
+        if (MAGE_SPHERE(ch, MMIN) >= 1) stc("heighten", ch);
+        if (MAGE_SPHERE(ch, MMIN) >= 2) stc(", scry", ch);
+        if (MAGE_SPHERE(ch, MMIN) >= 3) stc(", shield", ch);
+        if (MAGE_SPHERE(ch, MMIN) >= 5) stc(", mageinvis", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MPRI] > 0)
+    if (MAGE_SPHERE(ch, MPRI) > 0)
     {
         stc("Prime: ", ch);
-	if (ch->spheres[MPRI] >= 1) stc("heartsblood", ch);
-        if (ch->spheres[MPRI] >= 2) stc(", holysmote", ch);
-        if (ch->spheres[MPRI] >= 3) stc(", mageenchant", ch);
-        if (ch->spheres[MPRI] >= 5) stc(", ward", ch);
+	if (MAGE_SPHERE(ch, MPRI) >= 1) stc("heartsblood", ch);
+        if (MAGE_SPHERE(ch, MPRI) >= 2) stc(", holysmote", ch);
+        if (MAGE_SPHERE(ch, MPRI) >= 3) stc(", mageenchant", ch);
+        if (MAGE_SPHERE(ch, MPRI) >= 5) stc(", ward", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MSPI] > 0)
+    if (MAGE_SPHERE(ch, MSPI) > 0)
     {
         stc("Spirit: ", ch);
-	if (ch->spheres[MSPI] >= 1) stc("spiritsense", ch);
-        if (ch->spheres[MSPI] >= 2) stc(", spiritcaress", ch);
-        if (ch->spheres[MSPI] >= 3) stc(", stepsideways", ch);
-        if (ch->spheres[MSPI] >= 5) stc(", breakdreamshell", ch);
+	if (MAGE_SPHERE(ch, MSPI) >= 1) stc("spiritsense", ch);
+        if (MAGE_SPHERE(ch, MSPI) >= 2) stc(", spiritcaress", ch);
+        if (MAGE_SPHERE(ch, MSPI) >= 3) stc(", stepsideways", ch);
+        if (MAGE_SPHERE(ch, MSPI) >= 5) stc(", breakdreamshell", ch);
         stc(".\n\r", ch);
     }
 
-    if (ch->spheres[MTIM] > 0)
+    if (MAGE_SPHERE(ch, MTIM) > 0)
     {
         stc("Time: ", ch);
-        if (ch->spheres[MTIM] >= 3) stc("contingency", ch);
-        if (ch->spheres[MTIM] >= 5) stc(", doublecast", ch);
+        if (MAGE_SPHERE(ch, MTIM) >= 3) stc("contingency", ch);
+        if (MAGE_SPHERE(ch, MTIM) >= 5) stc(", doublecast", ch);
         stc(".\n\r", ch);
     }
 
@@ -3290,7 +3339,7 @@ void do_magearmor( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_MAGE(ch))
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
     {
         stc("Huh?\n\r", ch);
         return;
@@ -3338,3 +3387,39 @@ void do_magearmor( CHAR_DATA *ch, char *argument )
     return;
 }
 
+
+/*
+ * Matter 1, Analyze: the Mage reads an object's pattern and learns what it
+ * is, as the identify spell shows.  It costs nothing, like the other rank-1
+ * senses, and works on an object carried or lying in the room.
+ */
+void do_analyze( CHAR_DATA *ch, char *argument )
+{
+    char arg[MAX_INPUT_LENGTH];
+    OBJ_DATA *obj;
+
+    if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || ch->in_room == NULL) return;
+    one_argument(argument != NULL ? argument : "", arg);
+
+    if (!hybrid_power_parent(ch, CLASS_MAGE))
+    {
+	send_to_char("Huh?\n\r", ch);
+	return;
+    }
+    if (MAGE_SPHERE(ch, MMAT) < 1)
+    {
+	send_to_char("You need Matter 1 to analyze an object's pattern.\n\r", ch);
+	return;
+    }
+    if (arg[0] == '\0')
+    {
+	send_to_char("Analyze what?\n\r", ch);
+	return;
+    }
+    if ((obj = get_obj_carry(ch, arg)) == NULL && (obj = get_obj_list(ch, arg, ch->in_room->contents)) == NULL)
+    {
+	send_to_char("You see nothing like that here.\n\r", ch);
+	return;
+    }
+    spell_identify(skill_lookup("identify"), ch->level, ch, obj);
+}

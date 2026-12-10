@@ -5,6 +5,7 @@ import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_monk_buffs_catalog import without_monk_buff_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 NAMES=("repeat","aurashot","blitz","cripple","darkblaze")
 MINIMUM=(1,2,3,5,6)
@@ -74,7 +75,7 @@ def without_monk_combat_stage(text):
 
 class MonkCombatCatalog(unittest.TestCase):
     def test_full_native_module_restores_before_this_stage(self):
-        native=without_monk_combat_stage((SRC/"classes/monk/monk.c").read_text()).encode()
+        native=without_monk_combat_stage(sweep_text(SRC/"classes/monk/monk.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(native)).encode()+b"\0"+native).hexdigest(),
                          "fe768fdaedd145cb0e9a3fede25aa1fc8bc95212")
 

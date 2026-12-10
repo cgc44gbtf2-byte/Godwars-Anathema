@@ -34,4 +34,15 @@ int hybrid_secondary_resource_gain(struct char_data *ch,long parent,
  * RNG, form upkeep, Celerity, renewal or auto-transformation is inferred. */
 void hybrid_secondary_mobile_update(struct char_data *ch);
 
+/* Called once per second beside the native Celerity countdown. Counts down
+ * the secondary Highlander Twist timer and returns 1 on the tick it expires.
+ * No blood/renewal or other parent's timer is touched. */
+int hybrid_secondary_second_update(struct char_data *ch);
+
+/* Called once per second beside the native Celerity countdown. Counts down
+ * a secondary Vampire's own Celerity timer, renewing it in combat from the
+ * record's blood (10 for 60 seconds) when Celerity renew is set, as
+ * natively. Returns 1 on the tick it ends. Never touches pcdata->celerity. */
+int hybrid_secondary_celerity_second(struct char_data *ch);
+
 #endif

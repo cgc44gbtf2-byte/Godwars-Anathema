@@ -8,6 +8,30 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
+
+/* Ends Dragon Form if active: wings, horns, claws, nightsight and fangs
+ * first, then the body. Only the Dragon parent sets POLY_DRAGONFORM. */
+bool dragon_form_revert( CHAR_DATA *ch )
+{
+    if (ch == NULL || IS_NPC(ch) || !IS_POLYAFF(ch, POLY_DRAGONFORM)) return FALSE;
+    if (hybrid_dragon_out(ch, DRAG_HORNSOUT)) do_horns(ch,"");
+    if (hybrid_dragon_out(ch, DRAG_WINGSOUT)) do_wings(ch,"");
+    if (IS_VAMPAFF(ch, VAM_CLAWS)) do_claws(ch,"");
+    if (IS_VAMPAFF(ch, VAM_NIGHTSIGHT)) do_nightsight(ch,"");
+    if (IS_VAMPAFF(ch, VAM_FANGS)) do_fangs(ch,"");
+    free_string(ch->morph);
+    ch->morph = str_dup("");
+    REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
+    REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
+    REMOVE_BIT(ch->polyaff, POLY_DRAGONFORM);
+    ch->pcdata->atm = 0;
+    refresh_equipment_state(ch);
+    send_to_char("Your body shrinks back to its human form.\n\r",ch);
+    act("A large dragon's body shrinks into the form of $n.",ch,NULL,NULL,TO_ROOM);
+    update_style(ch);
+    return TRUE;
+}
 
 void do_dragonform( CHAR_DATA *ch, char *argument )
 {
@@ -19,12 +43,22 @@ void do_dragonform( CHAR_DATA *ch, char *argument )
     argument = one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_DRAGON(ch))
+    if (!hybrid_power_parent(ch, CLASS_DRAGON))
     {
         send_to_char("Huh?\n\r",ch);
         return;
     }
-    if (IS_AFFECTED(ch,AFF_POLYMORPH) && !IS_POLYAFF(ch,POLY_DRAGONFORM))
+    /* A secondary grows into the form with its first bought age. */
+    if (!IS_DRAGON(ch) && !IS_POLYAFF(ch,POLY_DRAGONFORM) &&
+        hybrid_dragon_age(ch) >= AGE_HATCHLING)
+    {
+        send_to_char("Grow one age first (selfbrid dragon age learn).\n\r",ch);
+        return;
+    }
+    /* Any other body (a hybrid's Chimera, Phoenix, Werewolf or Vampire
+     * form) first: two forms never stack. */
+    if ((IS_AFFECTED(ch,AFF_POLYMORPH) && !IS_POLYAFF(ch,POLY_DRAGONFORM))
+     || (ch->polyaff & ~POLY_DRAGONFORM) != 0)
     {
 	send_to_char( "You cannot change from this form.\n\r", ch );
 	return;
@@ -34,27 +68,12 @@ void do_dragonform( CHAR_DATA *ch, char *argument )
         send_to_char( "Not while polymorphed.\n\r", ch );
         return;
     }
-    if (IS_POLYAFF(ch,POLY_DRAGONFORM))
+    if (dragon_form_revert(ch))
     {
-	if (IS_DRAGAFF(ch, DRAG_HORNSOUT)) do_horns(ch,"");
-	if (IS_DRAGAFF(ch, DRAG_WINGSOUT)) do_wings(ch,"");
-	if (IS_VAMPAFF(ch, VAM_CLAWS)) do_claws(ch,"");
-	if (IS_VAMPAFF(ch, VAM_NIGHTSIGHT)) do_nightsight(ch,"");
-	if (IS_VAMPAFF(ch, VAM_FANGS)) do_fangs(ch,"");
-	free_string(ch->morph);
-	ch->morph = str_dup("");
-	REMOVE_BIT(ch->affected_by, AFF_POLYMORPH);
-	REMOVE_BIT(ch->vampaff, VAM_DISGUISED);
-	REMOVE_BIT(ch->polyaff, POLY_DRAGONFORM);
-	ch->pcdata->atm = 0;
-refresh_equipment_state(ch);
-	send_to_char("Your body shrinks back to its human form.\n\r",ch);
-	act("A large dragon's body shrinks into the form of $n.",ch,NULL,NULL,TO_ROOM);
-	update_style(ch);
 	do_autosave(ch, "");
 	return;
     }
-    switch (ch->pcdata->dragcol)
+    switch (hybrid_dragon_color(ch))
     {
 	case RED_MAGIC:		sprintf(c1, "#R"); sprintf(c2, "Red");		break;
 	case PURPLE_MAGIC:	sprintf(c1, "#o"); sprintf(c2, "Bronze");	break;
@@ -64,7 +83,7 @@ refresh_equipment_state(ch);
 	case BLACK_MAGIC:	sprintf(c1, "#0"); sprintf(c2, "Black");	break;
 	default:		stc("Bug, report to Akuma(color).\n\r", ch); return;
     }
-    switch (ch->vampgen)
+    switch (hybrid_dragon_age(ch))
     {
 	case AGE_HATCHLING:	sprintf(age, "%sA Hatchling %s Dragon#n[#0%s#n]", c1, c2, ch->name);	break;
 	case AGE_VYOUNG:	sprintf(age, "%sA Very Young %s Dragon#n[#0%s#n]", c1, c2, ch->name);	break;
@@ -93,11 +112,11 @@ refresh_equipment_state(ch);
 
     refresh_equipment_state(ch);
 
-    if (IS_DRAGAFF(ch, DRAG_CLAWS)) do_claws(ch,"");
-    if (IS_DRAGAFF(ch, DRAG_HORNS)) do_horns(ch,"");
-    if (IS_DRAGAFF(ch, DRAG_WINGS)) do_wings(ch,"");
-    if (IS_DRAGAFF(ch, DRAG_FANGS)) do_fangs(ch,"");
-    if (IS_DRAGAFF(ch, DRAG_NIGHT)) do_nightsight(ch,"");
+    if (hybrid_power_dragon(ch, DRAG_CLAWS)) do_claws(ch,"");
+    if (hybrid_power_dragon(ch, DRAG_HORNS)) do_horns(ch,"");
+    if (hybrid_power_dragon(ch, DRAG_WINGS)) do_wings(ch,"");
+    if (hybrid_power_dragon(ch, DRAG_FANGS)) do_fangs(ch,"");
+    if (hybrid_power_dragon(ch, DRAG_NIGHT)) do_nightsight(ch,"");
     update_style(ch);
     do_autosave(ch, "");
     return;
@@ -111,12 +130,12 @@ void do_dbreath( CHAR_DATA *ch, char *argument )
     one_argument(argument, arg);
 
     if (IS_NPC(ch)) return;
-    if (!IS_DRAGON(ch))
+    if (!hybrid_power_parent(ch, CLASS_DRAGON))
     {
 	stc("Huh?\n\r",ch);
         return;
     }
-    if (!IS_DRAGAFF(ch,DRAG_BREATH))
+    if (!hybrid_power_dragon(ch, DRAG_BREATH))
     {
 	stc("You do not have the breath ability yet.\n\r",ch);
 	return;
@@ -153,12 +172,12 @@ void do_dust(CHAR_DATA *ch, char *argument)
     one_argument(argument, arg);
 
     if(IS_NPC(ch)) return;
-    if(!IS_DRAGON(ch))
+    if(!hybrid_power_parent(ch, CLASS_DRAGON))
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
-    if (!IS_DRAGAFF(ch,DRAG_DUST))
+    if (!hybrid_power_dragon(ch, DRAG_DUST))
     {
 	stc("You do not have the dust ability yet.\n\r",ch);
 	return;
@@ -168,7 +187,7 @@ void do_dust(CHAR_DATA *ch, char *argument)
         stc("You must be in dragon form to use dust.\n\r",ch);
         return;
     }
-    if (!IS_DRAGAFF(ch, DRAG_WINGSOUT))
+    if (!hybrid_dragon_out(ch, DRAG_WINGSOUT))
     {
 	stc("You must have your wings to use dust.\n\r",ch);
 	return;
@@ -225,12 +244,12 @@ void do_stail( CHAR_DATA *ch, char *argument )
     one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_DRAGON(ch))
+    if (!hybrid_power_parent(ch, CLASS_DRAGON))
     {
 	stc("Huh?\n\r",ch);
 	return;
     }
-    if (!IS_DRAGAFF(ch,DRAG_TAIL))
+    if (!hybrid_power_dragon(ch, DRAG_TAIL))
     {
 	stc("You do not have the spiked tail ability yet.\n\r",ch);
 	return;
@@ -268,21 +287,21 @@ void do_horns( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_DRAGON(ch))
+    if (!hybrid_power_parent(ch, CLASS_DRAGON))
     {
         stc("Huh?\n\r",ch);
         return;
     }
 
-    if (IS_DRAGAFF(ch, DRAG_HORNSOUT) )
+    if (hybrid_dragon_out(ch, DRAG_HORNSOUT) )
     {
         send_to_char("Your horns slide back into your skull.\n\r",ch);
         act("$n's horns slide back into $s skull.",ch,NULL,NULL,TO_ROOM);
-        REMOVE_BIT(ch->pcdata->dragskills, DRAG_HORNSOUT);
+        REMOVE_BIT(*hybrid_dragon_skill_bits(ch), DRAG_HORNSOUT);
         return;
     }
 
-    if (!IS_DRAGAFF(ch,DRAG_HORNS))
+    if (!hybrid_power_dragon(ch, DRAG_HORNS))
     {
         stc("You do not have the horn ability yet.\n\r",ch);
         return;
@@ -296,7 +315,7 @@ void do_horns( CHAR_DATA *ch, char *argument )
 
     send_to_char("You grow horns from your skull.\n\r",ch);
     act("$n's horns sprout from $s skull.",ch,NULL,NULL,TO_ROOM);
-    SET_BIT(ch->pcdata->dragskills, DRAG_HORNSOUT);
+    SET_BIT(*hybrid_dragon_skill_bits(ch), DRAG_HORNSOUT);
     return;
 }
 
@@ -421,12 +440,12 @@ void do_wings( CHAR_DATA *ch, char *argument )
     one_argument( argument, arg );
 
     if (IS_NPC(ch)) return;
-    if (!IS_DRAGON(ch))
+    if (!hybrid_power_parent(ch, CLASS_DRAGON))
     {
         stc("Huh?\n\r",ch);
         return;
     }
-    if (!IS_DRAGAFF(ch,DRAG_WINGS))
+    if (!hybrid_power_dragon(ch, DRAG_WINGS))
     {
         stc("You do not have the wings ability yet.\n\r",ch);
         return;
@@ -437,16 +456,16 @@ void do_wings( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    if (IS_DRAGAFF(ch, DRAG_WINGSOUT))
+    if (hybrid_dragon_out(ch, DRAG_WINGSOUT))
     {
         send_to_char("Your wings slide back into your back.\n\r",ch);
         act("$n's wings slide back into $s back.",ch,NULL,NULL,TO_ROOM);
-        REMOVE_BIT(ch->pcdata->dragskills, DRAG_WINGSOUT);
+        REMOVE_BIT(*hybrid_dragon_skill_bits(ch), DRAG_WINGSOUT);
         return;
     }
 
     send_to_char("You grow wings from your back.\n\r",ch);
     act("$n's wings protrude from $s back.",ch,NULL,NULL,TO_ROOM);
-    SET_BIT(ch->pcdata->dragskills, DRAG_WINGSOUT);
+    SET_BIT(*hybrid_dragon_skill_bits(ch), DRAG_WINGSOUT);
     return;
 }

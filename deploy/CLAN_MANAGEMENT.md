@@ -1,7 +1,9 @@
 # Managed class clans
 
-All ten classes share `clan` governance: Vampire, Werewolf, Sorcerer, Drow,
-Highlander, Mage, Dragon, Ninja, Monk and Elemental. Hybrids remain disabled.
+All eleven classes share `clan` governance: Vampire, Werewolf, Sorcerer, Drow,
+Highlander, Mage, Dragon, Ninja, Monk, Elemental and Fae. Highlanders, Gargoyles
+and Nightstalkers may also be hired by other classes' clans as mercenaries; see
+[class factions](../docs/CLASS_FACTIONS.md#highlander-mercenaries). Hybrids remain disabled.
 Leader, Officer and Member are **administrative offices**, not combat ranks.
 These commands never change generation, Werewolf rank, Dragon age, class
 skills, disciplines, favored spheres, HP or mana. Existing class-title
@@ -100,7 +102,7 @@ offline ones. No gameplay currency is charged for governance operations.
 
 ## Persistence and recovery
 
-All ten current native classes can use named class-and-clan recruitment for a
+All eleven current native classes can use named class-and-clan recruitment for a
 willing unclassed player. Registered Members can sponsor this ritual, but
 ordinary invitations and promotions still require the appropriate office.
 Vampires can use `clan embrace`; Mages can use `clan teach`. Combat bites and

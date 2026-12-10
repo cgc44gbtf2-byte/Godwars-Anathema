@@ -22,6 +22,7 @@ TESTS += tests/test_telnet
 TESTS += tests/test_gmcp
 TESTS += tests/test_world_integrity
 TESTS += tests/test_combat_attack
+TESTS += tests/test_bugfix_regressions
 TESTS += tests/test_hybrids
 TESTS += tests/test_hybrid_state
 TESTS += tests/test_hybrid_forms
@@ -50,6 +51,25 @@ TESTS += tests/test_hybrid_guardian
 TESTS += tests/test_guardian_lifecycle
 TESTS += tests/test_hybrid_monk_training
 TESTS += tests/test_hybrid_highlander_training
+TESTS += tests/test_hybrid_highlander_powers
+TESTS += tests/test_hybrid_convert
+TESTS += tests/test_hybrid_monk_powers
+TESTS += tests/test_hybrid_sorcerer_powers
+TESTS += tests/test_hybrid_drow_powers
+TESTS += tests/test_hybrid_ninja_powers
+TESTS += tests/test_hybrid_elem_powers
+TESTS += tests/test_hybrid_dragon_powers
+TESTS += tests/test_hybrid_werewolf_powers
+TESTS += tests/test_hybrid_mage_powers
+TESTS += tests/test_hybrid_vampire_powers
+TESTS += tests/test_hybrid_subclasses
+TESTS += tests/test_skill_sweep
+TESTS += tests/test_staff_sweep
+TESTS += tests/test_command_groups
+TESTS += tests/test_olc
+TESTS += tests/test_world_save
+TESTS += tests/test_command_fuzz
+TESTS += tests/test_security
 TESTS += tests/test_hybrid_drow_training
 TESTS += tests/test_native_drow
 TESTS += tests/test_hybrid_acidbolt
@@ -66,6 +86,9 @@ TESTS += tests/test_message_format
 TESTS += tests/test_identify
 TESTS += tests/test_item_inspection
 TESTS += tests/test_room_display
+TESTS += tests/test_automap
+TESTS += tests/test_class_gaps
+TESTS += tests/test_fae
 TESTS += tests/test_character_score
 TESTS += tests/test_progress_metrics
 TESTS += tests/test_file_numbers
@@ -154,6 +177,7 @@ tests/test_class_runtime: tests/test_class_runtime.c $(ENGINE_SOURCES) $(ENGINE_
 
 check-layout:
 	python3 tests/test_class_help_catalog.py
+	python3 tests/test_help_coverage.py
 	python3 tests/test_nightstalker_catalog.py
 	python3 tests/test_gargoyle_catalog.py
 	python3 tests/test_class_layout.py
@@ -254,6 +278,66 @@ tests/test_world_integrity: tests/test_world_integrity.c $(ENGINE_OBJECTS)
 tests/test_combat_attack: tests/test_combat_attack.c $(ENGINE_OBJECTS)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
+tests/test_bugfix_regressions: tests/test_bugfix_regressions.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_drow_powers: tests/test_hybrid_drow_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_ninja_powers: tests/test_hybrid_ninja_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_elem_powers: tests/test_hybrid_elem_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_dragon_powers: tests/test_hybrid_dragon_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_werewolf_powers: tests/test_hybrid_werewolf_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_mage_powers: tests/test_hybrid_mage_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_vampire_powers: tests/test_hybrid_vampire_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_subclasses: tests/test_hybrid_subclasses.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_skill_sweep: tests/test_skill_sweep.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_staff_sweep: tests/test_staff_sweep.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_command_groups: tests/test_command_groups.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_olc: tests/test_olc.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_security: tests/test_security.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_command_fuzz: tests/test_command_fuzz.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_world_save: tests/test_world_save.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_sorcerer_powers: tests/test_hybrid_sorcerer_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_monk_powers: tests/test_hybrid_monk_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_convert: tests/test_hybrid_convert.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_hybrid_highlander_powers: tests/test_hybrid_highlander_powers.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
 tests/test_hybrids: tests/test_hybrids.c $(ENGINE_OBJECTS)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
@@ -300,6 +384,12 @@ tests/test_hybrid_heighten: tests/test_hybrid_heighten.c tests/test_hybrid_aura.
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
 tests/test_werewolf_commands: tests/test_werewolf_commands.c tests/test_hybrid_aura.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_class_gaps: tests/test_class_gaps.c tests/test_hybrid_aura.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
+tests/test_fae: tests/test_fae.c tests/test_hybrid_aura.c $(ENGINE_OBJECTS)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
 tests/test_werewolf_wrath: tests/test_werewolf_wrath.c tests/test_hybrid_aura.c $(ENGINE_OBJECTS)
@@ -401,6 +491,9 @@ tests/test_item_inspection: tests/test_item_inspection.c tests/test_identify.c $
 tests/test_room_display: tests/test_room_display.c tests/test_identify.c $(ENGINE_OBJECTS)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
+tests/test_automap: tests/test_automap.c tests/test_identify.c $(ENGINE_OBJECTS)
+	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
+
 tests/test_character_score: tests/test_character_score.c tests/test_identify.c $(ENGINE_OBJECTS)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(ENGINE_OBJECTS) $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
@@ -465,7 +558,7 @@ tests/test_werewolf_room: tests/test_werewolf_room.c tests/test_restored_spells.
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(filter-out tests/stun_engine/classes/werewolf/wwtribe.o,$(ENGINE_OBJECTS)) tests/room_tribe.o $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@
 
 tests/room_tribe.o: Genesis/src/classes/werewolf/wwtribe.c $(ENGINE_HEADERS)
-	$(CC) $(TEST_CPPFLAGS) -DMERC -Ddo_flee=werewolf_room_flee -Dinterpret=werewolf_room_interpret $(CFLAGS) $(TEST_FLAGS) -c $< -o $@
+	$(CC) $(TEST_CPPFLAGS) -DMERC -Ddo_flee=werewolf_room_flee -Dinterpret=werewolf_room_interpret -Dinterpret_as=werewolf_room_interpret_as $(CFLAGS) $(TEST_FLAGS) -c $< -o $@
 
 tests/test_werewolf_galliard: tests/test_werewolf_galliard.c tests/test_restored_spells.c $(filter-out tests/stun_engine/classes/werewolf/wwauspice.o,$(ENGINE_OBJECTS)) tests/galliard_auspice.o
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(TEST_FLAGS) $< $(filter-out tests/stun_engine/classes/werewolf/wwauspice.o,$(ENGINE_OBJECTS)) tests/galliard_auspice.o $(LDFLAGS) $(TEST_LDFLAGS) $(LDLIBS) -o $@

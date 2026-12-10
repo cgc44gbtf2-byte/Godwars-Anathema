@@ -1,0 +1,3413 @@
+#HELPS
+
+0 CHOME~
+Syntax: chome
+
+Sets the room you stand in as your covenant home. Covenant members only.
+Group: Movement.  See also: commands movement
+~
+
+0 CRECALL~
+Syntax: crecall
+
+Recalls you to your covenant home. Covenant members only; it can be used to
+escape combat.
+Group: Movement.  See also: commands movement
+~
+
+0 ENTER~
+Syntax: enter <portal>
+
+Steps through a portal or other enterable object in the room.
+Group: Movement.  See also: commands movement
+~
+
+0 MEDITATE~
+Syntax: meditate
+
+Meditates to regain mana faster.
+Group: Movement.  See also: commands movement
+~
+
+0 MOVE~
+Syntax: move <room vnum>
+
+Moves you to a covenant-approved location.
+Group: Movement.  See also: commands movement
+~
+
+0 SIT~
+Syntax: sit
+
+Sits down, or sits up if you are sleeping. You regain hit points and mana
+faster while sitting.
+Group: Movement.  See also: commands movement
+~
+
+0 STEP~
+Syntax: step <person>
+
+The same as SHADOWSTEP.
+
+Requires: Avatar or higher; Obtenebration 5
+Group: Movement.  See also: commands movement
+~
+
+0 TRAVEL~
+Syntax: travel <mobile>
+
+Travels straight to a mobile anywhere in the world. Not usable with a fight
+timer.
+
+Requires: Avatar or higher
+Group: Movement.  See also: commands movement
+~
+
+0 UMBRA~
+Syntax: umbra
+
+Steps between the material world and the Umbra. Only from the Temple, and
+not with a fight timer.
+
+Requires: Avatar or higher
+Group: Movement.  See also: commands movement
+~
+
+0 AFFECTS~
+Syntax: affects
+
+Lists the spells and effects currently on you and how long they last.
+Group: Information.  See also: commands information
+~
+
+0 AFK~
+Syntax: afk
+
+Marks you as away from keyboard, or back again.
+Group: Information.  See also: commands information
+~
+
+0 COMPARE~
+Syntax: compare <item> [item]
+
+Compares two items, or an item with the one you have equipped.
+Group: Information.  See also: commands information
+~
+
+0 EXP~
+Syntax: exp
+
+Shows your stance and weapon style levels. The same as LEVEL.
+Group: Information.  See also: commands information
+~
+
+0 FINGER~
+Syntax: finger <player>
+
+Shows public information about a player, online or not.
+Group: Information.  See also: commands information
+~
+
+0 HEAL~
+Syntax: heal
+
+At the temple, restores an unclassed character to full health.
+Group: Information.  See also: commands information
+~
+
+0 HELP~
+Syntax: help [topic]
+
+Shows help on a topic. HELP INDEX lists the topic groups; COMMANDS lists the
+commands by group.
+Group: Information.  See also: commands information
+~
+
+0 LEADERBOARD~
+Syntax: leaderboard
+
+Shows the leaders in player kills, deaths, mob kills and other records.
+Group: Information.  See also: commands information
+~
+
+0 LEVEL~
+Syntax: level
+
+Shows your stance and weapon style levels.
+Group: Information.  See also: commands information
+~
+
+0 MAP~
+Syntax: map
+Syntax: map large
+
+Draws a map of the rooms around you with a key beside it.  MAP shows two
+rooms in each compass direction; MAP LARGE shows six east and west and three
+north and south.  Each room is shown once, at its shortest route from you.
+Closed doors are drawn as # and the map shows the rooms behind them.  Rooms
+too dark for you to see are shown as ?.  A u, d or B just north-east of a
+room means it has an exit up, down, or both.
+Group: Information.  See also: automap exits look
+~
+
+0 PEEK~
+Syntax: peek <person>
+
+Looks at what someone is carrying without them noticing.
+Group: Information.  See also: commands information
+~
+
+0 SAFE~
+Syntax: safe
+
+Tells you whether other players can attack you in this room.
+Group: Information.  See also: commands information
+~
+
+0 SPELLS~
+Syntax: spells
+
+Lists every spell and skill you have learned, with your percentage.
+Group: Information.  See also: commands information
+~
+
+0 TOTALSCORE~
+Syntax: totalscore
+
+Shows the top three players on the score tables.
+Group: Information.  See also: commands information
+~
+
+0 >~
+Syntax: > <message>
+
+A shortcut for VAMPTALK.
+
+Requires: Avatar or higher
+Group: Communication.  See also: commands communication
+~
+
+0 EMAIL~
+Syntax: email
+
+Toggles whether your email address shows on FINGER.
+Group: Communication.  See also: commands communication
+~
+
+0 HIGHTALK~
+Syntax: hightalk <message>
+
+The Highlander channel.
+Group: Communication.  See also: commands communication
+~
+
+0 HOWL~
+Syntax: howl <message>
+
+The Werewolf channel.
+Group: Communication.  See also: commands communication
+~
+
+0 MAGETALK~
+Syntax: magetalk <message>
+
+The Mage channel.
+Group: Communication.  See also: commands communication
+~
+
+0 MIKT~
+Syntax: mikt <message>
+
+The Ninja channel.
+Group: Communication.  See also: commands communication
+~
+
+0 MONK~
+Syntax: monk <message>
+
+The Monk channel.
+Group: Communication.  See also: commands communication
+~
+
+0 OOC~
+Syntax: ooc <message>
+
+Out-of-character chat.
+Group: Communication.  See also: commands communication
+~
+
+0 SIGN~
+Syntax: sign <message>
+
+The Drow sign-language channel.
+
+Requires: Avatar or higher
+Group: Communication.  See also: commands communication
+~
+
+0 SORCTALK~
+Syntax: sorctalk <message>
+
+The Sorcerer channel.
+
+Requires: Avatar or higher
+Group: Communication.  See also: commands communication
+~
+
+0 TELEPATHY~
+Syntax: telepathy <message>
+
+The Monk and Mage mind channel.
+Group: Communication.  See also: commands communication
+~
+
+0 VAMPTALK~
+Syntax: vamptalk <message>
+
+The Vampire channel. VTALK and > are shortcuts.
+
+Requires: Avatar or higher
+Group: Communication.  See also: commands communication
+~
+
+0 VTALK~
+Syntax: vtalk <message>
+
+A shortcut for VAMPTALK.
+
+Requires: Avatar or higher
+Group: Communication.  See also: commands communication
+~
+
+0 WHISPER~
+Syntax: whisper <person> <message>
+
+Says something only one person in the room can hear.
+Group: Communication.  See also: commands communication
+~
+
+0 ACTIVATE~
+Syntax: activate <item>
+
+Activates an item that has an activation power.
+Group: Objects.  See also: commands objects
+~
+
+0 ARTIFACT~
+Syntax: artifact
+
+Lists the artifacts in the game and who carries them.
+Group: Objects.  See also: commands objects
+~
+
+0 BRANDISH~
+Syntax: brandish
+
+Uses the staff you are holding on everyone in the room. It stops if you or
+the staff leave.
+Group: Objects.  See also: commands objects
+~
+
+0 BUY~
+Syntax: buy <item>
+
+Buys an item from a shopkeeper. LIST shows what is for sale.
+Group: Objects.  See also: commands objects
+~
+
+0 EAT~
+Syntax: eat <food>
+
+Eats food or a pill.
+Group: Objects.  See also: commands objects
+~
+
+0 LIST~
+Syntax: list
+
+Lists what a shopkeeper has for sale.
+Group: Objects.  See also: commands objects
+~
+
+0 POUR~
+Syntax: pour <container> [out|<container>]
+
+Pours a drink from one container into another, or out onto the floor.
+Group: Objects.  See also: commands objects
+~
+
+0 PRESS~
+Syntax: press <item>
+
+Presses an item that has a press power.
+Group: Objects.  See also: commands objects
+~
+
+0 PULL~
+Syntax: pull <item>
+
+Pulls an item that has a pull power.
+Group: Objects.  See also: commands objects
+~
+
+0 QUAFF~
+Syntax: quaff <potion>
+
+Drinks a potion.
+Group: Objects.  See also: commands objects
+~
+
+0 READ~
+Syntax: read <book>
+
+Reads the open page of a book you carry.
+Group: Objects.  See also: commands objects
+~
+
+0 RECITE~
+Syntax: recite <scroll> [target]
+
+Reads a scroll aloud, casting its spells.
+Group: Objects.  See also: commands objects
+~
+
+0 SELL~
+Syntax: sell <item>
+
+Sells an item to a shopkeeper.
+Group: Objects.  See also: commands objects
+~
+
+0 TURN~
+Syntax: turn <book> <forward|back>
+
+Turns the pages of a book.
+Group: Objects.  See also: commands objects
+~
+
+0 TWIST~
+Syntax: twist <item>
+
+Twists an item that has a twist power.
+Group: Objects.  See also: commands objects
+~
+
+0 VALUE~
+Syntax: value <item>
+
+Asks a shopkeeper what they would pay for an item.
+Group: Objects.  See also: commands objects
+~
+
+0 ZAP~
+Syntax: zap [target]
+
+Uses the wand you are holding on a target.
+Group: Objects.  See also: commands objects
+~
+
+0 DESTROY~
+Syntax: destroy <person>
+
+Destroys a defeated player. Both players need a PK flag.
+
+Requires: Avatar or higher
+Group: Combat.  See also: commands combat
+~
+
+0 FLEX~
+Syntax: flex
+
+Breaks free of webbing.
+
+Requires: Avatar or higher
+Group: Combat.  See also: commands combat
+~
+
+0 GRIP~
+Syntax: grip
+
+Switches your wielded weapon between one-handed and two-handed grip.
+Group: Combat.  See also: commands combat
+~
+
+0 REDIRECT~
+Syntax: redirect <person>
+
+Switches your attacks to another opponent in the fight.
+Group: Combat.  See also: commands combat
+~
+
+0 STANCE~
+Syntax: stance <stance|none>
+
+Takes up a fighting stance, or drops it. See help STANCES.
+Group: Combat.  See also: commands combat
+~
+
+0 AUTOCLASS~
+Syntax: autoclass <class> [clan]
+
+Chooses your class once you are an avatar. Vampires choose a clan, by name or
+by its main discipline. Werewolves may name a tribe, which becomes their clan.
+Fae choose a court: fire, ice or lightning. Drow may name a house, Ninjas a
+clan (or nightstalker), Monks an order, Sorcerers a colour's order and
+Elementalists an element's circle. Highlanders, Gargoyles and Nightstalkers
+have no clans and can be hired as mercenaries; see help mercenary.
+
+Requires: Avatar or higher
+Group: Character.  See also: commands character
+~
+
+0 DEFENCES~
+Syntax: defences
+
+Lowers or raises your defences so a Vampire can embrace you. VAMPIRE does
+the same.
+
+Requires: Avatar or higher
+Group: Character.  See also: commands character
+~
+
+0 ROLEPLAY~
+Syntax: roleplay
+
+Toggles role-play mode.
+
+Requires: Avatar or higher
+Group: Character.  See also: commands character
+~
+
+0 SUMMON~
+Syntax: summon <on|off>
+
+Chooses whether others may summon you.
+Group: Character.  See also: commands character
+~
+
+0 TRANSPORT~
+Syntax: transport <on|off>
+
+Chooses whether others may transport objects to you.
+Group: Character.  See also: commands character
+~
+
+0 UNPOLYMORPH~
+Syntax: unpolymorph
+
+Returns you to your normal form.
+
+Requires: Sorcerer or higher
+Group: Character.  See also: commands character
+~
+
+0 UPKEEP~
+Syntax: upkeep
+
+Shows the blood upkeep of your active powers.
+
+Requires: Avatar or higher
+Group: Character.  See also: commands character
+~
+
+0 VAMPIRE~
+Syntax: vampire
+
+Lowers or raises your defences so a Vampire can embrace you.
+
+Requires: Avatar or higher
+Group: Character.  See also: commands character
+~
+
+0 WILLPOWER~
+Syntax: willpower
+
+Shows your will power.
+Group: Character.  See also: commands character
+~
+
+0 [~
+Syntax: [ <command>
+
+Orders your familiar.
+
+Requires: Avatar or higher
+Group: Group and social.  See also: commands group
+~
+
+0 ACCEPT~
+Syntax: accept <person>
+
+Accepts a marriage proposal.
+Group: Group and social.  See also: commands group
+~
+
+0 BREAKUP~
+Syntax: breakup <person>
+
+Ends an engagement.
+Group: Group and social.  See also: commands group
+~
+
+0 COVENANT~
+Syntax: covenant
+
+Lists the members of your covenant.
+
+Requires: Avatar or higher
+Group: Group and social.  See also: commands group
+~
+
+0 CVALK~
+Syntax: cvalk <message>
+
+Talks to your covenant.
+
+Requires: Avatar or higher
+Group: Group and social.  See also: commands group
+~
+
+0 PROPOSE~
+Syntax: propose <person>
+
+Proposes marriage.
+Group: Group and social.  See also: commands group
+~
+
+0 AUTOEXIT~
+Syntax: autoexit
+
+Shows exits automatically when you look.
+Group: Configuration.  See also: commands configuration
+~
+
+0 AUTOMAP~
+Syntax: automap
+
+Draws a map of the nearby rooms beside the room description each time you
+look.  The room name, your exits (with AUTOEXIT on) and the description sit
+to the right of the map.  BRIEF turns the map off along with descriptions.
+Type MAP for the same map with a legend.
+Group: Configuration.  See also: map config autoexit brief
+~
+
+0 AUTOFOLLOW~
+Syntax: autofollow
+
+Lets others follow you.
+Group: Configuration.  See also: commands configuration
+~
+
+0 AUTOSEARCH~
+Syntax: autosearch
+
+Searches each room you enter.
+Group: Configuration.  See also: commands configuration
+~
+
+0 BLANK~
+Syntax: blank
+
+Puts a blank line before your prompt.
+Group: Configuration.  See also: commands configuration
+~
+
+0 BRIEF~
+Syntax: brief
+
+Hides long room descriptions.
+Group: Configuration.  See also: commands configuration
+~
+
+0 SHOWDAMAGE~
+Syntax: showdamage
+
+Shows damage numbers in combat.
+Group: Configuration.  See also: commands configuration
+~
+
+0 AUTHORIZE~
+Syntax: authorize
+
+Authorizes this session for the account owner.
+Group: Account.  See also: commands account
+~
+
+0 DELETE~
+Syntax: delete <your password>
+
+Permanently deletes your character.
+Group: Account.  See also: commands account
+~
+
+0 DECIDE~
+Syntax: decide <person>
+
+Clan rank command; the same as INVITE.
+
+Requires: Avatar or higher
+Group: Clan.  See also: commands clan
+~
+
+0 DEMOTE~
+Syntax: demote <person>
+
+Lowers a clan member's rank.
+Group: Clan.  See also: commands clan
+~
+
+0 EXPEL~
+Syntax: expel <person>
+
+Removes someone from your clan.
+
+Requires: Avatar or higher
+Group: Clan.  See also: commands clan
+~
+
+0 FAILURE~
+Syntax: failure <person>
+
+The same as DEMOTE.
+Group: Clan.  See also: commands clan
+~
+
+0 FAVOUR~
+Syntax: favour <player> <induct|outcast|elder>
+
+Clan leaders induct, outcast or promote members to elder.
+
+Requires: Avatar or higher
+Group: Clan.  See also: commands clan
+~
+
+0 HUMBLE~
+Syntax: humble <person>
+
+Clan rank command; the same as INVITE.
+
+Requires: Avatar or higher
+Group: Clan.  See also: commands clan
+~
+
+0 INVITE~
+Syntax: invite <creature>
+
+Invite Beast.
+
+Requires: Avatar or higher; Tech 4
+Group: Clan.  See also: commands clan
+~
+
+0 MCLAN~
+Syntax: mclan
+
+Lists your clan members online with their health and mana.
+
+Requires: Avatar or higher
+Group: Clan.  See also: commands clan
+~
+
+0 OUTCAST~
+Syntax: outcast <person>
+
+Removes someone from your clan.
+Group: Clan.  See also: commands clan
+~
+
+0 PROMOTE~
+Syntax: promote <person>
+
+Raises a clan member's rank.
+Group: Clan.  See also: commands clan
+~
+
+0 PROMOTION~
+Syntax: promotion <person>
+
+The same as PROMOTE.
+Group: Clan.  See also: commands clan
+~
+
+0 CLAWS~
+Syntax: claws
+
+Extends or retracts your claws.
+
+Requires: Avatar or higher; Protean 2, Dragon power Claws
+Group: Shared senses.  See also: commands shared
+~
+
+0 FANGS~
+Syntax: fangs
+
+Extends or retracts your fangs.
+
+Requires: Avatar or higher; Dragon power Fangs
+Group: Shared senses.  See also: commands shared
+~
+
+0 HEIGHTEN~
+Syntax: heighten
+
+Heightens your senses.
+
+Requires: Avatar or higher; Auspex 1, Lupus 1, Dragon power Truesight,
+Mantra 1
+Group: Shared senses.  See also: commands shared
+~
+
+0 MINDBLOCK~
+Syntax: mindblock
+
+Shields your aura from scrying. The same as SHIELD.
+
+Requires: Avatar or higher; Obfuscate 6, Silver Fangs 4, Dragon power
+Shield, Mantra 2
+Group: Shared senses.  See also: commands shared
+~
+
+0 NIGHTSIGHT~
+Syntax: nightsight
+
+Sees in the dark.
+
+Requires: Avatar or higher; Protean 1, Metis 3, Dragon power Night
+Group: Shared senses.  See also: commands shared
+~
+
+0 READAURA~
+Syntax: readaura <person|item>
+
+Reads the aura of a person or object.
+
+Requires: Avatar or higher; Auspex 2, Glass Walkers 2, Homid 5, Dragon power
+Readaura
+Group: Shared senses.  See also: commands shared
+~
+
+0 SCRY~
+Syntax: scry [person]
+
+Sees what is around a person.
+
+Requires: Avatar or higher; Auspex 3, Lupus 2, Homid 5, Dragon power Scry
+Group: Shared senses.  See also: commands shared
+~
+
+0 SHIELD~
+Syntax: shield
+
+Shields your aura from scrying.
+
+Requires: Avatar or higher; Obfuscate 6, Silver Fangs 4, Dragon power
+Shield, Mantra 2
+Group: Shared senses.  See also: commands shared
+~
+
+0 WEB~
+Syntax: web <person>
+
+Webs a target.
+
+Requires: Avatar or higher; Chikyu 8
+Group: Shared senses.  See also: commands shared
+~
+
+0 BREATH~
+Syntax: breath <person>
+
+Uses your breath weapon. Dragon form only.
+
+Requires: Dragon; Avatar or higher; rank: Dragon power Breath
+Group: Dragon.  See also: commands dragon
+~
+
+0 DRAGONSKILL~
+Syntax: dragonskill [skill|age]
+
+Lists and buys Dragon skills and ages with dragon points.
+
+Requires: Dragon
+Group: Dragon.  See also: commands dragon
+~
+
+0 DUST~
+Syntax: dust <person>
+
+Blinds a target with dust from your wings. Dragon form only.
+
+Requires: Dragon; rank: Dragon power Dust
+Group: Dragon.  See also: commands dragon
+~
+
+0 HORNS~
+Syntax: horns
+
+Grows or retracts your horns.
+
+Requires: Dragon; rank: Dragon power Horns
+Group: Dragon.  See also: commands dragon
+~
+
+0 MORPH~
+Syntax: morph
+
+Changes into or out of dragon form.
+
+Requires: Dragon; rank: Dragon power Claws, Dragon power Horns, Dragon power
+Wings, Dragon power Fangs
+Group: Dragon.  See also: commands dragon
+~
+
+0 STAIL~
+Syntax: stail <person>
+
+Strikes with your spiked tail. Dragon form only.
+
+Requires: Dragon; rank: Dragon power Tail
+Group: Dragon.  See also: commands dragon
+~
+
+0 ACIDBOLT~
+Syntax: acidbolt <person>
+
+Acid Bolt.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 ATTUNEMENT~
+Syntax: attunement <item>
+
+Attunes an item.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 DARKVISION~
+Syntax: darkvision
+
+Sees in the dark. The same as NIGHTSIGHT.
+
+Requires: Drow; Avatar or higher; rank: Protean 1, Metis 3, Dragon power
+Night
+Group: Drow.  See also: commands drow
+~
+
+0 DIMENSIONDOOR~
+Syntax: dimensiondoor <person>
+
+Opens a door to someone.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 DINDUCT~
+Syntax: dinduct <person>
+
+Clan rank command; the same as INVITE.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 DROWARMOR~
+Syntax: drowarmor <piece>
+
+Makes drow armor.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 DROWUPKEEP~
+Syntax: drowupkeep
+
+Shows the upkeep of your Drow powers.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 FAERIEFIRE~
+Syntax: faeriefire <person>
+
+Faerie Fire.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 GLOBEDARKNESS~
+Syntax: globedarkness
+
+Globe of Darkness.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 SHOOT~
+Syntax: shoot <person>
+
+Fires your crossbow. Needs 500 drow points.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 SKIPDISC~
+Syntax: skipdisc
+
+Mounts or leaves your skip disc.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 SUMMONSPIDER~
+Syntax: summonspider
+
+Summons a spider.
+
+Requires: Drow; Avatar or higher
+Group: Drow.  See also: commands drow
+~
+
+0 AQUABARRIER~
+Syntax: aquabarrier
+
+Aqua Barrier.
+
+Requires: Elementalist; Avatar or higher; rank: Water 8
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 ATONINGWINDS~
+Syntax: atoningwinds <person>
+
+Atoning Winds.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 CLOAKOFSIGHT~
+Syntax: cloakofsight
+
+Cloak of Sight hides you from scrying.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 ELEMARMOR~
+Syntax: elemarmor <bracer|sword>
+
+Makes elementalist equipment.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 ELEMSKILL~
+Syntax: elemskill [element]
+
+Shows your element levels and skills.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 FARSIGHT~
+Syntax: farsight
+
+Sends your sight out to the world.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 FIREBLADE~
+Syntax: fireblade
+
+Fireblade.
+
+Requires: Elementalist; Avatar or higher; rank: Fire 8
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 FLAREARROW~
+Syntax: flarearrow <person>
+
+Flare Arrows.
+
+Requires: Elementalist; Avatar or higher; rank: Fire 1
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 HOLYAURA~
+Syntax: holyaura
+
+Holy Aura.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 ICICLESTORM~
+Syntax: iciclestorm <person>
+
+Icicle Storm.
+
+Requires: Elementalist; Avatar or higher; rank: Water 1
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 INFINITESIGHT~
+Syntax: infinitesight
+
+Infinite Sight.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 LIQUIFYEARTH~
+Syntax: liquifyearth <person>
+
+Liquify Earth.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 LOCALQUAKE~
+Syntax: localquake <person>
+
+Local Quake.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 MIRAGESLICE~
+Syntax: mirageslice <person>
+
+Mirage Slice.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 NIGHTBLADE~
+Syntax: nightblade <person>
+
+Night Blade.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 PHOENIXFORM~
+Syntax: phoenixform
+
+Phoenix Form.
+
+Requires: Elementalist; Avatar or higher; rank: Fire 10
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SLOW~
+Syntax: slow <person>
+
+Slow.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SOLARFLASH~
+Syntax: solarflash <person>
+
+Solar Flash.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SOLARLIGHT~
+Syntax: solarlight
+
+Solar Light.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SPIRALMOON~
+Syntax: spiralmoon <person>
+
+Spiral Moon.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SPIRITSPEAK~
+Syntax: spiritspeak <message>
+
+The Elementalist channel.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 STONEBLAST~
+Syntax: stoneblast
+
+Stone Blast.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 STONEFORM~
+Syntax: stoneform [on|off|status]
+
+Stone Form.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 SUNBATH~
+Syntax: sunbath <person>
+
+Sunbath.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 ULTIMAWAVE~
+Syntax: ultimawave
+
+Ultima Wave.
+
+Requires: Elementalist; Avatar or higher
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 WATERCONTROL~
+Syntax: watercontrol
+
+Water Control. Only in a fight.
+
+Requires: Elementalist; Avatar or higher; rank: Water 10
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 WATERTRAVEL~
+Syntax: watertravel <person>
+
+Water Travel.
+
+Requires: Elementalist; Avatar or higher; rank: Water 5
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 WINDBLADES~
+Syntax: windblades <person>
+
+Wind Blades.
+
+Requires: Elementalist; Avatar or higher; rank: Wind 8
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 WINDWINGS~
+Syntax: windwings
+
+Wind Wings.
+
+Requires: Elementalist; Avatar or higher; rank: Wind 1
+Group: Elementalist.  See also: commands elementalist
+~
+
+0 BASH~
+Syntax: bash <person>
+
+Rushes a target to knock them down.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 BFLASH~
+Syntax: bflash <person>
+
+A blade flash attack.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 FORGE~
+Syntax: forge <item>
+
+Forges a Highlander item for 50 primal and 100 quest points.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 HTWIST~
+Syntax: htwist
+
+Moves with supernatural speed for extra attacks.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 INCREASE~
+Syntax: increase <attack|defense|weaponry|powers>
+
+Trains a Highlander ability one rank.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 JUDGE~
+Syntax: judge <person>
+
+Studies a person to learn their strength.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 LUNGE~
+Syntax: lunge <person>
+
+Lunges at a target, catching them off guard.
+
+Requires: Highlander
+Group: Highlander.  See also: commands highlander
+~
+
+0 ALTERWEIGHT~
+Syntax: alterweight <item>
+
+Matter: changes an item's weight.
+
+Requires: Mage; Avatar or higher; rank: Matter 5
+Group: Mage.  See also: commands mage
+~
+
+0 ANALYZE~
+Syntax: analyze <item>
+
+Matter: reads the pattern of an item you carry or that lies in the room, as
+the identify spell does.  It costs nothing.
+
+Requires: Mage; Avatar or higher; rank: Matter 1
+Group: Mage.  See also: commands mage
+~
+
+0 ARETE~
+Syntax: arete
+
+Raises your Arete.
+
+Requires: Mage; Avatar or higher
+Group: Mage.  See also: commands mage
+~
+
+0 BEGINNERSLUCK~
+Syntax: beginnersluck [quintessence]
+
+Entropy: Beginner's Luck.
+
+Requires: Mage; Avatar or higher; rank: Entropy 2
+Group: Mage.  See also: commands mage
+~
+
+0 BETTERBODY~
+Syntax: betterbody
+
+Life: Better Body.
+
+Requires: Mage; Avatar or higher; rank: Life 3
+Group: Mage.  See also: commands mage
+~
+
+0 BREAKDREAMSHELL~
+Syntax: breakdreamshell
+
+Spirit: breaks the dream shell from the Umbra.
+
+Requires: Mage; Avatar or higher; rank: Spirit 5
+Group: Mage.  See also: commands mage
+~
+
+0 BRITTLEBONES~
+Syntax: brittlebones <person>
+
+Entropy: Brittle Bones.
+
+Requires: Mage; Avatar or higher; rank: Entropy 3
+Group: Mage.  See also: commands mage
+~
+
+0 CLANSPHERE~
+Syntax: clansphere
+
+Shows your clan's spheres.
+
+Requires: Mage; Avatar or higher
+Group: Mage.  See also: commands mage
+~
+
+0 CONTINGENCY~
+Syntax: contingency <spell>
+
+Time: stores a spell to cast later.
+
+Requires: Mage; Avatar or higher; rank: Time 3
+Group: Mage.  See also: commands mage
+~
+
+0 DOUBLECAST~
+Syntax: doublecast
+
+Time: casts twice.
+
+Requires: Mage; Avatar or higher; rank: Time 5
+Group: Mage.  See also: commands mage
+~
+
+0 ELECTRICALCHAOS~
+Syntax: electricalchaos <person>
+
+Forces: Electrical Chaos.
+
+Requires: Mage; Avatar or higher; rank: Forces 2
+Group: Mage.  See also: commands mage
+~
+
+0 FRICTION~
+Syntax: friction <person>
+
+Forces: Friction.
+
+Requires: Mage; Avatar or higher; rank: Forces 3
+Group: Mage.  See also: commands mage
+~
+
+0 HEARTSBLOOD~
+Syntax: heartsblood
+
+Prime: powers spells with your own blood.
+
+Requires: Mage; Avatar or higher; rank: Prime 1
+Group: Mage.  See also: commands mage
+~
+
+0 HOLYSMOTE~
+Syntax: holysmote
+
+Prime: summons a holy sword.
+
+Requires: Mage; Avatar or higher; rank: Prime 2
+Group: Mage.  See also: commands mage
+~
+
+0 INFERNO~
+Syntax: inferno <person>
+
+Forces: Inferno.
+
+Requires: Mage; Avatar or higher; rank: Forces 5
+Group: Mage.  See also: commands mage
+~
+
+0 LIFESCAN~
+Syntax: lifescan <person>
+
+Life: scans a target.
+
+Requires: Mage; Avatar or higher; rank: Auspex 2, Glass Walkers 2, Homid 5,
+Dragon power Readaura
+Group: Mage.  See also: commands mage
+~
+
+0 MAGEARMOR~
+Syntax: magearmor <robes|hood|talisman>
+
+Makes mage armor for 100 primal and 400 quest points.
+
+Requires: Mage; Avatar or higher
+Group: Mage.  See also: commands mage
+~
+
+0 MAGEENCHANT~
+Syntax: mageenchant <weapon>
+
+Prime: enchants a weapon.
+
+Requires: Mage; Avatar or higher; rank: Prime 3
+Group: Mage.  See also: commands mage
+~
+
+0 MAGEHEAL~
+Syntax: mageheal [quintessence]
+
+Heals with quintessence.
+
+Requires: Mage; Avatar or higher; rank: Life 2
+Group: Mage.  See also: commands mage
+~
+
+0 MAGEINVIS~
+Syntax: mageinvis
+
+Mind: makes you invisible.
+
+Requires: Mage; Avatar or higher; rank: Mind 5
+Group: Mage.  See also: commands mage
+~
+
+0 MUTATEEPHEMERA~
+Syntax: mutateephemera <person>
+
+Entropy: Mutate Ephemera.
+
+Requires: Mage; Avatar or higher; rank: Entropy 5
+Group: Mage.  See also: commands mage
+~
+
+0 POLYMORPHOTHER~
+Syntax: polymorphother <person>
+
+Life: polymorphs a target.
+
+Requires: Mage; Avatar or higher; rank: Life 5
+Group: Mage.  See also: commands mage
+~
+
+0 RIFT~
+Syntax: rift <person>
+
+Correspondence: opens a rift to someone.
+
+Requires: Mage; Avatar or higher; rank: Correspondence 4
+Group: Mage.  See also: commands mage
+~
+
+0 SCULPTURE~
+Syntax: sculpture <direction>
+
+Matter: sculpts a wall.
+
+Requires: Mage; Avatar or higher; rank: Matter 3
+Group: Mage.  See also: commands mage
+~
+
+0 SELECTSPHERES~
+Syntax: selectspheres <clan|avatar|personal> <sphere>
+
+Chooses your spheres.
+
+Requires: Mage; Avatar or higher
+Group: Mage.  See also: commands mage
+~
+
+0 SHATTERWALL~
+Syntax: shatterwall
+
+Matter: destroys walls in the room.
+
+Requires: Mage; Avatar or higher; rank: Matter 2
+Group: Mage.  See also: commands mage
+~
+
+0 SPHERE~
+Syntax: sphere
+
+Shows your spheres.
+
+Requires: Mage; Avatar or higher
+Group: Mage.  See also: commands mage
+~
+
+0 SPIRITCARESS~
+Syntax: spiritcaress
+
+Spirit: reaches into the Umbra.
+
+Requires: Mage; Avatar or higher; rank: Spirit 2
+Group: Mage.  See also: commands mage
+~
+
+0 SPIRITSENSE~
+Syntax: spiritsense
+
+Spirit: sees between planes.
+
+Requires: Mage; Avatar or higher; rank: Spirit 1
+Group: Mage.  See also: commands mage
+~
+
+0 STEPSIDEWAYS~
+Syntax: stepsideways
+
+Spirit: steps sideways into the Umbra.
+
+Requires: Mage; Avatar or higher; rank: Spirit 3
+Group: Mage.  See also: commands mage
+~
+
+0 WARD~
+Syntax: ward <quintessence>
+
+Prime: Paradox Ward.
+
+Requires: Mage; Avatar or higher; rank: Prime 5
+Group: Mage.  See also: commands mage
+~
+
+0 ALMIGHTY~
+Syntax: almighty [group]
+
+Almighty Favor.
+
+Requires: Monk; Avatar or higher; rank: Mantra 5
+Group: Monk.  See also: commands monk
+~
+
+0 AURASHOT~
+Syntax: aurashot <person>
+
+Aura Shot.
+
+Requires: Monk; Avatar or higher; rank: Tech 2
+Group: Monk.  See also: commands monk
+~
+
+0 BLITZ~
+Syntax: blitz
+
+Blitz.
+
+Requires: Monk; Avatar or higher; rank: Tech 3
+Group: Monk.  See also: commands monk
+~
+
+0 CELESTIAL~
+Syntax: celestial <person>
+
+Celestial Path.
+
+Requires: Monk; Avatar or higher; rank: Mantra 7
+Group: Monk.  See also: commands monk
+~
+
+0 CHIMERA~
+Syntax: chimera
+
+Chimera Form.
+
+Requires: Monk; Avatar or higher; rank: Tech 8
+Group: Monk.  See also: commands monk
+~
+
+0 CRIPPLE~
+Syntax: cripple <person>
+
+Crippling Kick.
+
+Requires: Monk; Avatar or higher; rank: Tech 5
+Group: Monk.  See also: commands monk
+~
+
+0 DARKBLAZE~
+Syntax: darkblaze <person>
+
+Dark Blaze.
+
+Requires: Monk; Avatar or higher; rank: Tech 6
+Group: Monk.  See also: commands monk
+~
+
+0 LIFECLOAK~
+Syntax: lifecloak
+
+Cloak of Life.
+
+Requires: Monk; Avatar or higher; rank: Mantra 8
+Group: Monk.  See also: commands monk
+~
+
+0 MONKARMOR~
+Syntax: monkarmor <piece>
+
+Makes monk armor.
+
+Requires: Monk; Avatar or higher
+Group: Monk.  See also: commands monk
+~
+
+0 REPEAT~
+Syntax: repeat <person>
+
+Repeating Fist.
+
+Requires: Monk; Avatar or higher; rank: Tech 1
+Group: Monk.  See also: commands monk
+~
+
+0 STUNFIST~
+Syntax: stunfist <person>
+
+Stun Fist.
+
+Requires: Monk; Avatar or higher; rank: Tech 7
+Group: Monk.  See also: commands monk
+~
+
+0 TOUCH~
+Syntax: touch <person>
+
+Healing Touch.
+
+Requires: Monk; Avatar or higher; rank: Mantra 4
+Group: Monk.  See also: commands monk
+~
+
+0 BOMUZITE~
+Syntax: bomuzite
+
+Throws a smoke bomb. Costs 20 Ki.
+
+Requires: Ninja; Avatar or higher; rank: Sora 8
+Group: Ninja.  See also: commands ninja
+~
+
+0 HAKUNETSU~
+Syntax: hakunetsu <person>
+
+Backstab with a piercing weapon.
+
+Requires: Ninja; Avatar or higher; rank: Ningenno 10
+Group: Ninja.  See also: commands ninja
+~
+
+0 HARAKIRI~
+Syntax: harakiri
+
+Sacrifices hit points for power.
+
+Requires: Ninja; Avatar or higher; rank: Chikyu 10
+Group: Ninja.  See also: commands ninja
+~
+
+0 KAKUSU~
+Syntax: kakusu
+
+Hides in the shadows.
+
+Requires: Ninja; Avatar or higher; rank: Sora 6
+Group: Ninja.  See also: commands ninja
+~
+
+0 MICHI~
+Syntax: michi
+
+Enters Michi. Not for Nightstalkers.
+
+Requires: Ninja; Avatar or higher; rank: Sora 1
+Group: Ninja.  See also: commands ninja
+~
+
+0 MIENAKU~
+Syntax: mienaku
+
+Halts a fleeing opponent.
+
+Requires: Ninja; Avatar or higher; rank: Chikyu 1
+Group: Ninja.  See also: commands ninja
+~
+
+0 MIZOTAMOUYO~
+Syntax: mizotamouyo <person>
+
+Travels to someone.
+
+Requires: Ninja; Avatar or higher; rank: Sora 10
+Group: Ninja.  See also: commands ninja
+~
+
+0 NINJAARMOR~
+Syntax: ninjaarmor <piece>
+
+Makes ninja armor.
+
+Requires: Ninja; Avatar or higher; rank: Chikyu 1
+Group: Ninja.  See also: commands ninja
+~
+
+0 ORIMASU~
+Syntax: orimasu
+
+Regenerates. Costs 50 Ki.
+
+Requires: Ninja; Avatar or higher; rank: Chikyu 4
+Group: Ninja.  See also: commands ninja
+~
+
+0 PRINCIPLE~
+Syntax: principle [sora|chikyu|ningenno] [improve]
+
+Views and trains Ninja principles.
+
+Requires: Ninja; Avatar or higher
+Group: Ninja.  See also: commands ninja
+~
+
+0 SHUURAI~
+Syntax: shuurai <person>
+
+Circle with a piercing weapon.
+
+Requires: Ninja; Avatar or higher; rank: Ningenno 4
+Group: Ninja.  See also: commands ninja
+~
+
+0 TSUMAZUKU~
+Syntax: tsumazuku <person>
+
+Trips an opponent in combat.
+
+Requires: Ninja; Avatar or higher; rank: Chikyu 8
+Group: Ninja.  See also: commands ninja
+~
+
+0 TSUME~
+Syntax: tsume
+
+Attaches or removes tsume claws.
+
+Requires: Ninja; Avatar or higher; rank: Ningenno 1
+Group: Ninja.  See also: commands ninja
+~
+
+0 CHANT~
+Syntax: chant <spellbook>
+
+Chants a spell from a held spellbook.
+
+Requires: Sorcerer; Sorcerer or higher
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 CLEARSTATS~
+Syntax: clearstats
+
+At the Temple Altar, removes all your equipment bonuses so you can rewear
+them.
+
+Requires: Sorcerer
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 COLORS~
+Syntax: colors
+
+Shows your color ranks.
+
+Requires: Sorcerer; Sorcerer or higher
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 ENCHANT~
+Syntax: enchant <weapon>
+
+Enchants a weapon.
+
+Requires: Sorcerer; Sorcerer or higher
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 HONOR~
+Syntax: honor <person>
+
+Clan rank command.
+
+Requires: Sorcerer
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 SORCCREATE~
+Syntax: sorccreate <book|page|pen>
+
+Creates a book, page or pen.
+
+Requires: Sorcerer; Sorcerer or higher
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 VISION~
+Syntax: vision
+
+Toggles Sorcerer vision.
+
+Requires: Sorcerer; Sorcerer or higher
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 WRITE~
+Syntax: write <page> <title|line> <text>
+
+Writes on a page with a held pen.
+
+Requires: Sorcerer
+Group: Sorcerer.  See also: commands sorcerer
+~
+
+0 ARMSABYSS~
+Syntax: armsabyss <person>
+
+Obtenebration: Arms of the Abyss.
+
+Requires: Vampire; Avatar or higher; rank: Obtenebration 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 AWE~
+Syntax: awe
+
+Presence: makes you awe-inspiring.
+
+Requires: Vampire; Avatar or higher; rank: Presence 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 BEASTFORM~
+Syntax: beastform
+
+Protean: changes you into Beast Form.
+
+Requires: Vampire; rank: Protean 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 BEASTWITHIN~
+Syntax: beastwithin <person>
+
+Animalism: wakes the beast in a target.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 BECKONING~
+Syntax: beckoning <animal>
+
+Animalism: calls an animal to serve you.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 BLOODAGONY~
+Syntax: bloodagony <weapon>
+
+Quietus: coats a weapon with your blood.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 BLOODPOTENCY~
+Syntax: bloodpotency
+
+The same as POTENCY.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 BLOODRAGE~
+Syntax: bloodrage <vampire> regenerate
+
+Pushes a vampire's blood into regeneration.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 BONECRAFT~
+Syntax: bonecraft <target|talons|quills>
+
+Vicissitude: shapes bone into weapons or wounds.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 CAULDRONBLOOD~
+Syntax: cauldronblood <person>
+
+Boils a target's blood for 50 blood.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 CAULDRONOFBLOOD~
+Syntax: cauldronofblood <person>
+
+The same as CAULDRONBLOOD.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 CHANGE~
+Syntax: change <form>
+
+Protean: changes shape.
+
+Requires: Vampire; Avatar or higher; rank: Protean 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 CHIROPTEAN~
+Syntax: chiroptean
+
+Vicissitude: changes you into Chiroptean Form.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 CLONEOBJECT~
+Syntax: cloneobject <item>
+
+Chimerstry: makes an illusory copy of an item.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 3, Fianna 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 COMMAND~
+Syntax: command <person> <command>
+
+Dominate: orders a victim to obey a command.  Dominate 1 gives one-word
+orders and Dominate 2 longer ones.  From Dominate 5 (Obedience) the order is
+given silently, by will alone.  Dominate 6 can command 'all' in the room, and
+Dominate 7 can overcome a player's will.
+
+Requires: Vampire; Avatar or higher; rank: Dominate 1, Dominate 2, Dominate
+5, Dominate 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 CONDITIONING~
+Syntax: conditioning <person>
+
+Dominate: conditions a target to obey.
+
+Requires: Vampire; Avatar or higher; rank: Dominate 2, Dominate 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 CONTROLBEAST~
+Syntax: controlbeast
+
+Tries to control your beast.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 CONTROLILLUSION~
+Syntax: controlillusion <illusion> <command>
+
+Chimerstry: commands an illusion.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 DISCIPLINE~
+Syntax: discipline
+
+Lists your disciplines.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 DISINTEGRATE~
+Syntax: disintegrate <person>
+
+Vicissitude: tears a target's body apart.
+
+Requires: Vampire; rank: Vicissitude 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 DREADGAZE~
+Syntax: dreadgaze <person>
+
+Presence: terrifies a target.
+
+Requires: Vampire; Avatar or higher; rank: Presence 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 EARTHMELD~
+Syntax: earthmeld
+
+Protean: melds into the ground, or rises out of it.
+
+Requires: Vampire; Avatar or higher; rank: Protean 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 EARTHSHIFT~
+Syntax: earthshift <person>
+
+Earth Control: travels through the earth to someone.
+
+Requires: Vampire; rank: Protean 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 EMBRACE~
+Syntax: embrace <person>
+
+Feeds on a person who has lowered their defences.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 EMPATHY~
+Syntax: empathy
+
+Presence: draws hit points from the room's goodwill.
+
+Requires: Vampire; rank: Presence 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 ENRAGE~
+Syntax: enrage <person>
+
+Presence: drives a target into a frenzy.
+
+Requires: Vampire; Avatar or higher; rank: Presence 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 ENTRANCEMENT~
+Syntax: entrancement <person>
+
+Presence: entrances a target.
+
+Requires: Vampire; Avatar or higher; rank: Presence 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 ESHIFT~
+Syntax: eshift <person>
+
+Earth Control: travels through the earth to someone.
+
+Requires: Vampire; rank: Protean 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 EYESOFTHESERPENT~
+Syntax: eyesoftheserpent <person>
+
+Serpentis: freezes a target with your gaze.
+
+Requires: Vampire; rank: Serpentis 1, Homid 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 FALSEAPPEARANCE~
+Syntax: falseappearance <item> <field> <text>
+
+Chimerstry: changes an item's appearance.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 FEED~
+Syntax: feed <person>
+
+Feeds blood to someone.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 FIST~
+Syntax: fist <person>
+
+Potence: Fist of Caine.
+
+Requires: Vampire; Avatar or higher; rank: Potence 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 FLESHBOND~
+Syntax: fleshbond <creature>
+
+Animalism: bonds with a creature.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 FLESHCRAFT~
+Syntax: fleshcraft
+
+Vicissitude: reshapes your flesh for protection.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 FORMILLUSION~
+Syntax: formillusion <description>
+
+Chimerstry: creates an illusion.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 2, Fianna 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 FRENZYTRIGGER~
+Syntax: frenzytrigger <person>
+
+Animalism: forces a frenzy.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 HORRID~
+Syntax: horrid <person>
+
+Horrid Reality: a damaging illusion.
+
+Requires: Vampire; rank: Chimerstry 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 INFIRMITY~
+Syntax: infirmity <person>
+
+Quietus: weakens a target.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 LAMPREY~
+Syntax: lamprey <person>
+
+Obtenebration: calls the Lamprey.
+
+Requires: Vampire; Avatar or higher; rank: Obtenebration 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 LEECH~
+Syntax: leech <person>
+
+Drains a target.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 MAJESTY~
+Syntax: majesty
+
+Presence: toggles Majesty.
+
+Requires: Vampire; Avatar or higher; rank: Presence 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 MALLEABLE~
+Syntax: malleable <person>
+
+Vicissitude: takes on someone's appearance.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 MARK~
+Syntax: mark <person>
+
+Serpentis: Mark of Corruption.
+
+Requires: Vampire; rank: Serpentis 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 MASK~
+Syntax: mask <person>
+
+Obfuscate: Mask of a Thousand Faces.
+
+Requires: Vampire; Avatar or higher; rank: Obfuscate 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 MINDBLAST~
+Syntax: mindblast <person>
+
+Auspex: a damaging mind blast.
+
+Requires: Vampire; Avatar or higher; rank: Auspex 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 MIRRORIMAGE~
+Syntax: mirrorimage
+
+Chimerstry: creates a mirror image of you.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 MUMMIFY~
+Syntax: mummify
+
+Serpentis: mummifies you.
+
+Requires: Vampire; Avatar or higher; rank: Serpentis 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 OMNIPOTENCE~
+Syntax: omnipotence
+
+Auspex: toggles Omnipotence.
+
+Requires: Vampire; Avatar or higher; rank: Auspex 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 PIGEON~
+Syntax: pigeon <item> <person>
+
+Animalism: sends an item by carrier pigeon.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 PLASMAFORM~
+Syntax: plasmaform
+
+Vicissitude: changes you into Plasma Form.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 POSSESSION~
+Syntax: possession <creature>
+
+Dominate: possesses a creature.
+
+Requires: Vampire; Avatar or higher; rank: Dominate 3, Dominate 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 POTENCY~
+Syntax: potency
+
+Concentrates your blood.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 POWERS~
+Syntax: powers
+
+Lists your class power commands.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 PRESERVE~
+Syntax: preserve <item>
+
+Necromancy: preserves an item.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 REGENERATE~
+Syntax: regenerate
+
+Regenerates.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 SBREATH~
+Syntax: sbreath <person>
+
+Serpentis: Breath of the Basilisk.
+
+Requires: Vampire; Avatar or higher; rank: Serpentis 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SERENITY~
+Syntax: serenity
+
+Song of Serenity: calms the room.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 3, Children Of Gaia 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 SERPENT~
+Syntax: serpent
+
+Serpentis: changes you into a serpent.
+
+Requires: Vampire; Avatar or higher; rank: Serpentis 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 SHADOWBODY~
+Syntax: shadowbody
+
+Obtenebration: changes you into shadow.
+
+Requires: Vampire; Avatar or higher; rank: Obtenebration 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 SHADOWFORGE~
+Syntax: shadowforge
+
+Obtenebration: forges an item from shadow for 50 blood.
+
+Requires: Vampire; rank: Obtenebration 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 SHADOWSTEP~
+Syntax: shadowstep <person>
+
+Obtenebration: steps through shadows to someone.
+
+Requires: Vampire; Avatar or higher; rank: Obtenebration 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SHROUDNIGHT~
+Syntax: shroudnight
+
+Shroud of Night: fills the room with darkness.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 1, Quietus 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 SILENCEDEATH~
+Syntax: silencedeath
+
+Quietus: Silence of Death silences the room.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 1, Quietus 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 SILENCEOFDEATH~
+Syntax: silenceofdeath
+
+The same as SILENCEDEATH.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 1, Quietus 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 SONGSERENITY~
+Syntax: songserenity
+
+Song of Serenity: calms the room.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 3, Children Of Gaia 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 SOULMASK~
+Syntax: soulmask
+
+Obfuscate: Soul Mask hides your aura.
+
+Requires: Vampire; Avatar or higher; rank: Obfuscate 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SPIRITEYES~
+Syntax: spiriteyes
+
+Necromancy: sees into the shadowlands.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 SPIRITFORM~
+Syntax: spiritform
+
+Protean: changes you into Spirit Form.
+
+Requires: Vampire; Avatar or higher; rank: Protean 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SPIRITGATE~
+Syntax: spiritgate <corpse>
+
+Necromancy: makes a spirit gate from a corpse.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 3
+Group: Vampire.  See also: commands vampire
+~
+
+0 SPIRITGUARDIAN~
+Syntax: spiritguardian
+
+Calls or dismisses a spirit guardian that warns of scrying.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 4, Children Of Gaia 4,
+Mantra 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 SPIT~
+Syntax: spit <person>
+
+Quietus: Taste of Death.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SUCCULENCE~
+Syntax: succulence <person>
+
+Animalism: Succulence.
+
+Requires: Vampire; Avatar or higher; rank: Animalism 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 SUMMONING~
+Syntax: summoning <person>
+
+Presence: summons someone to you.
+
+Requires: Vampire; Avatar or higher; rank: Presence 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 TASTEBLOOD~
+Syntax: tasteblood <person>
+
+Tastes a target's blood to learn their blood, clan and generation.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 TASTEDEATH~
+Syntax: tastedeath <person>
+
+Quietus: Taste of Death.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 TASTEOFBLOOD~
+Syntax: tasteofblood <person>
+
+The same as TASTEBLOOD.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 TENEBROUS~
+Syntax: tenebrous
+
+Obtenebration: changes you into Tenebrous Form.
+
+Requires: Vampire; rank: Obtenebration 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 THANATOPSIS~
+Syntax: thanatopsis <corpse>
+
+Necromancy: Thanatopsis.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 THEFTOFVITAE~
+Syntax: theftofvitae <person>
+
+The same as THEFTVITAE.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 THEFTVITAE~
+Syntax: theftvitae <person>
+
+Steals blood from a target.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 THINBLOOD~
+Syntax: thinblood <person>
+
+Quietus: thins a vampire target's blood.
+
+Requires: Vampire; rank: Quietus 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 TONGUE~
+Syntax: tongue <person>
+
+Serpentis: Tongue of the Serpent.
+
+Requires: Vampire; Avatar or higher; rank: Serpentis 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 TORMENT~
+Syntax: torment <person>
+
+Necromancy: torments a target.
+
+Requires: Vampire; rank: Necromancy 7
+Group: Vampire.  See also: commands vampire
+~
+
+0 TRUEDISGUISE~
+Syntax: truedisguise <person>
+
+Chimerstry: takes on someone's appearance completely.
+
+Requires: Vampire; Avatar or higher; rank: Chimerstry 6
+Group: Vampire.  See also: commands vampire
+~
+
+0 UNVEIL~
+Syntax: unveil <person>
+
+Auspex: unveils a shrouded mind.
+
+Requires: Vampire; Avatar or higher; rank: Auspex 4
+Group: Vampire.  See also: commands vampire
+~
+
+0 VANISH~
+Syntax: vanish
+
+Obfuscate: vanishes from sight.
+
+Requires: Vampire; Avatar or higher; rank: Obfuscate 1
+Group: Vampire.  See also: commands vampire
+~
+
+0 VARMOR~
+Syntax: varmor <piece>
+
+Makes vampire armor for 100 primal and 400 quest points.
+
+Requires: Vampire; Avatar or higher
+Group: Vampire.  See also: commands vampire
+~
+
+0 WEAKNESS~
+Syntax: weakness <person>
+
+Quietus: weakens a target.
+
+Requires: Vampire; Avatar or higher; rank: Quietus 2
+Group: Vampire.  See also: commands vampire
+~
+
+0 ZOMBIE~
+Syntax: zombie <corpse>
+
+Necromancy: animates a corpse as a zombie.
+
+Requires: Vampire; Avatar or higher; rank: Necromancy 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 ZULOFORM~
+Syntax: zuloform
+
+Vicissitude: changes you into Zulo Form.
+
+Requires: Vampire; Avatar or higher; rank: Vicissitude 5
+Group: Vampire.  See also: commands vampire
+~
+
+0 ADVANCE~
+Syntax: advance
+
+Raises you to the next mortal level when you qualify.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 AEOLUS~
+Syntax: aeolus
+
+Black Furies: calls a fog.
+
+Requires: Werewolf; Avatar or higher; rank: Black Furies 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BALORSGAZE~
+Syntax: balorsgaze <person>
+
+Fianna: Balor's Gaze.
+
+Requires: Werewolf; Avatar or higher; rank: Fianna 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BEASTLIFE~
+Syntax: beastlife
+
+Lupus: makes you attractive to animals.
+
+Requires: Werewolf; Avatar or higher; rank: Lupus 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BLISSFUL~
+Syntax: blissful
+
+Ragabash: Blissful Ignorance hides you.
+
+Requires: Werewolf; Avatar or higher; rank: Ragabash 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BLOODYFEAST~
+Syntax: bloodyfeast <corpse>
+
+Wendigo: devours a corpse.
+
+Requires: Werewolf; Avatar or higher; rank: Wendigos 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BLUR~
+Syntax: blur
+
+Ragabash: Blur of the Milky Eye.
+
+Requires: Werewolf; Avatar or higher; rank: Ragabash 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BODYWRACK~
+Syntax: bodywrack <person>
+
+Black Furies: Body Wrack.
+
+Requires: Werewolf; Avatar or higher; rank: Black Furies 5, Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BREATHWYLD~
+Syntax: breathwyld
+
+Black Furies: Breath of the Wyld.
+
+Requires: Werewolf; Avatar or higher; rank: Black Furies 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BRIDGEWALK~
+Syntax: bridgewalk <destination>
+
+Galliard: Bridge Walker.
+
+Requires: Werewolf; Avatar or higher; rank: Galliard 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 BURROW~
+Syntax: burrow
+
+Metis: burrows into the ground.
+
+Requires: Werewolf; Avatar or higher; rank: Metis 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 CALM~
+Syntax: calm
+
+Children of Gaia: calms your rage.
+
+Requires: Werewolf; Avatar or higher; rank: Children Of Gaia 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 CAMOUFLAGE~
+Syntax: camouflage
+
+Wendigo: hides you in the wild.
+
+Requires: Werewolf; Avatar or higher; rank: Wendigos 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 CLAPTHUNDER~
+Syntax: clapthunder
+
+Shadow Lords: Clap of Thunder.
+
+Requires: Werewolf; Avatar or higher; rank: Shadow Lords 2, Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 CUTTING~
+Syntax: cutting <person>
+
+Wendigo: Cutting Wind.
+
+Requires: Werewolf; Avatar or higher; rank: Wendigos 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 DAZZLE~
+Syntax: dazzle <person>
+
+Children of Gaia: dazzles a target.
+
+Requires: Werewolf; Avatar or higher; rank: Children Of Gaia 3, Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 DIAGNOSTICS~
+Syntax: diagnostics <item>
+
+Glass Walkers: diagnoses an item.
+
+Requires: Werewolf; Avatar or higher; rank: Glass Walkers 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 DISQUIET~
+Syntax: disquiet <person>
+
+Homid: Disquiet.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 DOMINATOR~
+Syntax: dominator <person>
+
+Shadow Lords: Strength of the Dominator.
+
+Requires: Werewolf; Avatar or higher; rank: Shadow Lords 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 DOPPLEGANGER~
+Syntax: doppleganger <person>
+
+Glass Walkers: takes on someone's appearance.
+
+Requires: Werewolf; Avatar or higher; rank: Glass Walkers 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 ELEMENTAL~
+Syntax: elemental <fire|water|earth|air> <person>
+
+Lupus: Elemental Gift.
+
+Requires: Werewolf; Avatar or higher; rank: Lupus 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FAERIEKIN~
+Syntax: faeriekin
+
+Fianna: calls faerie kin.
+
+Requires: Werewolf; Avatar or higher; rank: Fianna 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FAERIELIGHT~
+Syntax: faerielight
+
+Fianna: Faerie Light.
+
+Requires: Werewolf; Avatar or higher; rank: Fianna 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FALLING~
+Syntax: falling <person>
+
+Stargazers: Falling Touch.
+
+Requires: Werewolf; Avatar or higher; rank: Stargazers 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FETISHDOLL~
+Syntax: fetishdoll <person>
+
+Uktena: makes a fetish doll.
+
+Requires: Werewolf; Avatar or higher; rank: Uktena 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FOG~
+Syntax: fog
+
+Black Furies: calls a fog.
+
+Requires: Werewolf; Avatar or higher; rank: Black Furies 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FRIEND~
+Syntax: friend <person>
+
+Bone Gnawers: Friend in Need.
+
+Requires: Werewolf; Avatar or higher; rank: Bone Gnawers 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 GEAS~
+Syntax: geas <person> <command>
+
+Philodox: lays a geas.
+
+Requires: Werewolf; Avatar or higher; rank: Philodox 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 GIFTS~
+Syntax: gifts
+
+Lists your gifts.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 GRASP~
+Syntax: grasp
+
+Theurge: Grasp the Beyond.
+
+Requires: Werewolf; Avatar or higher; rank: Theurge 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 HALOSUN~
+Syntax: halosun
+
+Children of Gaia: Halo of the Sun.
+
+Requires: Werewolf; Avatar or higher; rank: Children Of Gaia 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 HELIOS~
+Syntax: helios
+
+Ahroun: Kiss of Helios.
+
+Requires: Werewolf; Avatar or higher; rank: Ahroun 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 HOWLBANSHEE~
+Syntax: howlbanshee
+
+Fianna: Howl of the Banshee.
+
+Requires: Werewolf; Avatar or higher; rank: Fianna 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 INFEST~
+Syntax: infest
+
+Bone Gnawers: Infest.
+
+Requires: Werewolf; Avatar or higher; rank: Bone Gnawers 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 INVISIBILITY~
+Syntax: invisibility
+
+Uktena: makes you invisible.
+
+Requires: Werewolf; Avatar or higher; rank: Uktena 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 INVOKE~
+Syntax: invoke <fog|rain|lightning>
+
+Wendigo: Invoke the Spirits.
+
+Requires: Werewolf; Avatar or higher; rank: Wendigos 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 JAMTECH~
+Syntax: jamtech <person>
+
+Homid: Jam Technology.
+
+Requires: Werewolf; Avatar or higher; rank: Homid 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 LOBOTOMY~
+Syntax: lobotomy <person>
+
+Theurge: Feral Lobotomy.
+
+Requires: Werewolf; Avatar or higher; rank: Theurge 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 LYCAON~
+Syntax: lycaon <person>
+
+Red Talons: Curse of Lycaon.
+
+Requires: Werewolf; Avatar or higher; rank: Red Talons 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 MOTHER~
+Syntax: mother <person>
+
+Theurge: Mother's Touch heals.
+
+Requires: Werewolf; Avatar or higher; rank: Theurge 2
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 MASTERY~
+Syntax: mastery <garou> <action>
+
+Silver Fangs: orders a lower-ranked Garou to move (north, east, south, west,
+up or down), stand, sit, rest, follow or flee.  No other order can be given.
+The target must be an awake, connected player you could attack here.
+Dominate resistance and willpower protect against it, and a target who has
+just obeyed cannot be mastered again straight away.
+
+Requires: Werewolf; Avatar or higher; rank: Silver Fangs 5
+Group: Werewolf.  See also: commands werewolf obedience
+~
+
+0 OBEDIENCE~
+Syntax: obedience <person> <command>
+
+Shadow Lords: Obedience.
+
+Requires: Werewolf; Avatar or higher; rank: Shadow Lords 5, Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 PARALYZINGSTARE~
+Syntax: paralyzingstare <person>
+
+Shadow Lords: Paralyzing Stare.
+
+Requires: Werewolf; Avatar or higher; rank: Shadow Lords 3, Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 PERSUASION~
+Syntax: persuasion
+
+Homid: Persuasion.
+
+Requires: Werewolf; Avatar or higher; rank: Homid 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 PORCUPINE~
+Syntax: porcupine
+
+Metis: Gift of the Porcupine. Crinos form only.
+
+Requires: Werewolf; Avatar or higher; rank: Metis 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 PRIMALANGER~
+Syntax: primalanger
+
+Metis: releases Primal Anger.
+
+Requires: Werewolf; Avatar or higher; rank: Metis 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 PULSE~
+Syntax: pulse
+
+Theurge: Pulse of the Invisible.
+
+Requires: Werewolf; Avatar or higher; rank: Theurge 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 QUICKSAND~
+Syntax: quicksand <person>
+
+Red Talons: Quicksand.
+
+Requires: Werewolf; Avatar or higher; rank: Red Talons 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 RAGE~
+Syntax: rage
+
+Builds your rage.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 REACH~
+Syntax: reach
+
+Silent Striders: Reach out of the Umbra.
+
+Requires: Werewolf; Avatar or higher; rank: Silent Striders 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 RESHAPEOBJECT~
+Syntax: reshapeobject <item> <field> <text>
+
+Homid: reshapes an item.
+
+Requires: Werewolf; Avatar or higher; rank: Homid 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 SCREAMGAIA~
+Syntax: screamgaia
+
+Get of Fenris: Scream of Gaia.
+
+Requires: Werewolf; Avatar or higher; rank: Get Of Fenris 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 SONGOFRAGE~
+Syntax: songofrage <person>
+
+Galliard: Song of Rage.
+
+Requires: Werewolf; Avatar or higher; rank: Galliard 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 SPIRITWARD~
+Syntax: spiritward
+
+Homid: Spirit Ward.
+
+Requires: Werewolf; Avatar or higher; rank: Homid 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 SUMMONNETSPIDER~
+Syntax: summonnetspider
+
+Glass Walkers: summons a net spider.
+
+Requires: Werewolf; Avatar or higher; rank: Glass Walkers 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 SURGE~
+Syntax: surge
+
+Glass Walkers: Power Surge.
+
+Requires: Werewolf; Avatar or higher; rank: Glass Walkers 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 TOTEMGIFT~
+Syntax: totemgift
+
+Metis: Totem Gift.
+
+Requires: Werewolf; Avatar or higher; rank: Metis 5
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 TRIBEGIFTS~
+Syntax: tribegifts [gift]
+
+Lists tribe gifts.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 UMBRALVISION~
+Syntax: umbralvision
+
+Sees between planes.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WALLGRANITE~
+Syntax: wallgranite <direction>
+
+Philodox: Wall of Granite.
+
+Requires: Werewolf; Avatar or higher; rank: Philodox 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WHELP~
+Syntax: whelp <person>
+
+Ragabash: Whelp's Body.
+
+Requires: Werewolf; Avatar or higher; rank: Ragabash 4
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WRATH~
+Syntax: wrath
+
+Silver Fangs: Wrath of Gaia.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WWARMOR~
+Syntax: wwarmor <piece>
+
+Makes werewolf armor for 100 primal and 400 quest points.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WWGIFTS~
+Syntax: wwgifts
+
+Lists your gifts.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WWPOWERS~
+Syntax: wwpowers
+
+Lists your gift commands.
+
+Requires: Werewolf; Avatar or higher
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WYLD~
+Syntax: wyld
+
+Galliard: calls the Wyld for help.
+
+Requires: Werewolf; Avatar or higher; rank: Galliard 1
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 WYRMCALL~
+Syntax: wyrmcall
+
+Galliard: Call of the Wyrm.
+
+Requires: Werewolf; Avatar or higher; rank: Galliard 3
+Group: Werewolf.  See also: commands werewolf
+~
+
+0 FAEPOWER~
+Syntax: faepower [attack|defence]
+Syntax: faepower court <fire|ice|lightning>
+
+Shows your Elemental Attack and Defence, your court and the powers they
+grant.  With attack or defence, trains that path one rank for 10 x the next
+rank in primal, up to 10.  A Fae without a court chooses one, once.
+
+Requires: Fae; Avatar or higher
+Group: Fae.  See also: commands fae
+~
+
+0 TRUEFORM~
+Syntax: trueform
+
+Releases the glamour, or draws it back.  In trueform you have claws,
+fangs and nightsight, +150 hitroll and damroll and +200 armor.
+
+Requires: Fae; Avatar or higher; rank: Attack 1
+Group: Fae.  See also: commands fae
+~
+
+0 WINGSLICE~
+Syntax: wingslice [target]
+
+Slashes a foe with your sharpened wings, for 150 per Attack rank plus
+your damroll, up to your damage cap.
+
+Requires: Fae; Avatar or higher; rank: Attack 2
+Group: Fae.  See also: commands fae
+~
+
+0 FAESTORM~
+Syntax: faestorm <fire|ice|lightning>
+
+Unleashes the elements on the foe you are fighting.  Fire may set them
+ablaze, ice freezes them for a moment, and lightning strikes hardest.
+Elemental shields usually blunt the matching storm.  Needs trueform.
+Your court's storm opens at Attack 3 and strikes half again as hard; the
+other two open at 4 and 5.
+
+Requires: Fae; Avatar or higher; rank: Attack 3 (court storm), 4 and 5 (the others)
+Group: Fae.  See also: commands fae
+~
+
+0 SOAR~
+Syntax: soar <player>
+
+Flies to a player who allows summoning.  Needs trueform and no recent
+fighting.
+
+Requires: Fae; Avatar or higher; rank: Attack 7
+Group: Fae.  See also: commands fae
+~
+
+0 WAIL~
+Syntax: wail [target]
+
+A wail that tears through the mind of a foe.  Sometimes it drives a
+Ninja from michi or a Werewolf from the wolf.
+
+Requires: Fae; Avatar or higher; rank: Attack 8
+Group: Fae.  See also: commands fae
+~
+
+0 EARTHSHIELD~
+Syntax: earthshield
+
+Toggles earth magic that turns aside another 10% of damage and magic.
+
+Requires: Fae; Avatar or higher; rank: Defence 1
+Group: Fae.  See also: commands fae
+~
+
+0 FAEEQUIPMENT~
+Syntax: faeequipment <crown|cape|talisman|pendant|rapier>
+
+Creates a fae relic for 100 primal and 400 quest points.
+
+Requires: Fae; Avatar or higher
+Group: Fae.  See also: commands fae
+~
+
+0 BLOODPACT~
+Syntax: bloodpact <player>
+Syntax: bloodpact accept <fae>
+
+An elder Fae offers fae blood to a classless avatar who meets the Fae
+requirements; the offer lasts five minutes.  The recruit becomes Fae by
+typing bloodpact accept with the Fae present.  It costs the Fae 100
+primal.
+
+Requires: Fae (to offer); Avatar or higher; rank: Attack 9, Defence 9
+Group: Fae.  See also: commands fae
+~
+
+0 WINDWHISPER~
+Syntax: windwhisper <message>
+
+The Fae channel.  Toggle it with channels +windwhisper/-windwhisper.
+
+Requires: Fae; Avatar or higher
+Group: Fae.  See also: commands fae
+~
+
+0 $~
+
+#$

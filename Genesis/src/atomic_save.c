@@ -192,6 +192,36 @@ enum atomic_save_result atomic_save_disabled(const char *directory,
     return atomic_save_named(directory,"disabled.txt",writer,context,error,1);
 }
 
+int atomic_save_area_name_valid(const char *name)
+{
+    size_t n, length;
+    if (name == NULL)
+        return 0;
+    length = strlen(name);
+    if (length < 5 || length > 63 || strcmp(name + length - 4, ".are") != 0)
+        return 0;
+    for (n = 0; n < length - 4; ++n) {
+        unsigned char c = (unsigned char)name[n];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+              (c >= '0' && c <= '9') || c == '_' || c == '-'))
+            return 0;
+    }
+    return 1;
+}
+
+enum atomic_save_result atomic_save_area(const char *directory, const char *name,
+    atomic_save_writer writer, void *context, struct atomic_save_error *error)
+{
+    return atomic_save_named(directory,name,writer,context,error,
+                             atomic_save_area_name_valid(name));
+}
+
+enum atomic_save_result atomic_save_area_list(const char *directory,
+    atomic_save_writer writer, void *context, struct atomic_save_error *error)
+{
+    return atomic_save_named(directory,"area.lst",writer,context,error,1);
+}
+
 static enum atomic_save_result atomic_remove_named(const char *directory,
     const char *name, struct atomic_save_error *error)
 {

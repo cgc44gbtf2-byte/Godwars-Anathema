@@ -31,8 +31,13 @@ static void prepared(long parent,long variant)
     case CLASS_VAMPIRE:
         if(variant==1)actor.clan="Caitiff";
         if(variant==2)actor.clan="Panders";
+        if(variant==3){                       /* Gargoyle build, any clan */
+            actor.clan="";
+            player.cland[0]=VAMPIRE_BUILD_GARGOYLE;
+            player.cland[1]=player.cland[2]=-1;
+        }
         for(size_t i=0;i<sizeof(discs)/sizeof(*discs);i++){
-            long d=discs[i],cap=variant?6:5;
+            long d=discs[i],cap=variant==3?5:variant?6:5;
             if(!variant&&(d==DISC_DOMINATE||d==DISC_FORTITUDE||d==DISC_PRESENCE))cap=7;
             player.powers[d]=d==DISC_THAUMATURGY?5:cap;
         }
@@ -167,6 +172,14 @@ static void choices_and_transients(void)
         player.powers[DISC_NECROMANCY]=v?6:5;is_ready();
         player.powers[DISC_ANIMALISM]=0;is_blocked();
     }
+    /* A Gargoyle: its build slot is not a clan discipline; all disciplines
+     * and Visceratika at 5 qualify; a short Visceratika or a filled clan
+     * slot does not. */
+    prepared(CLASS_VAMPIRE,3);is_ready();
+    player.powers[DISC_THAUMATURGY]=4;is_blocked();
+    player.powers[DISC_THAUMATURGY]=5;player.cland[1]=DISC_POTENCE;is_blocked();
+    player.cland[1]=-1;player.powers[DISC_DOMINATE]=6;is_blocked();
+    player.powers[DISC_DOMINATE]=5;player.powers[DISC_NECROMANCY]=0;is_ready();
     prepared(CLASS_VAMPIRE,0);
     player.cland[0]=DISC_THAUMATURGY;player.powers[DISC_DOMINATE]=5;is_ready();
     for(long slot=0;slot<20;slot++)if(slot==4||slot==8||slot==16||slot==19){
@@ -318,7 +331,7 @@ static void native_trainers(void)
 }
 static void native_builds(void)
 {
-    assert(hybrid_build_count()==25);
+    assert(hybrid_build_count()==32);
     for(size_t b=0;b<hybrid_build_count();b++){
         const HYBRID_BUILD_DEFINITION *build=hybrid_build_at(b);
         prepared(build->parent,0);

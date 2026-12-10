@@ -33,6 +33,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 
 
@@ -288,6 +289,25 @@ void do_get( CHAR_DATA *ch, char *argument )
 
 
 
+/* Layers an object would occupy: itself plus its deepest nested content. */
+static long obj_nest_height( OBJ_DATA *obj )
+{
+    OBJ_DATA *in;
+    long deepest = 0;
+
+    for ( in = obj->contains; in != NULL; in = in->next_content )
+    {
+	long h = obj_nest_height( in );
+	if ( h > deepest ) deepest = h;
+    }
+    return deepest + 1;
+}
+
+/* Player files refuse to load past 100 nesting levels, and claimed
+ * containers can be given away: unbounded nesting let one player lock
+ * another out of their character. Keep it far below the loader's limit. */
+#define MAX_CONTAINER_LAYERS 10
+
 void do_put( CHAR_DATA *ch, char *argument )
 {
     char arg1[MAX_INPUT_LENGTH];
@@ -364,6 +384,12 @@ void do_put( CHAR_DATA *ch, char *argument )
 
 	if (objects_in_container(ch, container)) return;
 
+	if (obj_nest_height(obj) >= MAX_CONTAINER_LAYERS)
+	{
+	    stc("It won't fit inside that many layers of containers.\n\r", ch);
+	    return;
+	}
+
 	obj_from_char( obj );
 	obj_to_obj( obj, container );
 	act( "$n puts $p in $P.", ch, obj, container, TO_ROOM );
@@ -383,7 +409,8 @@ void do_put( CHAR_DATA *ch, char *argument )
 	    if ((arg1[3] == '\0' || is_name(&arg1[4], obj->name))
 	    &&   can_see_obj(ch, obj)
 	    &&   obj->wear_loc == WEAR_NONE
-	    &&   obj != container)
+	    &&   obj != container
+	    &&   obj_nest_height(obj) < MAX_CONTAINER_LAYERS)
 	    {
 		obj_from_char( obj );
 		obj_to_obj( obj, container );
@@ -738,8 +765,8 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace )
 {
     if (obj->item_type == ITEM_WEAPON)
     {
-	if ((IS_DROW(ch) && get_drow(ch, DROW_DUALWIELD))
-	 || (IS_NINJA(ch) && get_ninja(ch, NINJA_NINGENNO) >= 8))
+	if (hybrid_power_drow(ch, DROW_DUALWIELD)
+	 || hybrid_ninja_rank(ch, NINJA_NINGENNO) >= 8)
 	{
 	    if (get_eq_char(ch, WEAR_WEAPON) != NULL && get_eq_char(ch, WEAR_HOLD) == NULL && ch->style[0] != STYLE_TWOHAND)
 	    {
@@ -995,7 +1022,7 @@ void do_wear( CHAR_DATA *ch, char *argument )
 	for ( obj = ch->carrying; obj != NULL; obj = obj_next )
 	{
 	    obj_next = obj->next_content;
-	    if (IS_DRAGON(ch) && IS_POLYAFF(ch,POLY_DRAGONFORM) && !IS_SET(obj->quest, QUEST_ARTIFACT)) continue;
+	    if (hybrid_power_parent(ch, CLASS_DRAGON) && IS_POLYAFF(ch,POLY_DRAGONFORM) && !IS_SET(obj->quest, QUEST_ARTIFACT)) continue;
 	    if (obj->wear_loc == WEAR_NONE && can_see_obj( ch, obj ) )
 		wear_obj( ch, obj, FALSE );
 	}
@@ -1008,7 +1035,7 @@ void do_wear( CHAR_DATA *ch, char *argument )
 	    send_to_char( "You do not have that item.\n\r", ch );
 	    return;
 	}
-	if (IS_DRAGON(ch) && IS_POLYAFF(ch,POLY_DRAGONFORM) && !IS_SET(obj->quest, QUEST_ARTIFACT))
+	if (hybrid_power_parent(ch, CLASS_DRAGON) && IS_POLYAFF(ch,POLY_DRAGONFORM) && !IS_SET(obj->quest, QUEST_ARTIFACT))
 	{
 	    stc("You cannot wear anything in this form.\n\r", ch);
 	    return;
@@ -1064,12 +1091,31 @@ void do_remove( CHAR_DATA *ch, char *argument )
 }
 
 
+/* Claimed items inside anything being sacrificed drop to the floor instead
+ * of vanishing with it, however deeply they are nested. */
+static void sacrifice_rescue_claimed( OBJ_DATA *container, ROOM_INDEX_DATA *room )
+{
+    OBJ_DATA *cont;
+    OBJ_DATA *cont_next;
+
+    for ( cont = container->contains; cont != NULL; cont = cont_next )
+    {
+	cont_next = cont->next_content;
+	if ( cont->questowner != NULL && cont->questowner[0] != '\0' )
+	{
+	    obj_from_obj( cont );
+	    obj_to_room( cont, room );
+	}
+	else if ( cont->contains != NULL )
+	    sacrifice_rescue_claimed( cont, room );
+    }
+}
+
 void do_sacrifice( CHAR_DATA *ch, char *argument )
 {
     char arg[MAX_INPUT_LENGTH];
     OBJ_DATA *obj;
     OBJ_DATA *obj_next;
-    OBJ_DATA *cont;
     char buf[MAX_INPUT_LENGTH];
 
     one_argument( argument, arg );
@@ -1101,6 +1147,8 @@ void do_sacrifice( CHAR_DATA *ch, char *argument )
 		ch->pcdata->quest += obj->points;
 		do_autosave(ch,"");
 	    }
+	    /* Rescued items go to the head of the room list, behind obj_next. */
+	    sacrifice_rescue_claimed( obj, ch->in_room );
 	    extract_obj( obj );
 	}
 	stc("You sacrifice everything you can.\n\r",ch);
@@ -1133,18 +1181,7 @@ void do_sacrifice( CHAR_DATA *ch, char *argument )
     act( "$n drains the energy from $p.", ch, obj, NULL, TO_ROOM );
     act( "$p disintegrates into a fine powder.", ch, obj, NULL, TO_ROOM );
 
-    if (obj->item_type == ITEM_CORPSE_NPC || obj->item_type == ITEM_CONTAINER )
-    {
-	for (cont = obj->contains; cont != NULL; cont = obj_next )
-	{
-	    obj_next = cont->next_content;
-	    if (strlen(cont->questowner) != 0)
-	    {
-		obj_from_obj(cont);
-		obj_to_room(cont, ch->in_room);
-	    }
-	}
-    }
+    sacrifice_rescue_claimed( obj, ch->in_room );
 
     if (obj->points > 0 && !IS_NPC(ch) && obj->item_type != ITEM_PAGE)
     {
@@ -1159,6 +1196,40 @@ void do_sacrifice( CHAR_DATA *ch, char *argument )
 }
 
 
+
+/* A potion, scroll or wand casts up to three spells in turn. Any of them
+ * can kill (and extract) the user or the target, or destroy the item or
+ * object target: later spells, and the final extraction, must not touch
+ * what is gone. Membership is checked before any pointer is followed. */
+static bool item_char_here(ROOM_INDEX_DATA *room, CHAR_DATA *who)
+{
+    CHAR_DATA *member;
+    if (room == NULL || who == NULL) return FALSE;
+    for (member = room->people; member != NULL; member = member->next_in_room)
+	if (member == who) return TRUE;
+    return FALSE;
+}
+
+static bool item_obj_here(CHAR_DATA *ch, ROOM_INDEX_DATA *room, OBJ_DATA *obj)
+{
+    OBJ_DATA *held;
+    if (obj == NULL) return FALSE;
+    for (held = ch->carrying; held != NULL; held = held->next_content)
+	if (held == obj) return TRUE;
+    if (room != NULL)
+	for (held = room->contents; held != NULL; held = held->next_content)
+	    if (held == obj) return TRUE;
+    return FALSE;
+}
+
+static bool item_cast_continues(CHAR_DATA *ch, ROOM_INDEX_DATA *room,
+    OBJ_DATA *item, CHAR_DATA *victim, OBJ_DATA *target)
+{
+    return item_char_here(room, ch) && ch->position > POS_DEAD
+	&& item_obj_here(ch, room, item)
+	&& (victim == NULL || item_char_here(room, victim))
+	&& (target == NULL || item_obj_here(ch, room, target));
+}
 
 void do_quaff( CHAR_DATA *ch, char *argument )
 {
@@ -1193,10 +1264,14 @@ void do_quaff( CHAR_DATA *ch, char *argument )
     if (level < 1) level = 1;
     if (level > MAX_SPELL) level = MAX_SPELL;
 
+    ROOM_INDEX_DATA *room = ch->in_room;
     obj_cast_spell( obj->value[1], level, ch, ch, NULL );
-    obj_cast_spell( obj->value[2], level, ch, ch, NULL );
-    obj_cast_spell( obj->value[3], level, ch, ch, NULL );
+    if (item_cast_continues(ch, room, obj, NULL, NULL))
+	obj_cast_spell( obj->value[2], level, ch, ch, NULL );
+    if (item_cast_continues(ch, room, obj, NULL, NULL))
+	obj_cast_spell( obj->value[3], level, ch, ch, NULL );
 
+    if (!item_char_here(room, ch) || !item_obj_here(ch, room, obj)) return;
     extract_obj( obj );
     if (ch->position == POS_FIGHTING) WAIT_STATE(ch, 6 );
     return;
@@ -1249,10 +1324,14 @@ void do_recite( CHAR_DATA *ch, char *argument )
     if (level < 1) level = 1;
     if (level > MAX_SPELL) level = MAX_SPELL;
 
+    ROOM_INDEX_DATA *room = ch->in_room;
     obj_cast_spell( scroll->value[1], level, ch, victim, obj );
-    obj_cast_spell( scroll->value[2], level, ch, victim, obj );
-    obj_cast_spell( scroll->value[3], level, ch, victim, obj );
+    if (item_cast_continues(ch, room, scroll, victim, obj))
+	obj_cast_spell( scroll->value[2], level, ch, victim, obj );
+    if (item_cast_continues(ch, room, scroll, victim, obj))
+	obj_cast_spell( scroll->value[3], level, ch, victim, obj );
 
+    if (!item_char_here(room, ch) || !item_obj_here(ch, room, scroll)) return;
     extract_obj( scroll );
     if (ch->position == POS_FIGHTING) WAIT_STATE(ch, 6 );
     return;
@@ -1296,7 +1375,8 @@ void do_brandish( CHAR_DATA *ch, char *argument )
     {
 	act( "$n brandishes $p.", ch, staff, NULL, TO_ROOM );
 	act( "You brandish $p.",  ch, staff, NULL, TO_CHAR );
-	for ( vch = ch->in_room->people; vch; vch = vch_next )
+	ROOM_INDEX_DATA *brandish_room = ch->in_room;
+	for ( vch = brandish_room->people; vch; vch = vch_next )
 	{
 	    vch_next	= vch->next_in_room;
 
@@ -1337,8 +1417,30 @@ void do_brandish( CHAR_DATA *ch, char *argument )
 	    if (level > MAX_SPELL) level = MAX_SPELL;
 
 	    obj_cast_spell( staff->value[3], level, ch, vch, NULL );
+
+	    /* A cast can kill or move anyone here, the next occupant or the
+	     * wielder included, and can destroy the staff: never walk a
+	     * stale room list. A self or room-wide spell is cast once. */
+	    if ( ch->in_room != brandish_room
+	    ||   get_eq_char( ch, WEAR_HOLD ) != staff
+	    ||   skill_table[sn].target == TAR_IGNORE
+	    ||   skill_table[sn].target == TAR_CHAR_SELF )
+		break;
+	    if ( vch_next != NULL )
+	    {
+		CHAR_DATA *still;
+		for ( still = brandish_room->people; still != NULL && still != vch_next;
+		      still = still->next_in_room )
+		    ;
+		if ( still == NULL )
+		    break;
+	    }
 	}
     }
+
+    /* The staff may have been destroyed or dropped by a spell it cast. */
+    if ( get_eq_char( ch, WEAR_HOLD ) != staff )
+	return;
 
     if ( --staff->value[2] <= 0 )
     {
@@ -1422,7 +1524,11 @@ void do_zap( CHAR_DATA *ch, char *argument )
 	if (level < 1) level = 1;
 	if (level > MAX_SPELL) level = MAX_SPELL;
 
+	ROOM_INDEX_DATA *room = ch->in_room;
 	obj_cast_spell( wand->value[3], level, ch, victim, obj );
+	/* The zap can kill the wielder or destroy the wand. */
+	if ( !item_char_here( room, ch ) || get_eq_char( ch, WEAR_HOLD ) != wand )
+	    return;
     }
 
     if ( --wand->value[2] <= 0 )
@@ -1917,7 +2023,7 @@ void do_activate( CHAR_DATA *ch, char *argument )
     else if ( IS_SET(obj->spectype, SITEM_ACTION))
     {
 	if (IS_NPC(ch)) SET_BIT(ch->act, ACT_COMMANDED);
-	interpret(ch,obj->victpoweron);
+	interpret_as(ch,ch,obj->victpoweron);
 	if (IS_NPC(ch)) REMOVE_BIT(ch->act, ACT_COMMANDED);
 	if (obj->victpoweroff != NULL && str_cmp(obj->victpoweroff,"(null)") &&
     obj->victpoweroff[0] != '\0')
@@ -1930,7 +2036,7 @@ void do_activate( CHAR_DATA *ch, char *argument )
 		if ( victim->in_room == ch->in_room )
 		{
 		    if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-		    interpret(victim,obj->victpoweroff);
+		    interpret_as(ch,victim,obj->victpoweroff);
 		    if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
 		    continue;
 		}

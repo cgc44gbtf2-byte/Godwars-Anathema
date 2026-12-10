@@ -7,6 +7,7 @@ from test_class_layout import ROOT,SRC,make_values
 from test_guardian_lifecycle_catalog import without_guardian_lifecycle_save,without_hybrid_forms_save
 from item_info_source import without_item_info_stage
 from progress_metrics_source import without_progress_metrics_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def once(text,old,new):
     assert text.count(old)==1,repr(old)
@@ -50,9 +51,9 @@ def without_celestial_visibility_stage(text):
 
 class CelestialCatalog(unittest.TestCase):
     def test_both_entire_native_modules_restore_exact_base(self):
-        self.assertEqual(blob(without_celestial_stage((SRC/"classes/monk/monk.c").read_text())),
+        self.assertEqual(blob(without_celestial_stage(sweep_text(SRC/"classes/monk/monk.c"))),
                          "c573750215f15c21be34346aa1afeff2a3918aec")
-        self.assertEqual(blob(without_celestial_visibility_stage((SRC/"handler.c").read_text())),
+        self.assertEqual(blob(without_celestial_visibility_stage(sweep_text(SRC/"handler.c"))),
                          "cd73ac2703176871b2e07bbbecc5c2914a53c4eb")
 
     def test_no_macro_getter_interpreter_or_save_changes(self):
@@ -60,13 +61,13 @@ class CelestialCatalog(unittest.TestCase):
                          ("interp.c","cd18b4a21c44e1c1dc9db1caf42caffd35235c67"),
                          ("act_info.c","d4b24a952210f67fbfadabb480e9908422c72280"),
                          ("save.c","ad40ba98301fc9b515b856771732a7ed27425152")):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             if path=="save.c":
                 text=without_hybrid_forms_save(without_guardian_lifecycle_save(text))
             if path=="merc.h":
                 text=text.replace("    int                 hybrid_forms_present;\n","")
             self.assertEqual(blob(text),sha)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text(ROOT/"deploy/update_compat.json")),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
     def test_rank_cost_and_native_destination_policy(self):

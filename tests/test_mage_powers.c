@@ -78,6 +78,34 @@ void hurt_person(CHAR_DATA *ch, CHAR_DATA *victim, long dam)
     victim->hit -= dam;
 }
 void update_pos(CHAR_DATA *ch) { (void)ch; }
+/* Engine contract: both still share the caster's room. Compare pointers only,
+ * because an extracted NPC above has already been freed. */
+/* No hybrid records exist in this world: only the native class matches. */
+int hybrid_power_parent(const CHAR_DATA *ch, long parent)
+{
+    return ch != NULL && !IS_NPC(ch) && ch->class == parent;
+}
+/* Native fixture: an original Mage's own spheres and resources. */
+long hybrid_power_rank(CHAR_DATA *ch, long parent,
+                       enum hybrid_training_tree tree, size_t i)
+{
+    return ch != NULL && ch->class == parent && tree == HYBRID_TRAIN_SPHERE &&
+        i < 9 ? ch->spheres[i] : 0;
+}
+long hybrid_mage_arete(CHAR_DATA *ch) { return IS_MAGE(ch) ? ch->arete : 0; }
+long *hybrid_mage_quint(CHAR_DATA *ch) { return IS_MAGE(ch) ? ch->quint : NULL; }
+long *hybrid_mage_paradox(CHAR_DATA *ch) { return IS_MAGE(ch) ? &ch->paradox : NULL; }
+long *hybrid_mage_paradox_ward(CHAR_DATA *ch)
+{
+    return IS_MAGE(ch) ? &ch->paradox_ward : NULL;
+}
+bool combat_target_live(CHAR_DATA *ch, CHAR_DATA *victim)
+{
+    if (ch == NULL || ch->in_room == NULL || victim == NULL) return FALSE;
+    for (CHAR_DATA *rch = ch->in_room->people; rch != NULL; rch = rch->next_in_room)
+        if (rch == victim) return TRUE;
+    return FALSE;
+}
 void set_fighting(CHAR_DATA *ch, CHAR_DATA *v) { ch->fighting = v; }
 bool is_same_group(CHAR_DATA *ch, CHAR_DATA *v) { return ch == v; }
 long skill_lookup(const char *s) { (void)s; return 1; }
@@ -223,11 +251,11 @@ static void sphere_help_is_read_only(void)
         before = caster;
         before_pc = caster_pc;
         do_magepowers(&caster, "");
-        assert(strstr(messages, "analyze") == NULL);
         assert(strstr(messages, "frictioncurse") == NULL);
         assert(strstr(messages, ", friction, inferno") != NULL);
+        /* Matter 1 is Analyze. */
         assert(strstr(messages, rank == 1 ?
-            "Matter: no standalone rank-1 command." : "Matter: shatterwall.") != NULL);
+            "Matter: analyze." : "Matter: analyze, shatterwall.") != NULL);
         assert(memcmp(&caster, &before, sizeof(caster)) == 0);
         assert(memcmp(&caster_pc, &before_pc, sizeof(caster_pc)) == 0);
     }

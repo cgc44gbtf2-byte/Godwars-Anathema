@@ -4,10 +4,11 @@ from pathlib import Path
 import unittest
 from inventory_records_source import without_inventory_records_stage
 from test_guardian_lifecycle_catalog import without_hybrid_forms_save
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 class InventoryRecordsCatalog(unittest.TestCase):
     def test_previous_reader_restored_byte_for_byte(self):
-        current=(ROOT/"Genesis/src/save.c").read_text()
+        current=sweep_text(ROOT/"Genesis/src/save.c")
         restored=without_hybrid_forms_save(without_inventory_records_stage(current)).encode()
         baseline="1c5ff3ee70fba7ba639495616599508dcfc6f4b6"
         self.assertEqual(hashlib.sha1(b"blob "+str(len(restored)).encode()+b"\0"+restored).hexdigest(),baseline)

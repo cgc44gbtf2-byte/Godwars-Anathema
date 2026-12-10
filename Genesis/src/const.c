@@ -259,7 +259,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"detect hidden",	99,
 	spell_detect_hidden,	TAR_CHAR_SELF,		POS_STANDING,
 	NULL,			SLOT(44),	 5,	2,
-	"",			"You feel less aware of your suroundings."
+	"",			"You feel less aware of your surroundings."
     },
 
     {
@@ -545,6 +545,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 /*
 * Dragon breath
 */
+    /*
+     * Breath weapons (dragons and mobiles).
+     */
+
     {
 	"acid breath",		LEV_SLE,
 	spell_acid_breath,	TAR_CHAR_OFFENSIVE,	POS_FIGHTING,
@@ -583,6 +587,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 /*
 * Fighter and thief skills.
 */
+    /*
+     * Skills: affect records only, never cast.
+     */
+
     {
 	"hide",			99,
 	spell_null,		TAR_IGNORE,		POS_RESTING,
@@ -600,6 +608,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 /*
 * Spells for mega1.are from Glop/Erkenbrand.
 */
+    /*
+     * Drow crossbow ammunition (item and power use only).
+     */
+
     {
 	"general purpose",	99,
 	spell_general_purpose,	TAR_CHAR_OFFENSIVE,	POS_FIGHTING,
@@ -617,6 +629,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 /*
 * Spells added by KaVir.
 */
+    /*
+     * Summoning, item and quest spells.
+     */
+
     {
 	"guardian",		LEV_SLE,
 	spell_guardian,		TAR_CHAR_DEFENSIVE,	POS_STANDING,
@@ -632,7 +648,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
     },
 
     {
-	"mana",			LEV_SLE,
+	"mana",			99,     /* potions and staves only: free to cast, it refilled mana without limit */
 	spell_mana,		TAR_CHAR_DEFENSIVE,	POS_STANDING,
 	NULL,			SLOT(602),	 0,	12,
 	"",			"!Mana!"
@@ -680,6 +696,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"",			"!InsertPage!"
     },
 
+    /*
+     * Sorcerer colour affects (Sorcerer chants only).
+     */
+
     {
 	"purple sorcery",	99,
 	spell_null,		TAR_IGNORE,		POS_STANDING,
@@ -722,6 +742,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"",			"The black spell on you fades away."
     },
 
+    /*
+     * Class power spells (cast by class commands, not by players).
+     */
+
     {
 	"chaos blast",		99,
 	spell_chaos_blast,	TAR_CHAR_OFFENSIVE,	POS_FIGHTING,
@@ -747,7 +771,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"find familiar",	LEV_SOR,
 	spell_find_familiar,	TAR_IGNORE,		POS_STANDING,
 	NULL,			SLOT(565),	100,	2,
-	"",			""
+	"",			"!Find Familiar!"
     },
 
     {
@@ -806,6 +830,10 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"",			"!Enchant Armor!"
     },
 
+    /*
+     * Class power affects: affect records only, never cast.
+     */
+
     {
 	"whelpsbody",		99,
 	spell_null,		TAR_IGNORE,		POS_STANDING,
@@ -817,7 +845,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
 	"atoningwind",		99,
 	spell_null,		TAR_CHAR_OFFENSIVE,	POS_FIGHTING,
 	&gsn_atoningwind,	SLOT(0),	0,	24,
-	"Atoning Wind",		"The howling winds around you calms down."
+	"Atoning Wind",		"The howling winds around you calm down."
     },
 
     {
@@ -844,7 +872,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
     {    "friction curse",        99,
          spell_null,          TAR_CHAR_OFFENSIVE,      POS_FIGHTING,
          &gsn_friction_curse,     SLOT( 0),        0,      24,
-         "Friction Curse",        "Your motions are no longer being transfered into heat."
+         "Friction Curse",        "Your motions are no longer being transferred into heat."
     },
 
     {    "brittle bones",        99,
@@ -862,7 +890,7 @@ const	struct	skill_type	skill_table	[MAX_SKILL]	=
     {    "mage invis",        99,
          spell_null,          TAR_IGNORE,      POS_STANDING,
          &gsn_mage_invis,     SLOT( 0),        0,      24,
-         "mage invis",        "You no longer block your image from other's minds."
+         "mage invis",        "You no longer block your image from others' minds."
     },
 
     {    "blood potency",     99,

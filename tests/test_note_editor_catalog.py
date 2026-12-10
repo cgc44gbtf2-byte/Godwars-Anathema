@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import unittest
 from note_editor_source import without_note_editor_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
 class NoteEditorCatalog(unittest.TestCase):
@@ -11,7 +12,7 @@ class NoteEditorCatalog(unittest.TestCase):
             ("board.c","31048c14f9e4cc5dce765fcafd4f40b3de793a3d"),
             ("db.c","46ce49b905c599dc11ee841fbae735407e325405"),
         ):
-            data=without_note_editor_stage((SRC/name).read_text()).encode()
+            data=without_note_editor_stage(sweep_text(SRC/name)).encode()
             self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),sha)
     def test_capacity_checked_before_owned_text_is_freed(self):
         text=(SRC/"board.c").read_text().split("void handle_con_note_text",1)[1]

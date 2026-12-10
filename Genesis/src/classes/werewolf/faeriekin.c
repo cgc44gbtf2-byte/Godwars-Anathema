@@ -5,6 +5,7 @@
 #endif
 #include <string.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 #include "classes/werewolf/faeriekin.h"
 
 void do_faeriekin(CHAR_DATA *ch, char *argument)
@@ -18,7 +19,7 @@ void do_faeriekin(CHAR_DATA *ch, char *argument)
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || ch->in_room == NULL)
         return;
 
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
         stc("Huh?\n\r", ch);
         return;

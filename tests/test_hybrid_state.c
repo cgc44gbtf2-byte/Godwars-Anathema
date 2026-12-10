@@ -285,7 +285,7 @@ static size_t owned_count(long parent, enum hybrid_value_kind kind)
         {CLASS_HIGHLANDER, {0,0,0,0,0,1,0,0,0}},
         {CLASS_MAGE,       {0,0,0,3,0,0,0,0,0}},
         {CLASS_MONK,       {0,0,0,0,0,0,0,0,0}},
-        {CLASS_NINJA,      {0,0,0,0,1,0,0,0,0}},
+        {CLASS_NINJA,      {0,0,0,0,1,1,0,0,0}},
         {CLASS_SORCERER,   {0,0,0,0,0,0,0,0,0}},
         {CLASS_VAMPIRE,    {20,0,1,3,1,1,2,1,1}},
         {CLASS_WEREWOLF,   {0,0,0,0,1,0,0,0,0}}
@@ -296,7 +296,7 @@ static size_t owned_count(long parent, enum hybrid_value_kind kind)
     return 0;
 }
 
-static long native_value(enum hybrid_value_kind kind, size_t index)
+static long native_value(long parent, enum hybrid_value_kind kind, size_t index)
 {
     switch (kind) {
     case HYBRID_VALUE_POWER: return player.powers[index];
@@ -304,7 +304,8 @@ static long native_value(enum hybrid_value_kind kind, size_t index)
     case HYBRID_VALUE_GENERATION: return actor.vampgen;
     case HYBRID_VALUE_BRANCH: return player.cland[index];
     case HYBRID_VALUE_RAGE: return player.wolf;
-    case HYBRID_VALUE_SPEED_TIMER: return player.celerity;
+    case HYBRID_VALUE_SPEED_TIMER:
+        return parent == CLASS_NINJA ? player.regenerate : player.celerity;
     case HYBRID_VALUE_BLOOD: return actor.blood[index];
     case HYBRID_VALUE_BEAST: return actor.beast;
     case HYBRID_VALUE_TRUEBEAST: return actor.truebeast;
@@ -345,7 +346,7 @@ static void parent_values(void)
                     int primary_ok = hybrid_parent_value_read(
                         &actor, &state, state.primary_class, kind, slot, &output);
                     assert(primary_ok == (slot < owned_count(state.primary_class, kind)));
-                    assert(output == (primary_ok ? native_value(kind, slot) : -999));
+                    assert(output == (primary_ok ? native_value(state.primary_class, kind, slot) : -999));
                     assert(!hybrid_secondary_value_write(
                         &state, state.primary_class, kind, slot, 1));
                     assert(!memcmp(&prior, &state, sizeof(state)));

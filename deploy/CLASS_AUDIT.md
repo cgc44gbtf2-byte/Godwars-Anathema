@@ -7,7 +7,7 @@ was used. Existing gameplay constants and save-file identifiers are preserved.
 
 ## Native variants and current audit status
 
-The ten base classes remain unchanged. Variants replace selected parent powers,
+The ten original base classes remain unchanged; Fae is an eleventh (docs/FAE.md). Variants replace selected parent powers,
 not the primary class ID or social-clan membership.
 
 | Variant | Entry command for eligible unclassed players | Progression and guide |

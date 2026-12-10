@@ -1,5 +1,20 @@
 #HELPS
 
+0 INDEX TOPICS 'HELP INDEX'~
+Help is grouped by topic.  Type 'help <name>' for any command.
+
+ Getting started -  Newbie, Rules, Summary, Class, Clan, Reqs.
+ Player commands -  commands movement, commands information,
+                    commands communication, commands objects,
+                    commands combat, commands character, commands group,
+                    commands configuration, commands account, commands clan.
+ Class commands -   commands vampire, werewolf, mage, sorcerer, highlander,
+                    drow, ninja, dragon, monk, elementalist; commands shared.
+ Hybrids -          Hybrid, Selfbrid, and 'help <hybrid name>'.
+ Fighting -         Stances, Styles, Pk, Death, Decapitate.
+ Staff -            wizhelp (staff only), OLC.
+~
+
 -1 SUMMARY~
 To access any files on this list, type 'help <name>'.  If you know of any 
 helpfiles we have that aren't linked or in need of updating, or wish to make 
@@ -1049,6 +1064,7 @@ The options are:
 
     ANSI       You view things in colour.
     AUTOEXIT   You automatically see exits.
+    AUTOMAP    You see a map of nearby rooms when you look.
     AUTOFOLLOW You try to follow people who flee.
     AUTOSEARCH You look in corpses after kills.
     BLANK      You have a blank line before your prompt.
@@ -1102,7 +1118,9 @@ Syntax: socials
 AREAS shows you all the areas in the game, with the author's name and the
 levels of the mobs that inhabit that area.
 
-COMMANDS shows you all the (non-social) commands available to you.
+COMMANDS lists the commands you can use, grouped by topic.  Type
+'commands <group>' for one group or 'commands all' for every group.
+Class groups show only for that class.  See HELP INDEX.
 
 SOCIALS shows you all the social commands available to you.
 ~

@@ -6,6 +6,7 @@ import unittest
 from test_class_layout import ROOT,SRC,make_values
 from werewolf_source import without_werewolf_stage
 from quicksand_source import without_quicksand
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def blob(text):
     raw=text.encode()
@@ -22,16 +23,16 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             ("merc.h","e4c0ad5ff0134c020a4bc7fba5ab9fb57d9c7cc8"),
             ("../area/class.hlp","e7b10caec9a78ee7e028e0fb374db4703ed5c83e"),
         ):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             restored=without_invisibility(text)
             self.assertEqual(blob(restored),expected)
             self.assertEqual(without_invisibility(restored),restored)
             self.assertNotEqual(blob(without_invisibility(text+"\n/* mutation */\n")),expected)
-        source=(SRC/"handler.c").read_text()
+        source=sweep_text(SRC/"handler.c")
         self.assertNotEqual(blob(without_invisibility(source.replace(
             "!IS_AFFECTED(ch, AFF_DETECT_INVIS)","IS_AFFECTED(ch, AFF_DETECT_INVIS)",1))),
             "60868b8d703b9a25b19a3b34bbc801792bc28c47")
-        interp=(SRC/"interp.c").read_text()
+        interp=sweep_text(SRC/"interp.c")
         self.assertLess(interp.index('{ "invis",'),interp.index('{ "invisibility",'))
         self.assertIn("tests/test_invisibility",make_values(ROOT,"TESTS"))
 
@@ -45,12 +46,12 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             ("../area/class.hlp","f049922512be296df2fc281728107779c6ecbe48"),
         ):
             with self.subTest(path=path):
-                text=(SRC/path).read_text()
+                text=sweep_text(SRC/path)
                 restored=without_wrath(text)
                 self.assertEqual(blob(restored),expected)
                 self.assertEqual(without_wrath(restored),restored)
                 self.assertNotEqual(blob(without_wrath(text+"\n/* mutation */\n")),expected)
-        source=(SRC/"classes/werewolf/wwtribe.c").read_text()
+        source=sweep_text(SRC/"classes/werewolf/wwtribe.c")
         with self.assertRaises(AssertionError):
             without_wrath(source.replace("victim->hitroll < LONG_MIN + rank",
                                          "victim->hitroll < LONG_MIN",1))
@@ -65,12 +66,12 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             ("../area/class.hlp","d4cbeb38484cb6a33a3acf7c4af110475b4c4eb6"),
         ):
             with self.subTest(path=path):
-                text=(SRC/path).read_text()
+                text=sweep_text(SRC/path)
                 restored=without_reach(text)
                 self.assertEqual(blob(restored),expected)
                 self.assertEqual(without_reach(restored),restored)
                 self.assertNotEqual(blob(without_reach(text+"\n/* mutation */\n")),expected)
-        source=(SRC/"classes/werewolf/wwtribe.c").read_text()
+        source=sweep_text(SRC/"classes/werewolf/wwtribe.c")
         with self.assertRaises(AssertionError):
             without_reach(source.replace("safe = is_safe(ch, victim);",
                                          "safe = FALSE;",1))
@@ -86,12 +87,12 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             ("merc.h","bae3d92e26d1d41b41d76764e07b5538722388b7"),
         ):
             with self.subTest(path=path):
-                text=(SRC/path).read_text()
+                text=sweep_text(SRC/path)
                 old=without_quicksand(text)
                 self.assertEqual(blob(old),expected)
                 self.assertEqual(without_quicksand(old),old)
                 self.assertNotEqual(blob(without_quicksand(text+"\n/* mutation */\n")),expected)
-        source=(SRC/"classes/werewolf/wwtribe.c").read_text()
+        source=sweep_text(SRC/"classes/werewolf/wwtribe.c")
         with self.assertRaises(AssertionError):
             without_quicksand(source.replace("victim->quicksand_timer = 20;",
                                              "victim->quicksand_timer = 200;",1))
@@ -113,7 +114,7 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             ("classes/hybrid/training.c","4646c2494470f6427efbba6da69752b32590c2a2"),
             ("interp.c","cd18b4a21c44e1c1dc9db1caf42caffd35235c67"),
             ("merc.h","3b098a58b44542ce99b83b66d9ea780932642300")):
-            restored=without_werewolf_stage((SRC/path).read_text())
+            restored=without_werewolf_stage(sweep_text(SRC/path))
             if path=="interp.c":
                 from reader_fields_source import without_reader_fields_stage
                 restored=without_reader_fields_stage(restored)
@@ -142,9 +143,9 @@ class WerewolfCommandsCatalog(unittest.TestCase):
         self.assertNotIn("ch->mkill -=",native)
 
     def test_shift_is_real_dispatch_without_extra_form_permissions(self):
-        self.assertRegex((SRC/"interp.c").read_text(),
+        self.assertRegex(sweep_text(SRC/"interp.c"),
                          r'"shift",\s*do_shift,\s*POS_FIGHTING,\s*LEV_AWA')
-        text=(SRC/"classes/werewolf/instincts.c").read_text().split(
+        text=sweep_text(SRC/"classes/werewolf/instincts.c").split(
             "void do_shift(",1)[1]
         self.assertIn('do_rage(ch,"")',text)
         self.assertIn('do_calm(ch,"")',text)
@@ -163,12 +164,13 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             missing.update(fn for fn in re.findall(
                 r"^void\s+(do_\w+)\s*\(",path.read_text(),re.M)
                 if fn not in entries)
-        self.assertEqual(missing,{"do_mastery"})
+        # Silver Fangs 5 Mastery is registered with an action allowlist.
+        self.assertEqual(missing,set())
         menu=(SRC/"classes/werewolf/werewolf.c").read_text().split(
             "void do_wwpowers(",1)[1].split("void do_gifts(",1)[0]
         for label in ("Quicksand","Lycaon","Screamgaia",
                       "Reach","Wrath",
-                      "Mastery[unavailable]","Invisibility",
+                      "Mastery","Invisibility",
                       "Totemgift"):
             self.assertIn(label,menu)
         for label in ("Spiritward","Reshapeobject","Spiritguardian","Halosun","Formillusion",
@@ -233,7 +235,7 @@ class WerewolfCommandsCatalog(unittest.TestCase):
             if label==".\\n\\r" or "[" in label:continue
             words=label.split(":")[-1].strip().split()
             if words:active.append(words[0].casefold())
-        self.assertEqual(len(active),66)
+        self.assertEqual(len(active),67)
         self.assertEqual(len(set(active)),len(active))
 
 if __name__=="__main__":

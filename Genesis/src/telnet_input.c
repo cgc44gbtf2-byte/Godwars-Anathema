@@ -119,6 +119,18 @@ void telnet_snoop_output(DESCRIPTOR_DATA *d, const unsigned char *bytes, size_t 
         target->outtop = target->outsize; /* Defer close to its output owner. */
 }
 
+/* Collect one subnegotiation's bytes, bounded. A longer one is dropped
+ * whole: half a message is never parsed. */
+static void subnegotiation_byte(DESCRIPTOR_DATA *d, unsigned char c)
+{
+    if (d->gmcp_in_skip) return;
+    if (d->gmcp_in_len < 0 || (size_t)d->gmcp_in_len >= sizeof(d->gmcp_in) - 1) {
+        d->gmcp_in_skip = TRUE;
+        return;
+    }
+    d->gmcp_in[d->gmcp_in_len++] = c;
+}
+
 /* Incremental RFC 854 framing, including binary/NUL-containing subnegotiation.
  * GMCP is negotiated separately; other unsupported options are declined.
  * The socket reader separately bounds total raw bytes processed per tick. */
@@ -144,7 +156,11 @@ bool telnet_input(DESCRIPTOR_DATA *d, const unsigned char *bytes, size_t count)
                 d->telnet_verb = c;
                 continue;
             }
-            if (c == TN_SB) d->telnet_state = TELNET_SUBNEGOTIATION;
+            if (c == TN_SB) {
+                d->telnet_state = TELNET_SUBNEGOTIATION;
+                d->gmcp_in_len = 0;
+                d->gmcp_in_skip = FALSE;
+            }
             if (c != TN_IAC) continue; /* Includes GA, NOP and bare SE. */
             break; /* Escaped IAC data; legacy ASCII canonicalization applies. */
         case TELNET_OPTION: {
@@ -163,9 +179,14 @@ bool telnet_input(DESCRIPTOR_DATA *d, const unsigned char *bytes, size_t count)
         }
         case TELNET_SUBNEGOTIATION:
             if (c == TN_IAC) d->telnet_state = TELNET_SUBNEGOTIATION_COMMAND;
+            else subnegotiation_byte(d, c);
             continue;
         case TELNET_SUBNEGOTIATION_COMMAND:
             d->telnet_state = c == TN_SE ? TELNET_DATA : TELNET_SUBNEGOTIATION;
+            if (c == TN_IAC) subnegotiation_byte(d, c);   /* Escaped 255. */
+            else if (c == TN_SE && !d->gmcp_in_skip && d->gmcp_in_len > 0 &&
+                     d->gmcp_in[0] == GMCP_OPTION)
+                gmcp_receive(d, d->gmcp_in + 1, (size_t)d->gmcp_in_len - 1);
             continue;
         default:
             return FALSE;

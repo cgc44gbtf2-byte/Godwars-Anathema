@@ -10,8 +10,8 @@ bool guardian_eligible(CHAR_DATA *ch)
 {
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return FALSE;
     /* Original-class grants survive an unavailable/rejected secondary bank. */
-    if (IS_VAMPIRE(ch) && get_disc(ch, DISC_NECROMANCY) >= 4) return TRUE;
-    if (IS_WEREWOLF(ch) && get_tribe(ch, TRIBE_CHILDREN_OF_GAIA) >= 4) return TRUE;
+    if (VAMP_PARENT(ch) && get_disc(ch, DISC_NECROMANCY) >= 4) return TRUE;
+    if (hybrid_power_parent(ch, CLASS_WEREWOLF) && get_tribe(ch, TRIBE_CHILDREN_OF_GAIA) >= 4) return TRUE;
     return hybrid_power_parent(ch, CLASS_MONK) &&
         hybrid_power_rank(ch, CLASS_MONK, HYBRID_TRAIN_MONK, MONK_MANTRA) >= 6;
 }

@@ -32,6 +32,13 @@
 #include <time.h>
 #include <limits.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
+
+/* The acting Ninja parent's own Ki and Harakiri: native fields for an original
+ * Ninja, the hybrid record for a secondary. Only used after the
+ * hybrid_power_parent(ch, CLASS_NINJA) gate, so the pointer is never NULL. */
+#define NINJA_KI_OF(ch)       (*hybrid_ninja_field((ch), NINJA_KI))
+#define NINJA_HARAKIRI_OF(ch) (*hybrid_ninja_field((ch), NINJA_HARAKIRI))
 
 void do_principles( CHAR_DATA *ch, char *argument )
 {
@@ -192,13 +199,13 @@ void do_michi( CHAR_DATA *ch, char *argument )
         stc("Nightstalkers cannot enter Michi.\n\r", ch);
         return;
     }
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_SORA) < 1)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_SORA) < 1)
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->ninja[NINJA_KI] < 100)
+    if (NINJA_KI_OF(ch) < 100)
     {
 	stc("But you don't have enough Ki to perform the michi.\n\r", ch);
 	return;
@@ -207,8 +214,8 @@ void do_michi( CHAR_DATA *ch, char *argument )
     stc("You are gifted positive energy while performing the michi.\n\r", ch);
     act("$n is gifted positives energy while performing the michi.", ch, NULL, NULL, TO_ROOM);
 
-    ch->pcdata->wolf = get_ninja(ch, NINJA_SORA) * 25;
-    ch->pcdata->ninja[NINJA_KI] -= 100;
+    *hybrid_ninja_michi(ch) = hybrid_ninja_rank(ch, NINJA_SORA) * 25;
+    NINJA_KI_OF(ch) -= 100;
 
     if (ch->position == POS_FIGHTING) WAIT_STATE(ch, 12);
 
@@ -218,7 +225,7 @@ void do_michi( CHAR_DATA *ch, char *argument )
 void do_kakusu( CHAR_DATA *ch, char *argument )
 {
     const long shadow_cost = IS_NIGHTSTALKER(ch) ? 60 : 20;
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_SORA) < 6)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_SORA) < 6)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -232,7 +239,7 @@ void do_kakusu( CHAR_DATA *ch, char *argument )
     }
     else
     {
-if (ch->pcdata->ninja[NINJA_KI] < shadow_cost)
+if (NINJA_KI_OF(ch) < shadow_cost)
 	{
 	    stc("You don't have enough Ki.\n\r", ch);
 	    return;
@@ -240,7 +247,7 @@ if (ch->pcdata->ninja[NINJA_KI] < shadow_cost)
 	stc("You disappear into the shadows.\n\r", ch);
 	act("$n disappears into the shadows.", ch, NULL, NULL, TO_ROOM);
 	SET_BIT(ch->affected_by, AFF_KAKUSU);
-ch->pcdata->ninja[NINJA_KI] -= shadow_cost;
+NINJA_KI_OF(ch) -= shadow_cost;
 	WAIT_STATE(ch, 12);
     }
     return;
@@ -253,7 +260,7 @@ void do_bomuzite( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg1);
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_SORA) < 8)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_SORA) < 8)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -267,7 +274,7 @@ void do_bomuzite( CHAR_DATA *ch, char *argument )
 
     if (is_safe(ch, victim)) return;
 
-    if (ch->pcdata->ninja[NINJA_KI] < 20)
+    if (NINJA_KI_OF(ch) < 20)
     {
 	stc("You need 20 Ki.\n\r", ch);
 	return;
@@ -276,7 +283,7 @@ void do_bomuzite( CHAR_DATA *ch, char *argument )
     act("You toss your bomb onto the floor and put $N to sleep.", ch, NULL, victim, TO_CHAR);
     act("$n tosses a bomb onto the floor.  You feel sleepy.", ch, NULL, victim, TO_VICT);
     victim->position = POS_SLEEPING;
-    ch->pcdata->ninja[NINJA_KI] -= 20; 
+    NINJA_KI_OF(ch) -= 20; 
     WAIT_STATE(ch, 8);
 
     return;
@@ -289,7 +296,7 @@ void do_mizotamouyo( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_SORA) < 10)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_SORA) < 10)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -323,12 +330,12 @@ void do_mizotamouyo( CHAR_DATA *ch, char *argument )
 
     if (IS_AFFECTED(ch, AFF_KAKUSU))
     {
-	if (ch->pcdata->ninja[NINJA_KI] < 20)
+	if (NINJA_KI_OF(ch) < 20)
 	{
 	    stc("You have run out of Ki and are forced out of the shadows.\n\r", ch);
 	    REMOVE_BIT(ch->affected_by, AFF_KAKUSU);
 	}
-	else ch->pcdata->ninja[NINJA_KI] -= 20;
+	else NINJA_KI_OF(ch) -= 20;
     }
 
     if (!IS_AFFECTED(ch, AFF_KAKUSU)) act("$n dissipates into the shadows, slowly vanishing from sight.", ch, NULL, NULL, TO_ROOM);
@@ -349,7 +356,7 @@ void do_mienaku( CHAR_DATA *ch, char *argument )
     EXIT_DATA *pexit;
     long attempt,door;
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_CHIKYU) < 1)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_CHIKYU) < 1)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -361,7 +368,7 @@ void do_mienaku( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (ch->pcdata->ninja[NINJA_KI] < 20)
+    if (NINJA_KI_OF(ch) < 20)
     {
 	stc("You don't have enough Ki.\n\r", ch);
 	return;
@@ -383,7 +390,7 @@ void do_mienaku( CHAR_DATA *ch, char *argument )
     was_in = ch->in_room;
 
     stc("You move to vanish from combat!\n\r", ch);
-    ch->pcdata->ninja[NINJA_KI] -= 20;
+    NINJA_KI_OF(ch) -= 20;
 
     for (attempt =  0; attempt < 6; attempt++)
     {
@@ -416,26 +423,34 @@ void do_mienaku( CHAR_DATA *ch, char *argument )
 
 void do_orimasu( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_CHIKYU) < 4)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_CHIKYU) < 4)
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->regenerate > 4)
+    /* A secondary's regeneration is its own timer; pcdata->regenerate also
+     * drives a Vampire original's blood-fuelled regeneration. */
+    if ((IS_NINJA(ch) ? ch->pcdata->regenerate
+                      : hybrid_speed_timer(ch, CLASS_NINJA)) > 4)
     {
 	stc("You are already regenerating.\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->ninja[NINJA_KI] < 50)
+    if (NINJA_KI_OF(ch) < 50)
     {
 	stc("You need 50 Ki.\n\r", ch);
 	return;
     }
 
-    ch->pcdata->ninja[NINJA_KI] -= 50;
-    ch->pcdata->regenerate = 10;
+    if (!IS_NINJA(ch) && !hybrid_speed_timer_set(ch, CLASS_NINJA, 10))
+    {
+	stc("Your focus slips; nothing happens.\n\r", ch);
+	return;
+    }
+    NINJA_KI_OF(ch) -= 50;
+    if (IS_NINJA(ch)) ch->pcdata->regenerate = 10;
     stc("You begin regenerating yourself.\n\r", ch);
     return;
 }
@@ -448,7 +463,7 @@ void do_tsumazuku( CHAR_DATA *ch, char *argument )
 
     argument = one_argument(argument, arg);
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_CHIKYU) < 8)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_CHIKYU) < 8)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -488,13 +503,13 @@ void do_tsumazuku( CHAR_DATA *ch, char *argument )
 void do_harakiri( CHAR_DATA *ch, char *argument )
 {
     int hara = 25;
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_CHIKYU) < 10)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_CHIKYU) < 10)
     {
 	stc("Huh?\n\r", ch);
 	return;
     }
 
-    if (ch->pcdata->ninja[NINJA_HARAKIRI] > 0)
+    if (NINJA_HARAKIRI_OF(ch) > 0)
     {
 	stc("You are still under the influence of the last blood ritual you performed.\n\r", ch);
 	return;
@@ -509,7 +524,7 @@ void do_harakiri( CHAR_DATA *ch, char *argument )
         long duration = 25 + ch->hit / 2000 + ch->mana / 5000;
         ch->hit /= 2;
         ch->mana /= 2;
-        ch->pcdata->ninja[NINJA_HARAKIRI] =
+        NINJA_HARAKIRI_OF(ch) =
             duration > INT_MAX ? INT_MAX : duration;
         stc("Your blood ritual sacrifices half your current HP and Mana.\n\r", ch);
         act("$n cuts $s finger and invokes the power of HaraKiri.", ch, NULL, NULL, TO_ROOM);
@@ -527,7 +542,7 @@ void do_harakiri( CHAR_DATA *ch, char *argument )
 
     ch->hit = ch->max_hit / 20;
     ch->mana = ch->max_mana / 20;
-    ch->pcdata->ninja[NINJA_HARAKIRI] = hara;
+    NINJA_HARAKIRI_OF(ch) = hara;
 
     stc("You invoke the strength of your blood through ritual purification!\n\r", ch);
     act("$n cuts $s finger and bleeds profusely.", ch, NULL, NULL, TO_ROOM);
@@ -537,9 +552,17 @@ void do_harakiri( CHAR_DATA *ch, char *argument )
 
 void do_tsume( CHAR_DATA *ch, char *argument )
 {
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_NINGENNO) < 1)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_NINGENNO) < 1)
     {
 	stc("Huh?\n\r", ch);
+	return;
+    }
+
+    /* Vampire and Werewolf claws use the same flag; a secondary Ninja never
+     * toggles an original's own claws. */
+    if (!IS_NINJA(ch) && (IS_VAMPIRE(ch) || IS_WEREWOLF(ch)))
+    {
+	stc("Your own claws already serve you; tsume would add nothing.\n\r", ch);
 	return;
     }
 
@@ -564,7 +587,7 @@ void do_shuurai( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_NINGENNO) < 4)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_NINGENNO) < 4)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -608,7 +631,7 @@ void do_hakunetsu( CHAR_DATA *ch, char *argument )
 
     one_argument(argument, arg);
 
-    if (!IS_NINJA(ch) || get_ninja(ch, NINJA_NINGENNO) < 10)
+    if (!hybrid_power_parent(ch, CLASS_NINJA) || hybrid_ninja_rank(ch, NINJA_NINGENNO) < 10)
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -635,7 +658,7 @@ void do_hakunetsu( CHAR_DATA *ch, char *argument )
 
     if (is_safe(ch, victim)) return;
 
-    if (!IS_AFFECTED(ch, AFF_KAKUSU) && get_ninja(ch, NINJA_SORA) >= 6 && ch->pcdata->ninja[NINJA_KI] >= 20) 
+    if (!IS_AFFECTED(ch, AFF_KAKUSU) && hybrid_ninja_rank(ch, NINJA_SORA) >= 6 && NINJA_KI_OF(ch) >= 20) 
 	do_kakusu(ch, "");
     one_hit(ch, victim, TYPE_PIERCE, "backstab");
     WAIT_STATE(ch, 12);

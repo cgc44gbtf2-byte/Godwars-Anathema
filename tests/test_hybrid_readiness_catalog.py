@@ -4,6 +4,7 @@ import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_hybrid_vision_catalog import without_vision_info_adapter
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class HybridReadinessCatalog(unittest.TestCase):
@@ -12,7 +13,7 @@ class HybridReadinessCatalog(unittest.TestCase):
             "style.c": "28df6f81834a829e35677728c66d274ed6897fb0",
             "stance.c": "ef4bba8581d1184d3e6a858448e0d6aa6ac46e42",
         }.items():
-            data = (SRC / name).read_bytes()
+            data = sweep_bytes(SRC / name)
             self.assertEqual(hashlib.sha1(b"blob " + str(len(data)).encode() +
                                          b"\0" + data).hexdigest(), expected)
 
@@ -28,7 +29,7 @@ class HybridReadinessCatalog(unittest.TestCase):
         self.assertIn("_Static_assert", text)
 
     def test_preview_stays_disabled(self):
-        text = (SRC / "classes/hybrid/selfbrid.c").read_text()
+        text = sweep_text(SRC / "classes/hybrid/selfbrid.c")
         self.assertEqual(text.count("hybrid_readiness_show(ch)"), 1)
         self.assertIn("conversion is not enabled", text)
         self.assertNotRegex(text, r"\b(?:hybrid_player_attach|hybrid_player_commit|"
@@ -104,11 +105,11 @@ class HybridReadinessCatalog(unittest.TestCase):
             self.assertIn(token,test)
 
     def test_help_does_not_rewrite_world_or_existing_topics(self):
-        text = (SRC / "classes/hybrid/help.c").read_text()
+        text = sweep_text(SRC / "classes/hybrid/help.c")
         self.assertNotRegex(text, r"\b(?:fopen|fwrite|rename|free_string|str_dup|"
                             r"alloc_perm|number_range|WAIT_STATE|SET_BIT)\s*\(")
         self.assertNotRegex(text, r"(?:pHelp->|help_first\s*=|help_last\s*=)")
-        native = without_vision_info_adapter((SRC / "act_info.c").read_text())
+        native = without_vision_info_adapter(sweep_text(SRC / "act_info.c"))
         native = native.replace('#include "classes/hybrid/hybrid.h"\n', "")
         native = native.replace("hybrid_help_parent_links(ch, pHelp->keyword);\n", "")
         native = native.replace("    if (hybrid_help_topic(ch, argall)) return;\n", "")
@@ -119,9 +120,9 @@ class HybridReadinessCatalog(unittest.TestCase):
         self.assertIn("Genesis/src/classes/hybrid/help.c", make_values(ROOT, "ENGINE_SOURCES"))
 
     def test_book_policy_does_not_enable_readonly_conversion(self):
-        text = (SRC / "classes/hybrid/help.c").read_text()
+        text = sweep_text(SRC / "classes/hybrid/help.c")
         self.assertIn("native command gates remain. Conversion is disabled.", text)
-        tests = (ROOT / "tests/test_hybrids.c").read_text()
+        tests = sweep_text(ROOT / "tests/test_hybrids.c")
         for fragment in ("cap == 6", "cap == 4", "cap == 3", "rows == 90",
                          "CUSTOM HYBRID HELP TAKES PRIORITY", "cosmetics();", "help_topics();"):
             self.assertIn(fragment, tests)

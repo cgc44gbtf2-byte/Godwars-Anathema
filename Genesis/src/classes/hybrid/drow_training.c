@@ -26,7 +26,13 @@ static const struct drow_utility utilities[] = {
     {"spidereyes",DROW_EYES,7500},
     {"poisonimmunity",DROW_PIMM,5000},
     {"blindfight",DROW_BFIGHT,5000},
-    {"toughness",DROW_TOUGH,8000}
+    {"toughness",DROW_TOUGH,8000},
+    /* Completed with the secondary Drow stage (same DP as native prayer). */
+    {"spiderbite",DROW_BITE,7500},
+    {"dualwield",DROW_DUALWIELD,10000},
+    {"summonspider",DROW_SPIDER,8000},
+    {"skipdisc",DROW_SKIP,5000},
+    {"might",DROW_MIGHT,8000}
 };
 
 static int word(const char **input,char out[32])
@@ -52,10 +58,10 @@ static const struct drow_utility *find_utility(const char *name)
 
 static void usage(CHAR_DATA *ch)
 {
-    send_to_char("Use: selfbrid drow | selfbrid drow <attunement|faeriefire|acidbolt|llothsweb|darkness|darkvision|readaura|heighten|spidereyes|poisonimmunity|blindfight|toughness|speed>\n\r"
-        "Learn an integrated power: selfbrid drow <power> learn; Speed: selfbrid drow speed learn\n\r"
+    send_to_char("Use: selfbrid drow | selfbrid drow <attunement|faeriefire|acidbolt|llothsweb|darkness|darkvision|readaura|heighten|spidereyes|poisonimmunity|blindfight|toughness|spiderbite|dualwield|summonspider|skipdisc|might|speed>\n\r"
+        "Learn a power: selfbrid drow <power> learn; Speed: selfbrid drow speed learn\n\r"
         "Globe of Darkness: globedarkness (500 DP to activate, 150 DP per upkeep tick).\n\r"
-        "Other secondary Drow powers are not available yet; conversion remains disabled.\n\r",
+        "Every native prayer power is available, at the native DP price.\n\r",
         ch);
 }
 

@@ -1,7 +1,7 @@
 #HELPS
 
 0 Classes~
-There are 10 available classes.  For more information on an individual class,
+There are 11 available classes.  For more information on an individual class,
 refer to the help file(help dragon, help drow, etc...).  If you need to know
 anything not listed in these files, ask an experienced player or an imm.
 To be classes, simply type autoclass.
@@ -9,6 +9,7 @@ To be classes, simply type autoclass.
 Dragon       - Mythical beasts who soar through the sky.
 #PDrow#n         - Cruel masters of the underdark.
 #cElementalist#n - Instinctive users of natural magics.
+#gFae#n          - Winged children of the elements behind a glamour.
 #CHighlander#n   - Immortal blademasters...of death! (*gasp*)
 #pMage#n         - WoD mages, spheres, paradox, and all.
 #7Monk#n         - Devout practioners of unarmed combat.
@@ -26,6 +27,7 @@ After you get the reqs listed here, type autoclass to class.
 Dragon:       4 Str, 1 Dex, 3 Con, 2 Int, 2 Wis
 #PDrow#n:         2 Str, 4 Dex, 1 Con, 3 Int, 2 Wis
 #cElementalist#n: 2 Str, 1 Dex, 2 Con, 3 Int, 4 Wis
+#gFae#n:          2 Str, 3 Dex, 2 Con, 2 Int, 3 Wis
 #CHighlander#n:   4 Str, 2 Dex, 3 Con, 1 Int, 2 Wis
 #LSorcerer#n:     2 Str, 2 Dex, 1 Con, 4 Int, 3 Wis
 #7Monk#n:         2 Str, 3 Dex, 2 Con, 1 Int, 4 Wis
@@ -39,28 +41,43 @@ Related Helps: Class, and 'help <class name>'.
 
 0 Clans Clan~
 Use clan info and clan roster [page] for current managed membership/roles.
-Staff can create or adopt a managed clan for any of the ten classes.
-The historical lineage list below is not a current membership roster, and
-not every listed lineage is selectable. See help leaders.
+Staff can create or adopt a managed clan for any of the eleven classes.
+Every class has clans; each is chosen at autoclass (see help autoclass) and
+has its own help.  Highlanders, Gargoyles and Nightstalkers are hired as
+mercenaries (help mercenary).
+See help leaders.
 
-#PDrow#n:
-    DeVir, Arabani, Azuviir*, Baenrae
-#pMage#n:
-    See help mageclans.
-#7Monk#n:
+#PDrow#n houses (help houses):
+    DeVir, Arabani, Azuviir, Baenrae, Oblodra, Xorlarrin
+#7Monk#n orders (help 'monk orders'):
     Shar, Marduk, Heaven
-#0Ninja#n:
-    Isobe, Nishi, Mudevi, Kotaro
-#rVampire#n:
+#0Ninja#n clans (help 'ninja clans'):
+    Bishamon, Hotei, Jurojin, Mudevi, Kotaro
+#LSorcerer#n orders, by main colour (help 'sorcerer orders'):
+    Purple, Red, Blue, Green, Yellow and Black Order
+#cElementalist#n circles, by element (help circles):
+    Fire, Water, Earth, Wind, the Sun, the Moon, Time and Infinity
+#CHighlander#n:
+    No clans; hired by other clans as mercenaries (help mercenary).
+#rVampire#n (one clan per main discipline; see help clandisc):
 #l Camarilla#n:
-    Ventrue, Nosferatu, Brujah
+    Ventrue, Nosferatu, Brujah, Malkavian, Toreador, Tremere
 #R Sabbat#n: 
-    Panders, Lasombra, Tzimisce
+    Serpents of the Light, Lasombra, Tzimisce, Ahrimanes
 #C Independent#n: 
-    Assamite, Gangrel
+    Assamite, Gangrel, Ravnos, Giovanni, Salubri, Daughters of Cacophony
+#oWerewolf#n (the chosen tribe gift is the clan; see help tribes):
+    Black Furies, Bone Gnawers, Children of Gaia, Fianna, Get of Fenris,
+    Glass Walkers, Red Talons, Shadow Lords, Silent Striders, Silver Fangs,
+    Stargazers, Uktena, Wendigos
+#gFae#n:
+    Fire Court, Ice Court, Lightning Court (see help fae)
+#pMage#n (the focus sphere names the clan):
+    See help mageclans.
+Dragon (the colour is the clan):
+    Bronze, Red, Blue, Silver, Gold, Black (see help dragons)
 
-* - This clan has a helpfile.
-Related Helps: Class, Leaders, Mageclans, 'help <class name>', and 'help <clan name>'.
+Related Helps: Class, Leaders, Mageclans, Mercenary, 'help <class name>', and 'help <clan name>'.
 ~
 
 0 Leaders~
@@ -73,7 +90,7 @@ Current managed roles are stored in the live clan registry:
 Authorized members use clan invite, promote, demote, kick or transfer.
 Invitation acceptance is named: clan accept <inviter>.
 Staff use clanadmin to create/adopt and administer managed class clans.
-All ten classes can use this management, including Elementalist and Sorcerer.
+All eleven classes can use this management, including Fae, Elementalist and Sorcerer.
 Managed roles are separate from legacy class-power/generation titles; gaining
 a managed role does not automatically grant a class power or staff level.
 
@@ -103,6 +120,7 @@ Dragon Abilities
  Age       - Dragons gain power and strength as they grow older.
  Powers    - As they age, Dragons can gain access to a variety of powers.
  Types     - Dragons come in a variety of types, each with its own breath weapon.
+             Bronze, Red, Blue, Silver, Gold or Black: autoclass dragon <colour>.
  Morph     - Dragons can shift into and out of Human form at will.
  Telepathy - Dragons are able to communicate with each other through telepathy.
 
@@ -153,8 +171,9 @@ Drow Powers
       No quest, gold or primal charge. Shooting costs 500 DP and one bolt.
   Meditate - Drow have enhanced healing while meditating.
   Drowupkeep - Displays known and active powers.
+  Houses     - Every Drow may belong to a house; see help houses.
 
-Related Helps: Prayer, and Class.
+Related Helps: Prayer, Houses, and Class.
 ~
 
 0 Prayer~
@@ -181,6 +200,51 @@ Related Helps: Drow.
 ~
 
 
+0 Fae Faes Faerie 'Fae Courts' Courts~
+The Fae hide behind a glamour of humankind.  Released, they are winged,
+horned and clawed, and they command the elements.  They train two paths
+with primal: Elemental Attack and Elemental Defence, each up to 10, at
+10 x the next rank in primal (faepower attack, faepower defence).
+
+Elemental Attack:
+ 1 Trueform     - Release or restore the glamour.  +150 hit/damroll, +200 armor,
+                  claws, fangs and nightsight while released.
+ 2 Wing Slice   - Slash a foe with your wings (wingslice <target>).
+ 3-5 Faestorm   - In trueform and in battle.  Your court's storm opens at 3,
+                  the other two at 4 and 5 (see Courts below).
+                  fire sets foes ablaze, ice freezes them for a moment, and
+                  lightning strikes fiercest.
+ 7 Soar         - In trueform, fly to a player who allows summoning.
+ 8 Wail         - A wail that tears the mind, and may break michi or the
+                  wolf.
+ 9 Bloodpact    - With Defence 9, offer fae blood to a classless avatar.
+
+Elemental Defence:
+ Each rank turns aside 2% of damage and of magic.
+ 1 Earthshield  - Toggle earth magic for another 10%.
+
+Other commands:
+ faepower      - Shows and trains your paths.
+ faeequipment  - Creates fae relics (crown, cape, talisman, pendant,
+                 rapier).  Costs 400qp and 100 primal.
+ windwhisper   - The Fae channel.
+ scry, readaura - The wind carries far-off sights to every Fae.
+ upkeep        - Shows your active fae powers.
+
+Courts (clans), each sworn to a main faestorm:
+ #RFire Court#n      - fire at Attack 3, then ice 4, lightning 5.
+ #CIce Court#n       - ice at Attack 3, then fire 4, lightning 5.
+ #yLightning Court#n - lightning at Attack 3, then fire 4, ice 5.
+ The court's own storm strikes half again as hard, with a higher cap.
+
+To join, type 'autoclass fae <fire|ice|lightning>', or accept a bloodpact
+from an elder Fae (you join their court).  A Fae without a court chooses
+one once with 'faepower court <fire|ice|lightning>'.
+The Fae cannot be part of a hybrid (selfbrid) build.
+
+Related Helps: Class, and Reqs.
+~
+
 0 Elementalists~
 Called everything from geomancers to wizards, these men and women have devoted 
 their lives in learning how to channel the raw energy of the universe and 
@@ -206,8 +270,9 @@ Elementalist Commands:
  upkeep      - Displays what abilities are currently active.
  elemarmor   - Creates class relics.  Costs 400qp and 100 primal.
  spiritspeak - The Elementalist channel
+ circles     - Every Elementalist may join an element's circle; help circles.
 
-Related Helps: Elements, Elements2, and Class.
+Related Helps: Elements, Elements2, Circles, and Class.
 ~
 
 0 Elements~
@@ -280,8 +345,10 @@ each other.  Practiced with their chosen weapons, they are the weapon masters.
            - Reforges a weapon into a katana. <forge (weapon)>
 * Where    - Highlanders can make better use of the where command to track
               people they can't see.
+* Mercenary - Highlanders have no clans; other clans hire them as
+              mercenaries (help mercenary).
 
-Related Helps: Highabil, and Class.
+Related Helps: Highabil, Mercenary, and Class.
 ~
 
 0 Highabil~
@@ -376,10 +443,10 @@ Related Helps: Mage, and Quintessence.
 
 0 Correspondencesphere~
 Level 1: Allows spells to target the caster.
-Level 2: Allows spels to target others in the same room.
+Level 2: Allows spells to target others in the same room.
 Level 4: Rift: A travel power which creates a portal that has a duration based on the amount of quintessence used.
 	Syntax: rift (target) (quintessence)
-Level 5: Alows spells to target other in the same area.
+Level 5: Allows spells to target others in the same area.
 
 Related Helps: Mages, and Spheres.
 ~
@@ -388,9 +455,9 @@ Related Helps: Mages, and Spheres.
 Level 1: Detect Weakness: Break/Damcap bonuses (auto)
 Level 2: Beginner's Luck: Allows the caster to hit automaticly the first attacks in the next combat.
 	Syntax: beginnersluck (quintessence)
-Level 4: Brittle Bones: Cuts through the opponents soak for a number of attacks.
+Level 3: Brittle Bones: Cuts through the opponents soak for a number of attacks.
 	Syntax: brittlebones (target) (quintessence)
-Level 5: Mutate Ephemera: Paralized the opponent, and twists fate to send their attacks back against them.
+Level 5: Mutate Ephemera: Paralyzes the opponent, and twists fate to send their attacks back against them.
 	Syntax: mutateephemera (target) (quintessence)
 
 Related Helps: Mages, and Spheres.
@@ -401,8 +468,8 @@ Level 1: Nightsight: Gives nightsight
 	Syntax: nightsight
 Level 2: Electrical Chaos: One target damage spell.
 	Syntax: electricalchaos (target) (quintessence)
-Level 4: Friction Curse: Slows down an opponent and converts their movement into damage.
-	Syntax: frictioncurse (target) (quintessence)
+Level 3: Friction Curse: Slows down an opponent and converts their movement into damage.
+	Syntax: friction (target) (quintessence)
 Level 5: Inferno: Area affect damage spell that causes flames.
 	Syntax: inferno (quintessence)
 
@@ -412,25 +479,25 @@ Related Helps: Mages, and Spheres.
 0 Lifesphere~
 Level 1: Readaura
 	Syntax: readaura (target)
-Level 2: Sorc Heal: A one target healing spell.
-	Syntax: sorcheal (target) (quintessence)
-Level 4: Better Body: Increases one person's ability to fight.
-	Syntax: sorcbetterbody (target) (str/dex/con/int/wis) (quintessence)
-Level 5: Polymorph Other: Polymorph's the target into a pig, removing the benefits from any form they were in.
+Level 2: Mage Heal: A one target healing spell.
+	Syntax: mageheal (target) (quintessence)
+Level 3: Better Body: Increases one person's ability to fight.
+	Syntax: betterbody (target) (str/dex/con/int/wis) (quintessence)
+Level 5: Polymorph Other: Polymorphs the target into a pig, removing the benefits from any form they were in.
 	Syntax: polymorphother (target) (quintessence)
 
 Related Helps: Mages, and Spheres.
 ~
 
 0 Mattersphere~
-Level 1: Analyze: Identify
-	Syntax: analyze (target)
+Level 1: Analyze: Identifies an item you carry or that lies in the room.
+	Syntax: analyze (item)
 Level 2: Shatter Wall: Destroys walls.
 	Syntax: shatterwall (direction)
-Level 4: Scuplture: Creates walls.
+Level 3: Sculpture: Creates walls.
 	Syntax: sculpture (direction)
 Level 5: Alter Weight: Increases the gravity around your target, crushing them, and then slowing their actions.
-	Syntax: sorcalterweight (target) (quintessence)
+	Syntax: alterweight (target) (quintessence)
 
 Related Helps: Mages, and Spheres.
 ~
@@ -440,10 +507,10 @@ Level 1: Heighten
 	Syntax: heighten
 Level 2: Scry
 	Syntax: scry (target)
-Level 4: Shield: Prevents scry from working on you. (Mages do no regenerate with shield activated)
-	Syntax shield
+Level 3: Shield: Prevents scry from working on you. (Mages do not regenerate with shield activated)
+	Syntax: shield
 Level 5: Invis: Blocks your images from other's minds.
-	Syntax: sorcinvis (quintessence)
+	Syntax: mageinvis (quintessence)
 
 Related Helps: Mages, and Spheres.
 ~
@@ -453,8 +520,8 @@ Level 1: Heart's Blood: Allows you to take damage in order to put more quintesse
 	Syntax: heartsblood
 Level 2: Holy Smote: Creates a sword of quintessence that fights for you.
 	Syntax: holysmote
-Level 4: Enchant Weapon: Channels quintessence into a weapon making it cause aggrivated damage.
-	Syntax: sorcenchant (target)
+Level 3: Enchant Weapon: Channels quintessence into a weapon making it cause aggravated damage.
+	Syntax: mageenchant (target)
 Level 5: Paradox Ward: Prevents against the damage from a paradox backlash.
 	Syntax: ward (quintessence)
 
@@ -462,11 +529,11 @@ Related Helps: Mages, and Spheres.
 ~
 
 0 Spiritsphere~
-Level 1: Spirit Sence: Allows you to see into the umbra.
-	Syntax: spiritsence
+Level 1: Spirit Sense: Allows you to see into the umbra.
+	Syntax: spiritsense
 Level 2: Spirit Caress: Allows you to reach into the umbra and make one attack.
 	Syntax: spiritcaress
-Level 4: Step Sideways: Allows you to enter and leave the umbra.
+Level 3: Step Sideways: Allows you to enter and leave the umbra.
 	Syntax: stepsideways (quintessence)
 Level 5: Break Dreamshell: Allows you to enter and leave the deep umbra.
 	Syntax: breakdreamshell (quintessence)
@@ -477,7 +544,7 @@ Related Helps: Mages, and Spheres.
 0 Timesphere~
 Level 1: Time Sense: Lowers Speed (auto)
 Level 2: Future Sense: Raises Avoid (auto)
-Level 4: Contingency: Prepares a spell to be cast when you enter combat.
+Level 3: Contingency: Prepares a spell to be cast when you enter combat.
 	contingency (spell)
 Level 5: Doublecast: Allows you to cast anouther mage spell twice.
 	doublecast (the spell exactly as you would cast it normally, including targets and quintessence)
@@ -499,8 +566,9 @@ Decide    - Inducts a clanless monk into your clan. (Priest/Abbot only)
 Expel     - Casts a monk in your clan out. (Abbot only)
 Monkarmor - Creates monk only relic armor.
 Mclan     - Displays the stats of monks in your clan.
+Orders    - Shar, Marduk or Heaven; see help 'monk orders'.
 
-Related Helps: Monklearn, and Class
+Related Helps: Monklearn, 'Monk Orders', and Class
 ~
 
 0 Monklearn Arts Techs Mantras~
@@ -554,8 +622,20 @@ Powers:
     Ningenno - Gives combat skills.
   Ninjaarmor - Purchases ninja class eq.
   Mikt       - Ninja only channel.
+  Clans      - Bishamon, Hotei, Jurojin, Mudevi or Kotaro; help 'ninja clans'.
 
-Related Helps: Principles, and Class.
+Related Helps: Principles, 'Ninja Clans', and Class.
+~
+
+0 Nightstalker Nightstalkers~
+A native Ninja build: autoclass ninja nightstalker.  Nightstalkers have no
+Michi; their shadow cloak (kakusu) and heighten cost 60 Ki.  They see through
+darkness and Obfuscate, and Harakiri halves current HP and Mana.  Readaura
+and scry are unchanged.  The choice is a permanent class build.
+Nightstalkers have no clan, but leaders and officers of other classes' clans
+can hire them as mercenaries (help mercenary).
+
+Related Helps: Ninja, Principles, and Mercenary.
 ~
 
 0 Principles Sora Chikyu Ningenno~
@@ -616,7 +696,10 @@ Find Familiar - Summons an animal for you to command(use [ to give commands).
 Umbra         - Moves you into the Umbral plane. <Not in.  Use the Umbra command>
 Ethereal      - Makes you ethereal. <Not in.  Use an affect spell>
 
-Related Helps: Learn, Recipe, Apprentice, Chants, Writing, and Class.
+Orders: every Sorcerer may join the order of their main colour; see help
+'sorcerer orders'.
+
+Related Helps: Learn, Recipe, Apprentice, Chants, Writing, 'Sorcerer Orders', and Class.
 ~
 
 0 Learn Components Runes Glyphs Sigils~
@@ -952,6 +1035,7 @@ Garou Commands
  Calm      - Reduces rage; requires Children of Gaia 1 and standing.
  Tribegifts - Selects original-class Breed, Auspice and Tribe gifts.
              Selected native gifts cap at 5; other native gifts cap at 4.
+             The chosen tribe is also your clan (see help tribes).
  Wwarmor   - Creates class equipment; use the command for available pieces.
  Wwgifts   - Shows a list of all the gifts you have available.
  Wwpowers  - Lists all the commands (NOT powers) available to you.
@@ -1118,6 +1202,10 @@ Wendigos - Masters of their woodland domain.  Totem - Wendigo
 
 Stargazers - An introspective tribe, not in the Garou Nation.  Totem - Chimera
 
+Tribe clans: each tribe is also a clan.  The tribe you choose as your tribe
+gift (tribegift <tribe>, or autoclass werewolf <tribe>) becomes your clan.
+That tribe's gifts are your primary tribe gifts and cap at 5.
+
 Related Helps: Breeds, Auspices, 'help <tribe name>', and Werewolf.
 ~
 
@@ -1127,6 +1215,8 @@ Related Helps: Breeds, Auspices, 'help <tribe name>', and Werewolf.
 3: Visceral Agony - Natural-style attacks can apply poison. <auto>
 4: Coup de Grace - Opening kill attacks against standing targets gain a second attack sequence. <auto>
 5: Body Wrack - Pain attack against a target in the room. <bodywrack>
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1138,6 +1228,8 @@ Related Helps: Tribes, and Werewolf.
 4: Infest - Summons a horde of Vermin. <infest>
 5: Survivor - No separate rank-5 effect located; the existing tribe-based soak still scales. <unverified>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1147,6 +1239,8 @@ Related Helps: Tribes, and Werewolf.
 3: Dazzle - Stops a fighting target and stuns them, subject to target checks. <dazzle>
 4: Spirit Guardian - Toggles a warning against detected hostile powers; not a pet. <spiritguardian>
 5: Halo of Sun - Toggles a sunlight halo that boosts the damage cap against Vampires. <halosun>
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1159,6 +1253,8 @@ Related Helps: Tribes, and Werewolf.
 4: Clone Object - Creates an illusionary copy of an eligible item. <cloneobject>
 5: Balor's Gaze - Inflicts pain on a player target. <balorsgaze>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1168,6 +1264,8 @@ Related Helps: Tribes, and Werewolf.
 3: Acid Blood - Feeding on your blood can burn the feeder. <auto>
 4: Scream of Gaia - Interrupts eligible foes in the room for one pulse; costs 5000 mana. <screamgaia>
 5: Hero's Stand - Prevents punch/hurl. <auto>
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1179,6 +1277,8 @@ Related Helps: Tribes, and Werewolf.
 4: Doppleganger - Copies another character's appearance, not their combat powers. <doppleganger>
 5: Summon Net Spider - Summons a net spider. <summonnetspider>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1188,6 +1288,8 @@ Related Helps: Tribes, and Werewolf.
 3: Gorge - Raises the normal combat rage ceiling by 50. <auto>
 4: Quicksand - Snare a named target's ordinary movement for 20 pulses; costs 1 mana. <quicksand>
 5: Curse of Lycaon - Changes an eligible target's appearance to wolf form for 30 pulses; costs 1000 mana. <lycaon>
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1199,6 +1301,8 @@ Related Helps: Tribes, and Werewolf.
 4: Strength of the Dominator - Draws rage from a Werewolf or raging Vampire. <dominator>
 5: Obedience - Forces others to obey you. <obedience>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1209,6 +1313,8 @@ Related Helps: Tribes, and Werewolf.
 4: Unassigned Silent Strider Gift - No separate rank-4 power was located. <unimplemented>
 5: Reach the Umbra - Pulls an eligible, non-fighting target out of the near Umbra. <reach>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1217,9 +1323,11 @@ Related Helps: Tribes, and Werewolf.
 2: Lambent Flame - No dedicated rank-2 avoidance effect was located. <unverified>
 3: Wrath of Gaia - Frightens eligible nearby vampires with positive Beast, reducing hitroll and damroll by gift rank. <wrath>
 4: Shield - Toggles aura shielding against inspection. <shield>
-5: Mastery - A legacy handler exists, but no player command is registered. <unavailable>
+5: Mastery - Orders a lower-ranked Garou to move, stand, sit, rest, follow or flee. <mastery>
 
 The old Luna's Avenger description does not provide an implemented body form.
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1231,6 +1339,8 @@ Related Helps: Tribes, and Werewolf.
 4: Invisibility - Ordinary timed concealment, countered by detection; no resource cost. <invisibility>
 5: Fetish Doll - Creates a doll for a valid reciprocal head/owner target. <fetishdoll>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
@@ -1240,6 +1350,8 @@ Related Helps: Tribes, and Werewolf.
 3: Bloody Feast - Consumes corpses for strength. <bloodyfeast>
 4: Heart of Ice - Blocks the standard frost-breath spell; not universal cold immunity. <auto>
 5: Invoke the Spirits of the Storm - Controls fog, rain or lightning outdoors with a cooldown. <invoke>
+
+Choosing this tribe gift makes the tribe your clan (help tribes).
 
 Related Helps: Tribes, and Werewolf.
 ~
@@ -1251,9 +1363,24 @@ Related Helps: Tribes, and Werewolf.
 4: Preternatural Awareness - Makes the Garou hard to hit. <auto>
 5: Circular Attack - A one-in-eight damage-path check can redirect the incoming attack. <auto>
 
+Choosing this tribe gift makes the tribe your clan (help tribes).
+
 Related Helps: Tribes, and Werewolf.
 ~
 
+
+0 Gargoyle Gargoyles~
+A native Vampire build: autoclass vampire gargoyle.  Gargoyles have no clan.
+Visceratika replaces Thaumaturgy: train it with 'discipline visceratika'
+(15 primal for rank 1; no free rank is granted), then use 'stoneform on'.
+Stone form grants 10% damage reduction per Visceratika rank, punch
+resistance from rank 4, and at rank 5 reflects a quarter of the damage from
+hits survived in stone form.  'camouflage' is also available.
+Leaders and officers of other classes' clans can hire Gargoyles as
+mercenaries (help mercenary).
+
+Related Helps: Vampires, Clandisc, STONEFORM, CAMOUFLAGE, and Mercenary.
+~
 
 0 Vampires~
 Vampires are the creatures of the night and thus take damage if exposed 
@@ -1271,7 +1398,8 @@ immunity take normal fire damage rather than double.  Other abilities:
 * #RVclan#n - Shows information on the other members of a vampires clan.
 * #RFeed#n - For feeding other vampires with your blood.
 * #RPowers#n - Lists all the commands (NOT powers) available to you.
-* #RClan -#n Shows your personal and clan disciplines. 
+* #RClan -#n Shows your personal and clan disciplines. Your clan is known for
+  its main discipline; see help clandisc.
 * #RDisciplines#n - shows all the disciplines that you know and their level.
 * #RDefence/vampire#n - controls feeding and Blood Rage consent.
 * #RTeachdisc <target> <discipline>#n - offers a free discipline unlock.
@@ -1283,29 +1411,200 @@ immunity take normal fire damage rather than double.  Other abilities:
 Related Helps: Clandisc, Disciplines, and Class.
 ~
 
-0 Clandisc~
-Not all of these clans are available.
+0 Clandisc 'Vampire Clans'~
+Every discipline has a clan, known for it as its main discipline.  Choose a
+clan by name or by its main discipline:  autoclass vampire <clan|discipline>.
+Clan disciplines train at a third of the cost and up to rank 7 (Thaumaturgy
+stops at 5).
 
-Assamite:    Celerity, Obfuscate, Quietus
-Brujah:      Celerity, Potence, Presence
-Setites:     Obfuscate, Presence, Serpentis	(Also Serpents of the Light)
-Gangrel:     Animalism, Fortitude, Protean
-Lasombra:    Dominate, Obtenebration, Potence
-Malkavian:   unavailable in Anathema; no supported clan mapping.
-Nosferatu:   Animalism, Obfuscate, Potence
-Ravnos:      Animalism, Chimerstry, Fortitude
-Toreador:    Auspex, Celerity, Presence
-Tremere:     Auspex, Dominate, Thaumaturgy
-Tzimisce:    Animalism, Auspex, Vicissitude
-Ventrue:     Dominate, Fortitude, Presence
+Clan                    Main            Clan disciplines
+Ventrue                 Dominate        Dominate, Fortitude, Presence
+Nosferatu               Obfuscate       Animalism, Obfuscate, Potence
+Brujah                  Potence         Celerity, Potence, Presence
+Malkavian               Auspex          Auspex, Dominate, Obfuscate
+Toreador                Celerity        Celerity, Auspex, Presence
+Tremere                 Thaumaturgy     Thaumaturgy, Auspex, Dominate
+Serpents of the Light   Serpentis       Obfuscate, Presence, Serpentis
+Lasombra                Obtenebration   Dominate, Obtenebration, Potence
+Tzimisce                Vicissitude     Auspex, Animalism, Vicissitude
+Ahrimanes               Animalism       Animalism, Presence, Protean
+Assamite                Quietus         Celerity, Obfuscate, Quietus
+Gangrel                 Protean         Animalism, Fortitude, Protean
+Ravnos                  Chimerstry      Fortitude, Animalism, Chimerstry
+Giovanni                Necromancy      Necromancy, Dominate, Potence
+Salubri                 Fortitude       Fortitude, Auspex, Potence
+Daughters of Cacophony  Presence        Presence, Auspex, Fortitude
 
-Related Helps: Disciplines, Clans, and Vampires
+Gargoyles are a separate Vampire build (help gargoyle).
+
+Related Helps: Disciplines, Clans, Vampires, and 'help <clan name>'.
+~
+
+0 Ventrue~
+Aristocrats who rule by command and wealth.
+Sect:              Camarilla
+Main discipline:   Dominate
+Clan disciplines:  Dominate, Fortitude, Presence
+Join:              autoclass vampire ventrue  (or: autoclass vampire dominate)
+
+Related Helps: Clandisc, Vampires, and DOMINATE.
+~
+
+0 Nosferatu~
+Hideous spies who hear every secret.
+Sect:              Camarilla
+Main discipline:   Obfuscate
+Clan disciplines:  Animalism, Obfuscate, Potence
+Join:              autoclass vampire nosferatu  (or: autoclass vampire obfuscate)
+
+Related Helps: Clandisc, Vampires, and OBFUSCATE.
+~
+
+0 Brujah~
+Rebels and brawlers with a scholar's past.
+Sect:              Camarilla
+Main discipline:   Potence
+Clan disciplines:  Celerity, Potence, Presence
+Join:              autoclass vampire brujah  (or: autoclass vampire potence)
+
+Related Helps: Clandisc, Vampires, and POTENCE.
+~
+
+0 Malkavian~
+Seers whose madness shows them hidden truths.
+Sect:              Camarilla
+Main discipline:   Auspex
+Clan disciplines:  Auspex, Dominate, Obfuscate
+Join:              autoclass vampire malkavian  (or: autoclass vampire auspex)
+
+Related Helps: Clandisc, Vampires, and AUSPEX.
+~
+
+0 Toreador~
+Artists and courtiers, swift and beguiling.
+Sect:              Camarilla
+Main discipline:   Celerity
+Clan disciplines:  Celerity, Auspex, Presence
+Join:              autoclass vampire toreador  (or: autoclass vampire celerity)
+
+Related Helps: Clandisc, Vampires, and CELERITY.
+~
+
+0 Tremere~
+Blood sorcerers of a rigid pyramid.
+Sect:              Camarilla
+Main discipline:   Thaumaturgy
+Clan disciplines:  Thaumaturgy, Auspex, Dominate
+Join:              autoclass vampire tremere  (or: autoclass vampire thaumaturgy)
+
+Related Helps: Clandisc, Vampires, and THAUMATURGY.
+~
+
+0 'Serpents of the Light' Setites Serpentsofthelight~
+Tempters and corruptors (Setites).
+Sect:              Sabbat
+Main discipline:   Serpentis
+Clan disciplines:  Obfuscate, Presence, Serpentis
+Join:              autoclass vampire serpentsofthelight  (or: autoclass vampire serpentis)
+
+Related Helps: Clandisc, Vampires, and SERPENTIS.
+~
+
+0 Lasombra~
+Masters of the living darkness.
+Sect:              Sabbat
+Main discipline:   Obtenebration
+Clan disciplines:  Dominate, Obtenebration, Potence
+Join:              autoclass vampire lasombra  (or: autoclass vampire obtenebration)
+
+Related Helps: Clandisc, Vampires, and OBTENEBRATION.
+~
+
+0 Tzimisce~
+Fleshshapers of the old country.
+Sect:              Sabbat
+Main discipline:   Vicissitude
+Clan disciplines:  Auspex, Animalism, Vicissitude
+Join:              autoclass vampire tzimisce  (or: autoclass vampire vicissitude)
+
+Related Helps: Clandisc, Vampires, and VICISSITUDE.
+~
+
+0 Ahrimanes~
+Wild bloodline bound to beasts and spirits.
+Sect:              Sabbat
+Main discipline:   Animalism
+Clan disciplines:  Animalism, Presence, Protean
+Join:              autoclass vampire ahrimanes  (or: autoclass vampire animalism)
+
+Related Helps: Clandisc, Vampires, and ANIMALISM.
+~
+
+0 Assamite~
+Assassins of the blood.
+Sect:              Independent
+Main discipline:   Quietus
+Clan disciplines:  Celerity, Obfuscate, Quietus
+Join:              autoclass vampire assamite  (or: autoclass vampire quietus)
+
+Related Helps: Clandisc, Vampires, and QUIETUS.
+~
+
+0 Gangrel~
+Shapechangers of the wild places.
+Sect:              Independent
+Main discipline:   Protean
+Clan disciplines:  Animalism, Fortitude, Protean
+Join:              autoclass vampire gangrel  (or: autoclass vampire protean)
+
+Related Helps: Clandisc, Vampires, and PROTEAN.
+~
+
+0 Ravnos~
+Wanderers and illusionists.
+Sect:              Independent
+Main discipline:   Chimerstry
+Clan disciplines:  Fortitude, Animalism, Chimerstry
+Join:              autoclass vampire ravnos  (or: autoclass vampire chimerstry)
+
+Related Helps: Clandisc, Vampires, and CHIMERSTRY.
+~
+
+0 Giovanni~
+A family of necromancers and bankers.
+Sect:              Independent
+Main discipline:   Necromancy
+Clan disciplines:  Necromancy, Dominate, Potence
+Join:              autoclass vampire giovanni  (or: autoclass vampire necromancy)
+
+Related Helps: Clandisc, Vampires, and NECROMANCY.
+~
+
+0 Salubri~
+Hunted healers and warriors who endure.
+Sect:              Independent
+Main discipline:   Fortitude
+Clan disciplines:  Fortitude, Auspex, Potence
+Join:              autoclass vampire salubri  (or: autoclass vampire fortitude)
+
+Related Helps: Clandisc, Vampires, and FORTITUDE.
+~
+
+0 'Daughters of Cacophony' Daughters~
+Sirens whose song commands the heart.
+Sect:              Independent
+Main discipline:   Presence
+Clan disciplines:  Presence, Auspex, Fortitude
+Join:              autoclass vampire daughters  (or: autoclass vampire presence)
+
+Related Helps: Clandisc, Vampires, and PRESENCE.
 ~
 
 0 Disciplines~
 Each vampire has access to a number of disciplines, from which their powers 
 stem.  Clan disciplines for each clan of vampires will max at 7, while non-clan
-disciplines will max at 5.
+disciplines will max at 5.  Every discipline is the main discipline of
+one clan; see help clandisc.
 
 There are eight basic disciplines to which all clans have access to:
 * Animalism     - Control over Animals
@@ -1340,6 +1639,8 @@ Auspex and Obfuscate tend to cancel out each others powers.
 [******]  Omnipotence - Forms a spectral eye to continuously watch an area.
 [*******] Mindblast - Injures the target through psychic assault.
 
+Main discipline of the Malkavian clan (help Malkavian).
+
 Related Helps: Disciplines, and Vampire.
 ~
 
@@ -1352,6 +1653,8 @@ Related Helps: Disciplines, and Vampire.
 [******] Frenzy - Complete control over your own frenzy.
 [*******] Fleshbond - take on some of the qualities of a bonded animal.
 
+Main discipline of the Ahrimanes clan (help Ahrimanes).
+
 Related Helps: Disciplines, and Vampire.
 ~
 
@@ -1362,16 +1665,22 @@ to mortal eyes, obviously such an ability is extremely useful allowing the vampi
 hit and dodge faster than lesser opponents. Typing 'celerity renew' will renew your
 celerity while you are still fighting.
 
+Main discipline of the Toreador clan (help Toreador).
+
 Related Helps: Disciplines, and Vampire.
 ~
 
 0 CHIMERSTRY~
-[*]      Formillusion - Makes a mirror image of the target.
-[**]     Phantasmal - Slashes with a chimerstral dagger.<auto>
-[***]    Clone - Creates an clone of an object.
+[*]      Mirrorimage - Makes a mirror image of yourself.
+[**]     Formillusion - Makes an illusion of the target.  Also slashes with
+         a chimerstral dagger in combat. <auto>
+[***]    Cloneobject - Creates a clone of an object.
 [****]   Falseappearance - Manipulates the form of an object.
-[*****]  Control - Allows the user to control illusions.
-[******] Horridreality - Not in.
+[*****]  Controlillusion - Allows the user to control illusions.
+[******] Truedisguise - Disguises you completely as another person.
+[*******] Horrid - Horrid Reality: assaults a target with a horrifying illusion.
+
+Main discipline of the Ravnos clan (help Ravnos).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1379,11 +1688,13 @@ Related Helps: Disciplines, and Vampire.
 0 DOMINATE~
 [*]      Command - Allows you to give the target a single word command.
 [**]     Mesmerize - Allows you to give multiple word commands.
-[***]    Conditioning - Target is unable to resist dominate or attack you.
-[****]   Possession - Allows you to control a mob.
+         Conditioning - Target is unable to resist dominate or attack you.
+[***]    Possession - Allows you to control a mob.
 [*****]  Obedience - No speech or eye contact for command.
 [******] Mob Rule - Command are usable on 'all'.
 [*******] Commands work through willpower.
+
+Main discipline of the Ventrue clan (help Ventrue).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1394,6 +1705,8 @@ allows Kindred to resist harm.  Many vampires are very tough and are able
 to withstand a lot of injury inflicted by weapons and spells.  However 
 with the Fortitude power, they resist damage even further by often keeping 
 the weapons from harming them at all.
+
+Main discipline of the Salubri clan (help Salubri).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1406,6 +1719,8 @@ Obfuscate and Auspex cancel out many of each others powers.
 [****]   Vanished Movement - Says what it does, does what it says.
 [*****]  Soulmask - Fools readaura.
 [******] Shield - Stops readaura and scry.
+
+Main discipline of the Nosferatu clan (help Nosferatu).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1435,22 +1750,26 @@ This Discipline allows the following powers:
 [*****]	Shadowstep - The vampire may step into human-sized shadows and exit another
 	of similar size in another locale with this power.
 
-[*******] Shadowforge - Creates weapons of pure shadow.  Aggy, but timed(1.5 hours).
+[******] Shadowforge - Creates weapons of pure shadow.  Aggy, but timed(1.5 hours).
 
 [*******] Tenebrous Form - Melding shadows, around the vampires body, gives them
         Extra attacks, and more advantages in battle.
+
+Main discipline of the Lasombra clan (help Lasombra).
 
 Related Helps: Disciplines, and Vampire.
 ~
 
 0 NECROMANCY~
-[*]      Thanatopsis - Examine corpse to find killer and place of death
-[**]     Spiriteyes - Allows the vampire to see into the umbra.
-[***]    Preserve - Stops corpses from decaying.
-[****]   Spiritgate - Makes a gate to the killer of a corpse.
-[*****]  Spiritguardian - Summons a guardian to warn you of danger.
-[******] Zombie - Creates an Undead subject from a corpse.
-[*******]Torment - Allows the user to directly attack a spirit.
+[*]      Thanatopsis - Examine corpse to find killer and place of death.
+         Spiriteyes - Allows the vampire to see into the umbra.
+[**]     Preserve - Stops corpses from decaying.
+[***]    Spiritgate - Makes a gate to the killer of a corpse.
+[****]   Spiritguardian - Summons a guardian to warn you of danger.
+[*****]  Zombie - Creates an Undead subject from a corpse.
+[*******] Torment - Allows the user to directly attack a spirit.
+
+Main discipline of the Giovanni clan (help Giovanni).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1461,6 +1780,8 @@ possess.  This physical might allows the user to inflict much larger
 amounts of damage in combat than normal.
 
 [*******] Fist of Caine - call forth your strength into an amazing blow.
+
+Main discipline of the Brujah clan (help Brujah).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1474,6 +1795,8 @@ Related Helps: Disciplines, and Vampire.
 [******] Enrage - Causes target to go into a berserker rage.
 [*******] Mask Empathy - Removes conditioning.
 
+Main discipline of the Daughters of Cacophony clan (help 'Daughters of Cacophony').
+
 Related Helps: Disciplines, and Vampire.
 ~
 
@@ -1486,6 +1809,8 @@ Related Helps: Disciplines, and Vampire.
 [******] Earthshift - Allows movement while earthmelded. (auto)
 [*******] Beastform - Take the form of a giant bat.
 
+Main discipline of the Gangrel clan (help Gangrel).
+
 Related Helps: Disciplines, and Vampire.
 ~
 
@@ -1496,7 +1821,9 @@ Related Helps: Disciplines, and Vampire.
 [****] 	Bloodagony - Poisons a weapon.
 [*****]	Spit - Shoots acid at your victim.
 [******] Thinblood - Thins the victims blood, causing them to be unable to regenerate.
-[*******] Leech - Drains a victims blood.
+         Leech - Drains a victims blood.
+
+Main discipline of the Assamite clan (help Assamite).
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1522,9 +1849,13 @@ to transform themselves into a giant serpent and back at will.
 	It weighs as much as the vampire's human form and streches over eight feet
 	long. This grants the vampire considerable advantages. 
 
+[*****]	Sbreath 'target' - Breath of the Basilisk, breathed on a foe.
+
 [*******] Mark of Corruption - Places a mark on the forehead of the victim 
 	  disfiguring them so much that anyone who looks at them will feel
 	  an uncontrollable urge to attack.
+
+Main discipline of the Serpents of the Light clan (help 'Serpents of the Light').
 
 Related Helps: Disciplines, and Vampire.
 ~
@@ -1549,17 +1880,21 @@ Rank 5: cauldronblood <target> (also cauldronofblood)
 
 Hostile powers obey combat safety. Recovery and valid-target checks apply.
 
+Main discipline of the Tremere clan (help Tremere).
+
 Related Helps: Disciplines, and Vampire.
 ~
 
 0 VICISSITUDE~
-[*]      Changeling - Changes you to look like the target.
+[*]      Malleable - Changes you to look like the target.
 [**]     Fleshcraft - Molds flesh.
 [***]    Bonecraft - Molds bone.
 [****]   Plasmaform - Living blood pool form.
 [*****]  Zuloform - Horrific beast-like form.
-[******] Disintegration - Damages opponent.
-[*******] Chiroptean Marauder.
+[******] Chiroptean - Chiropteran Marauder form.
+[*******] Disintegrate - Damages opponent.
+
+Main discipline of the Tzimisce clan (help Tzimisce).
 
 Related Helps: Disciplines, and Vampire.
 ~

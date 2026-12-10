@@ -49,6 +49,12 @@ void act(const char *message, CHAR_DATA *ch, const void *a,
     assert(ch->in_room == &origin || ch->in_room == &destination);
 }
 
+/* Native fixture: the Werewolf parent is the original class. */
+int hybrid_power_parent(const CHAR_DATA *ch, long parent)
+{
+    return ch != NULL && !IS_NPC(ch) && ch->class == parent;
+}
+
 long get_auspice(CHAR_DATA *ch, long gift)
 {
     assert(gift == AUSPICE_PHILODOX);

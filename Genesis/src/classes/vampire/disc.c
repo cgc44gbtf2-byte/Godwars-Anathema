@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 
 
 void do_earthshift( CHAR_DATA *ch, char *argument )
@@ -17,7 +18,7 @@ void do_earthshift( CHAR_DATA *ch, char *argument )
 
     argument = one_argument( argument, arg );
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
         send_to_char( "Huh?\n\r", ch );
         return;
@@ -94,7 +95,7 @@ void do_disint( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
         send_to_char( "Huh?\n\r", ch );
         return;
@@ -125,7 +126,7 @@ void do_disint( CHAR_DATA *ch, char *argument )
 
     if (victim == ch)
 	return;
-    if (ch->blood[BLOOD_CURRENT] < ch->blood[BLOOD_POOL] /30)
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < VAMP_BLOOD(ch)[BLOOD_POOL] /30)
     {
 	send_to_char( "You do not have enough blood.\n\r", ch);
 	return;
@@ -142,13 +143,14 @@ void do_disint( CHAR_DATA *ch, char *argument )
     }
 
     WAIT_STATE(ch, 12);
-    ch->blood[BLOOD_CURRENT] -= ch->blood[BLOOD_POOL] / 30;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= VAMP_BLOOD(ch)[BLOOD_POOL] / 30;
 
     stc("Your body begins to disintegrate!\n\r", victim);
     act("$n's body begins to disintegrate!", victim, NULL, NULL, TO_ROOM);
 
     one_hit(ch, victim, TYPE_HIT, "disintegrate");
-    SET_BIT(victim->more, MORE_DISINT);
+    if (combat_target_live(ch, victim))
+	SET_BIT(victim->more, MORE_DISINT);
 
     return;
 }
@@ -161,11 +163,12 @@ void do_beastform( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
         send_to_char("Huh?\n\r",ch);
         return;
     }
+    if (vamp_form_blocked(ch)) return;
 
     if (get_disc(ch,DISC_PROTEAN) < 7)
     {
@@ -228,7 +231,7 @@ void do_shadowforge( CHAR_DATA *ch, char *argument )
     long vnum = OBJ_VNUM_SHADOW_WEAPON;
     long wt;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -239,7 +242,7 @@ void do_shadowforge( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (ch->blood[BLOOD_CURRENT] < 50)
+    if (VAMP_BLOOD(ch)[BLOOD_CURRENT] < 50)
     {
 	stc("It costs 50 points of blood to create shadow weapons.\n\r", ch);
 	return;
@@ -284,7 +287,7 @@ void do_shadowforge( CHAR_DATA *ch, char *argument )
     obj->points = 0;
     SET_BIT(obj->quest, QUEST_AGGRAVATED);
     obj_to_char(obj, ch);
-    ch->blood[BLOOD_CURRENT] -= 50;
+    VAMP_BLOOD(ch)[BLOOD_CURRENT] -= 50;
 
     free_string(obj->questmaker);
     obj->questmaker = str_dup(ch->name);
@@ -310,7 +313,7 @@ void do_fleshbond( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char("Huh?\n\r",ch);
 	return;
@@ -326,9 +329,13 @@ void do_fleshbond( CHAR_DATA *ch, char *argument )
 
     if (mob_vnum > 0)
     {
-	if ( ( victim = create_mobile( get_mob_index( mob_vnum ) ) ) == NULL )
+	MOB_INDEX_DATA *bonded = get_mob_index( mob_vnum );
+
+	/* create_mobile(NULL) exits the server, and a mobile made before a
+	 * refusal stays in char_list without a room. Check both first. */
+	if ( bonded == NULL )
 	{
-	    send_to_char("Bug - Please Inform KaVir.\n\r",ch);
+	    send_to_char("The Flesh Bonded creature no longer exists; please inform staff.\n\r",ch);
 	    return;
 	}
 	if ( ( ( ch->hit - ch->pcdata->absorb[ABS_MOB_HP] ) < 1 ) || 
@@ -337,6 +344,7 @@ void do_fleshbond( CHAR_DATA *ch, char *argument )
 	    send_to_char("You would be unable to survive the removal of the Flesh Bonded creature.\n\r",ch);
 	    return;
 	}
+	victim = create_mobile( bonded );
 	ch->hit -= ch->pcdata->absorb[ABS_MOB_HP];
 	ch->max_hit -= ch->pcdata->absorb[ABS_MOB_MAX_HP];
 	victim->hit = ch->pcdata->absorb[ABS_MOB_HP];
@@ -425,7 +433,7 @@ void do_fistofcaine( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -481,7 +489,7 @@ void do_eyes( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -557,7 +565,7 @@ void do_mark( CHAR_DATA *ch, char *argument )
     CHAR_DATA *victim;
   
     one_argument( argument, arg );
-	if(!IS_VAMPIRE(ch))
+	if(!VAMP_PARENT(ch))
 	{
 	stc("Huh?\n\r",ch);
 	return;
@@ -625,7 +633,7 @@ void do_enrage( CHAR_DATA *ch, char *argument )
     if ( IS_NPC(ch) )
 	return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -748,7 +756,7 @@ void do_horrid( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;
@@ -825,7 +833,7 @@ void do_torment( CHAR_DATA *ch, char *argument )
 
     if (IS_NPC(ch)) return;
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	send_to_char( "Huh?\n\r", ch );
 	return;

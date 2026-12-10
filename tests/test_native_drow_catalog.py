@@ -2,6 +2,7 @@ import hashlib
 import unittest
 from test_class_layout import ROOT, SRC, make_values
 from native_drow_source import without_native_drow_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 BASE = "5a19a2e21fbae6df7814ab263e5fb717e3705352"
 
@@ -34,7 +35,7 @@ class NativeDrowCatalog(unittest.TestCase):
             # Immediately preceding local stage includes Darkness dismissal.
             ("classes/drow/drow.c","bb96c132b960755e6ffc5df58dbe902a1f530ee0"),
         ):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             self.assertEqual(blob(without_native_drow_skipdisc(text)),expected)
             if path=="handler.c":
                 changed=text.replace("IS_SET(ch->affected_by, AFF_FLYING)", "IS_SET(ch->affected_by, AFF_BLIND)",1)
@@ -46,14 +47,14 @@ class NativeDrowCatalog(unittest.TestCase):
 
     def test_native_darkness_dismissal_inverse_and_regression(self):
         from native_drow_source import without_native_drow_darkness_dismissal
-        text=(SRC/"classes/drow/drow.c").read_text()
+        text=sweep_text(SRC/"classes/drow/drow.c")
         self.assertEqual(blob(without_native_drow_darkness_dismissal(text)),
                          "d5fb182e96fbbcb566795f969e6d51bf5ebac4b8")
         with self.assertRaises(AssertionError):
             without_native_drow_darkness_dismissal(
                 text.replace("!(IS_DROW(ch) && hybrid_drow_globe_active(ch))",
                              "!hybrid_drow_globe_active(ch)",1))
-        fixture=(ROOT/"tests/test_native_drow.c").read_text()
+        fixture=sweep_text(ROOT/"tests/test_native_drow.c")
         for token in ('"--darkness-dismissal"', "darkness_loss_cleanup();",
                       'assert(strstr(output,"banish your globe"))',
                       'assert(strstr(output,"obtain darkness first"))',
@@ -62,7 +63,7 @@ class NativeDrowCatalog(unittest.TestCase):
 
     def test_darkness_upkeep_inverse_is_exact_and_rejects_cost_mutations(self):
         from native_drow_source import without_native_drow_darkness_upkeep
-        text=(SRC/"update.c").read_text()
+        text=sweep_text(SRC/"update.c")
         self.assertEqual(blob(without_native_drow_darkness_upkeep(text)),
                          "3bf1a340a09b4ed1cccfc5b5a40850f556a47ffe")
         for old,new in (("> 150 ?", "> 149 ?"), (" - 150 : 0;", " - 149 : 0;")):
@@ -92,7 +93,7 @@ class NativeDrowCatalog(unittest.TestCase):
 
     def test_previous_complete_source_is_preserved(self):
         self.assertEqual(blob(without_native_drow_stage(
-            (SRC/"classes/drow/drow.c").read_text())), BASE)
+            sweep_text(SRC/"classes/drow/drow.c"))), BASE)
 
     def test_mutations_remain_visible(self):
         text=(SRC/"classes/drow/drow.c").read_text()
@@ -141,7 +142,7 @@ class NativeDrowCatalog(unittest.TestCase):
         }
         calls=0
         for path,expected in baseline.items():
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             self.assertEqual(blob(without_native_drow_speed(text)),expected,path)
             calls+=text.count("get_drow_speed(ch)")
             for old,new in (("* 50;","* 49;"),("* 100;","* 99;"),
@@ -175,7 +176,7 @@ class NativeDrowCatalog(unittest.TestCase):
     def test_equipment_followup_only_adds_shoot_context_guards(self):
         from native_drow_source import (without_native_drow_shoot_context,
                                         without_native_drow_ammo_template_guard)
-        text=(SRC/"classes/drow/drow.c").read_text()
+        text=sweep_text(SRC/"classes/drow/drow.c")
         prior="cf1244d5a43ebf6e54dcd50802c44866a1962b2b"
         self.assertEqual(blob(without_native_drow_shoot_context(text)),prior)
         restored_ammo=without_native_drow_ammo_template_guard(text)
@@ -197,7 +198,7 @@ class NativeDrowCatalog(unittest.TestCase):
             try: restored=without_native_drow_shoot_context(changed)
             except AssertionError: continue
             self.assertNotEqual(blob(restored),prior)
-        ammo=(ROOT/"tests/test_drow_ammo.c").read_text()
+        ammo=sweep_text(ROOT/"tests/test_drow_ammo.c")
         for token in ("static void ownership_and_compatibility(void)",
                       "indices[0].item_type=ITEM_TRASH",
                       "indices[1].item_type=ITEM_TRASH",
@@ -207,7 +208,7 @@ class NativeDrowCatalog(unittest.TestCase):
     def test_acidbolt_safety_followup_is_strictly_scoped(self):
         from native_drow_source import (without_native_drow_acidbolt_safety,
                                        without_native_drow_faerie_bounds)
-        text=without_native_drow_faerie_bounds((SRC/"classes/drow/drow.c").read_text())
+        text=without_native_drow_faerie_bounds(sweep_text(SRC/"classes/drow/drow.c"))
         normalized=without_native_drow_acidbolt_safety(text)
         self.assertEqual(blob(normalized),
                          "7020849f7e34be6aa7969838bad497ee0aa14482")
@@ -223,18 +224,18 @@ class NativeDrowCatalog(unittest.TestCase):
             ("classes/drow/drow.c","0d0924be76069c002ee02d5204886126000cded8"),
             ("update.c","47a1b2ab7fef30414a48a606854be831e1063d77"),
         ):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             self.assertEqual(blob(without_native_drow_spider_expiry(text)),prior)
             marker="af.modifier  = DROW_SPIDER" if path.endswith("drow.c") else "paf->modifier == DROW_SPIDER"
             mutated=text.replace(marker,marker.replace("DROW_SPIDER","0"),1)
             with self.assertRaises(AssertionError):
                 without_native_drow_spider_expiry(mutated)
-        update=(SRC/"update.c").read_text()
+        update=sweep_text(SRC/"update.c")
         self.assertIn("if (drop_out) continue; /* The expired summon has been recycled. */",update)
 
     def test_faerie_bounds_followup_is_strictly_scoped(self):
         from native_drow_source import without_native_drow_faerie_bounds
-        text=(SRC/"classes/drow/drow.c").read_text()
+        text=sweep_text(SRC/"classes/drow/drow.c")
         self.assertEqual(blob(without_native_drow_faerie_bounds(text)),
                          "5642bf5697705f7f73d19ba364926058e7b5724e")
         body=text.split("void do_faeriefire(",1)[1].split("void do_summonspider(",1)[0]
@@ -245,7 +246,7 @@ class NativeDrowCatalog(unittest.TestCase):
         with self.assertRaises(AssertionError):
             without_native_drow_faerie_bounds(text.replace(
                 "victim->armor < LONG_MIN + 50","victim->armor < LONG_MIN + 49",1))
-        tests=(ROOT/"tests/test_hybrid_access.c").read_text()
+        tests=sweep_text(ROOT/"tests/test_hybrid_access.c")
         self.assertIn("assert(checks==24)",tests)
         self.assertIn("drow_utilities();native_drow_faerie_boundaries();",tests)
 

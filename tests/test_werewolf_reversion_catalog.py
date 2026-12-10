@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import unittest
 from werewolf_reversion_source import without_werewolf_reversion_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/"Genesis/src"
@@ -17,7 +18,7 @@ class ReversionCatalog(unittest.TestCase):
             ("clan.c","60387f559a0bc04587978f0392002619038b7237"),
             ("clearclass.c","4f89fd197023d27531b8fc0aa18f7e4907771d72"),
         ):
-            self.assertEqual(blob(without_werewolf_reversion_stage((SRC/path).read_text())),expected)
+            self.assertEqual(blob(without_werewolf_reversion_stage(sweep_text(SRC/path))),expected)
 
     def test_unreviewed_neighbor_edits_rejected(self):
         for path,new,changed in (
@@ -25,19 +26,19 @@ class ReversionCatalog(unittest.TestCase):
             ("clearclass.c","victim->max_hit                     = 10000;",
                             "victim->max_hit                     = 20000;"),
         ):
-            text=(SRC/path).read_text()
+            text=sweep_text(SRC/path)
             self.assertIn(new,text)
             with self.assertRaises(AssertionError):
                 without_werewolf_reversion_stage(text.replace(new,changed))
 
     def test_off_is_not_training_gated_but_class_permission_stays(self):
-        body=(SRC/"clan.c").read_text().split("void do_unwerewolf(",1)[1].split("\nvoid do_",1)[0]
+        body=sweep_text(SRC/"clan.c").split("void do_unwerewolf(",1)[1].split("\nvoid do_",1)[0]
         self.assertIn("if (!IS_WEREWOLF(ch)) return;",body)
         self.assertIn("REMOVE_BIT(ch->vampaff, VAM_NIGHTSIGHT)",body)
         self.assertNotIn("do_nightsight(",body)
         self.assertIn("!IS_POLYAFF(ch, POLY_ZULO)",body)
         self.assertIn("update_style(ch)",body)
-        self.assertEqual(json.loads((ROOT/"deploy/update_compat.json").read_text()),
+        self.assertEqual(json.loads(sweep_text(ROOT/"deploy/update_compat.json")),
                          {"schema":1,"save_epoch":4,"handoff":2})
 
     def test_reset_clears_only_the_owned_act_bit_and_releases_morph(self):

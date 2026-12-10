@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT,SRC,make_values
 from progress_metrics_source import without_progress_metrics_stage
 from gargoyle_source import without_gargoyle_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 def once(text,old,new):
     assert text.count(old)==1,repr(old)
@@ -45,9 +46,9 @@ def blob(text):
 class GuardianLifecycleCatalog(unittest.TestCase):
     def test_only_narrow_save_and_pulse_changes(self):
         self.assertEqual(blob(without_hybrid_forms_save(
-            without_guardian_lifecycle_save((SRC/"save.c").read_text()))),
+            without_guardian_lifecycle_save(sweep_text(SRC/"save.c")))),
                          "ad40ba98301fc9b515b856771732a7ed27425152")
-        text=without_gargoyle_stage((SRC/"combat_status.c").read_text())
+        text=without_gargoyle_stage(sweep_text(SRC/"combat_status.c"))
         text=once(text,'#include "guardian.h"\n',"")
         text=once(text,'#include "classes/hybrid/access.h"\n',"")
         text=once(text,"        guardian_reconcile(ch);\n","")
@@ -59,7 +60,7 @@ class GuardianLifecycleCatalog(unittest.TestCase):
         for path,sha in (("more.c","94245671b79931e1749010e1779411d42f9bea83"),
                          ("comm.c","925a22782183ae8e9269197b5504b4505d1962ae"),
                          ("merc.h","3b098a58b44542ce99b83b66d9ea780932642300")):
-            text=without_progress_metrics_stage((SRC/path).read_text())
+            text=without_progress_metrics_stage(sweep_text(SRC/path))
             if path=="merc.h":
                 text=text.replace("    int                 hybrid_forms_present;\n","")
             self.assertEqual(blob(text),sha)

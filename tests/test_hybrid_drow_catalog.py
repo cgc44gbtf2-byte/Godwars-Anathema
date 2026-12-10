@@ -4,6 +4,7 @@ import json
 import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 def between(text,name,next_name):
@@ -12,7 +13,7 @@ def between(text,name,next_name):
 
 class HybridDrowCatalog(unittest.TestCase):
     def test_native_bodies_preserved_except_owned_permission_checks(self):
-        text=(SRC/"classes/drow/drow.c").read_text()
+        text=sweep_text(SRC/"classes/drow/drow.c")
         from drow_globe_source import without_drow_globe_stage
         text=without_drow_globe_stage(text)
         from drow_poison_source import without_drow_poison_stage
@@ -44,7 +45,7 @@ class HybridDrowCatalog(unittest.TestCase):
         self.assertEqual(sha,"dc179a1b0181b21977d16f516bd5f1825ce4c2cd")
 
     def test_other_drow_handlers_remain_native(self):
-        text=(SRC/"classes/drow/drow.c").read_text()
+        text=sweep_text(SRC/"classes/drow/drow.c")
         from drow_globe_source import without_drow_globe_stage
         text=without_drow_globe_stage(text)
         for name,next_name in (("do_drowarmor","do_door"),

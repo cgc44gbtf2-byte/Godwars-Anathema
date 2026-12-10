@@ -148,11 +148,15 @@ static void supported_utilities(void)
         assert(strstr(output,"Speed: rank 0/4"));
         assert(strstr(output,"next rank costs 10000 DP"));
         assert(strstr(output,"5000 DP"));
-        assert(strstr(output,"Other secondary Drow powers"));
+        assert(strstr(output,"Every native prayer power is available"));
+        for (const char *const *name = (const char *const[]){"spiderbite: available",
+                 "dualwield: available","summonspider: available",
+                 "skipdisc: available","might: available",NULL}; *name; ++name)
+            assert(strstr(output,*name));
 
         command(ch,"drow attunement");
         assert(strstr(output,"1000 DP to learn"));
-        unchanged(ch,"drow summonspider learn");
+        unchanged(ch,"drow notapower learn");
         unchanged(ch,"drow faeriefire learn trailing");
         unchanged(ch,"drow faeriefire unknown");
         assert(!hybrid_power_drow(ch,DROW_ACID));

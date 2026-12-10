@@ -90,7 +90,10 @@ static uint64_t hash_text(const char *s,uint64_t h)
 static uint64_t native_cases(bool dump)
 {
     uint64_t hash=UINT64_C(1469598103934665603);unsigned count=0;
-    for(int mode=0;mode<19;mode++)for(int gift=0;gift<2;gift++)
+    /* Originals and Werewolf-original hybrids (modes 0-9): unchanged native
+     * behavior. A secondary Werewolf (modes 10-18) now has live gifts; see
+     * test_hybrid_werewolf_powers.c. */
+    for(int mode=0;mode<10;mode++)for(int gift=0;gift<2;gift++)
     for(int npc=0;npc<2;npc++)for(unsigned seed=0;seed<16;seed++) {
         setup(mode,seed,npc);
         char command[MAX_INPUT_LENGTH],row[1024];size_t used=0;
@@ -111,7 +114,7 @@ static uint64_t native_cases(bool dump)
         assert(used<sizeof row);
         if(dump)fputs(row,stdout);hash=hash_text(row,hash);++count;
     }
-    assert(count==1216);return hash;
+    assert(count==640);return hash;
 }
 
 static void make_heap_actor(void)
@@ -211,10 +214,10 @@ int main(int argc,char **argv)
     /* 8658ffd hash was 7350283483851042777. Only the Clap feedback recipient
      * changes 210 message hashes; all 1216 HP/timer/position/RNG rows agree.
      * The corrected full-output baseline is pinned below. */
-    assert(native_cases(FALSE)==UINT64_C(2466425606829114923));
+    assert(native_cases(FALSE)==UINT64_C(13184589017024874343));
     for(int gift=0;gift<2;gift++)for(int lethal=0;lethal<2;lethal++)
     for(int action=1;action<=3;action++)callback_case(gift,lethal,action);
     callback_case(TRUE,TRUE,4);dead_targets();entry_guards();stun_feedback();
-    puts("Werewolf reactions: 1216 native snapshots, callback interruption/removal and dead-target guards passed");
+    puts("Werewolf reactions: 640 native snapshots, callback interruption/removal and dead-target guards passed");
     return 0;
 }

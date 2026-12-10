@@ -27,17 +27,25 @@
 #define MEMBER_ROLE 1
 #define OFFICER_ROLE 2
 #define LEADER_ROLE 3
+#define CONTRACT_LIMIT 256
+#define MERC_OFFER_LIMIT 64
 
 struct clan_entry { long id, class_id; char label[LABEL_LIMIT + 1]; };
 struct clan_member {
     long id, class_id, role, exiled, recruit_recipe;
     char name[NAME_LIMIT + 1];
 };
+/* A Highlander, Gargoyle or Nightstalker hired by another class's clan.
+ * Separate from membership: a mercenary has no role, so contracts never grant clan authority. */
+struct clan_contract { long id; char name[NAME_LIMIT + 1]; };
 struct clan_registry {
     long next_id;
     struct clan_entry clans[CLAN_LIMIT];
     struct clan_member members[MEMBER_LIMIT];
+    struct clan_contract contracts[CONTRACT_LIMIT];
 };
+struct merc_offer { long id; time_t created; char from[NAME_LIMIT + 1], to[NAME_LIMIT + 1]; };
+static struct merc_offer merc_offers[MERC_OFFER_LIMIT];
 struct clan_invite {
     long id, class_id, transfer, recruit_recipe;
     time_t created;
@@ -93,7 +101,58 @@ static const struct {
     {CLASS_MAGE, "mage virtual", "Virtual Adepts"},
     {CLASS_MAGE, "mage hollow", "Hollow Ones"},
     {CLASS_NINJA, "ninja nightstalker", NULL},
-    {CLASS_VAMPIRE, "vampire gargoyle", NULL}
+    {CLASS_VAMPIRE, "vampire gargoyle", NULL},
+    {CLASS_FAE, "fae fire", "Fire Court"},
+    {CLASS_FAE, "fae ice", "Ice Court"},
+    {CLASS_FAE, "fae lightning", "Lightning Court"},
+    {CLASS_VAMPIRE, "vampire ahrimanes", "Ahrimanes"},
+    {CLASS_VAMPIRE, "vampire malkavian", "Malkavian"},
+    {CLASS_VAMPIRE, "vampire toreador", "Toreador"},
+    {CLASS_VAMPIRE, "vampire salubri", "Salubri"},
+    {CLASS_VAMPIRE, "vampire giovanni", "Giovanni"},
+    {CLASS_VAMPIRE, "vampire daughters", "Daughters of Cacophony"},
+    {CLASS_VAMPIRE, "vampire tremere", "Tremere"},
+    {CLASS_WEREWOLF, "werewolf black furies", "Black Furies"},
+    {CLASS_WEREWOLF, "werewolf bone gnawers", "Bone Gnawers"},
+    {CLASS_WEREWOLF, "werewolf children of gaia", "Children of Gaia"},
+    {CLASS_WEREWOLF, "werewolf fianna", "Fianna"},
+    {CLASS_WEREWOLF, "werewolf get of fenris", "Get of Fenris"},
+    {CLASS_WEREWOLF, "werewolf glass walkers", "Glass Walkers"},
+    {CLASS_WEREWOLF, "werewolf red talons", "Red Talons"},
+    {CLASS_WEREWOLF, "werewolf shadow lords", "Shadow Lords"},
+    {CLASS_WEREWOLF, "werewolf silent striders", "Silent Striders"},
+    {CLASS_WEREWOLF, "werewolf silver fangs", "Silver Fangs"},
+    {CLASS_WEREWOLF, "werewolf stargazers", "Stargazers"},
+    {CLASS_WEREWOLF, "werewolf uktena", "Uktena"},
+    {CLASS_WEREWOLF, "werewolf wendigos", "Wendigos"},
+    {CLASS_DROW, "drow devir", "House DeVir"},
+    {CLASS_DROW, "drow arabani", "House Arabani"},
+    {CLASS_DROW, "drow azuviir", "House Azuviir"},
+    {CLASS_DROW, "drow baenrae", "House Baenrae"},
+    {CLASS_DROW, "drow oblodra", "House Oblodra"},
+    {CLASS_DROW, "drow xorlarrin", "House Xorlarrin"},
+    {CLASS_NINJA, "ninja bishamon", "Bishamon"},
+    {CLASS_NINJA, "ninja hotei", "Hotei"},
+    {CLASS_NINJA, "ninja jurojin", "Jurojin"},
+    {CLASS_NINJA, "ninja mudevi", "Mudevi"},
+    {CLASS_NINJA, "ninja kotaro", "Kotaro"},
+    {CLASS_MONK, "monk shar", "Shar"},
+    {CLASS_MONK, "monk marduk", "Marduk"},
+    {CLASS_MONK, "monk heaven", "Heaven"},
+    {CLASS_SORCERER, "sorcerer purple", "Purple Order"},
+    {CLASS_SORCERER, "sorcerer red", "Red Order"},
+    {CLASS_SORCERER, "sorcerer blue", "Blue Order"},
+    {CLASS_SORCERER, "sorcerer green", "Green Order"},
+    {CLASS_SORCERER, "sorcerer yellow", "Yellow Order"},
+    {CLASS_SORCERER, "sorcerer black", "Black Order"},
+    {CLASS_ELEM, "elementalist fire", "Circle of Fire"},
+    {CLASS_ELEM, "elementalist water", "Circle of Water"},
+    {CLASS_ELEM, "elementalist earth", "Circle of Earth"},
+    {CLASS_ELEM, "elementalist wind", "Circle of Wind"},
+    {CLASS_ELEM, "elementalist sun", "Circle of the Sun"},
+    {CLASS_ELEM, "elementalist moon", "Circle of the Moon"},
+    {CLASS_ELEM, "elementalist time", "Circle of Time"},
+    {CLASS_ELEM, "elementalist infinity", "Circle of Infinity"}
 };
 
 static long recipe_class(long recipe)
@@ -139,6 +198,7 @@ static bool supported(long id)
     case CLASS_VAMPIRE: case CLASS_WEREWOLF: case CLASS_SORCERER:
     case CLASS_DROW: case CLASS_HIGHLANDER: case CLASS_MAGE:
     case CLASS_DRAGON: case CLASS_NINJA: case CLASS_MONK: case CLASS_ELEM:
+    case CLASS_FAE:
         return TRUE;
     default: return FALSE;
     }
@@ -231,7 +291,28 @@ static bool valid_registry(const struct clan_registry *r)
             if (r->members[j].name[0] &&
                 !str_cmp(m->name, r->members[j].name)) return FALSE;
     }
+    for (int i = 0; i < CONTRACT_LIMIT; ++i) {
+        const struct clan_contract *k = &r->contracts[i];
+        int c;
+        if (!k->name[0]) { if (k->id) return FALSE; continue; }
+        int m;
+        if (!canonical_name(k->name, name) || strcmp(name, k->name) ||
+            (c = clan_index(r, k->id)) < 0) return FALSE;
+        for (m = 0; m < MEMBER_LIMIT; ++m)   /* a mercenary is never a member */
+            if (r->members[m].id && !str_cmp(k->name, r->members[m].name)) return FALSE;
+        for (int j = i + 1; j < CONTRACT_LIMIT; ++j)
+            if (r->contracts[j].name[0] &&
+                !str_cmp(k->name, r->contracts[j].name)) return FALSE;
+    }
     return TRUE;
+}
+
+static int contract_index(const struct clan_registry *r, const char *name)
+{
+    if (name == NULL || !*name) return -1;
+    for (int i = 0; i < CONTRACT_LIMIT; ++i)
+        if (r->contracts[i].name[0] && !str_cmp(name, r->contracts[i].name)) return i;
+    return -1;
 }
 
 static bool acquire_lock(int directory, const struct stat *ds)
@@ -318,6 +399,7 @@ void clan_registry_close(void)
     fresh_lock = FALSE;
     memset(&registry, 0, sizeof(registry));
     memset(invites, 0, sizeof(invites));
+    memset(merc_offers, 0, sizeof(merc_offers));
 }
 
 bool clan_load_registry(void)
@@ -325,12 +407,13 @@ bool clan_load_registry(void)
     struct clan_registry candidate = {0};
     struct stat st;
     FILE *fp = NULL;
-    int dir, fd, nc = 0, nm = 0, line_no = 0;
+    int dir, fd, nc = 0, nm = 0, nk = 0, line_no = 0;
     long version = 0;
     bool ended = FALSE, good = TRUE;
     char line[256];
     loaded = TRUE; healthy = FALSE; uncertain = FALSE;
     memset(invites, 0, sizeof(invites));
+    memset(merc_offers, 0, sizeof(merc_offers));
     candidate.next_id = 1;
     dir = open_directory(FALSE);
     if (dir < 0 && errno == ENOENT && lock_fd < 0) {
@@ -365,7 +448,7 @@ bool clan_load_registry(void)
         if (ended || w != NULL) { good = FALSE; break; }
         if (line_no++ == 0) {
             if (n != 3 || strcmp(words[0], "AnathemaClans") ||
-                !number(words[1], &version) || version < 1 || version > 3 ||
+                !number(words[1], &version) || version < 1 || version > 4 ||
                 !number(words[2], &candidate.next_id))
                 { good = FALSE; break; }
         } else if (!strcmp(words[0], "C") && n == 4 && nc < CLAN_LIMIT) {
@@ -373,14 +456,19 @@ bool clan_load_registry(void)
             if (!number(words[1], &c->id) || c->id < 1 ||
                 !number(words[2], &c->class_id) || !decode_label(words[3], c->label))
                 { good = FALSE; break; }
-        } else if (!strcmp(words[0], "M") && n == (version == 3 ? 7 : version == 2 ? 6 : 5) &&
+        } else if (!strcmp(words[0], "M") && n == (version >= 3 ? 7 : version == 2 ? 6 : 5) &&
                    nm < MEMBER_LIMIT) {
             struct clan_member *m = &candidate.members[nm++];
             if (!number(words[1], &m->id) || !number(words[2], &m->class_id) ||
                 !number(words[3], &m->role) ||
                 !canonical_name(words[4], m->name) || strcmp(words[4], m->name) ||
                 (version >= 2 && !number(words[5], &m->exiled)) ||
-                (version == 3 && !number(words[6], &m->recruit_recipe)))
+                (version >= 3 && !number(words[6], &m->recruit_recipe)))
+                { good = FALSE; break; }
+        } else if (!strcmp(words[0], "H") && n == 3 && version >= 4 && nk < CONTRACT_LIMIT) {
+            struct clan_contract *k = &candidate.contracts[nk++];
+            if (!number(words[1], &k->id) || k->id < 1 ||
+                !canonical_name(words[2], k->name) || strcmp(words[2], k->name))
                 { good = FALSE; break; }
         } else if (!strcmp(words[0], "End") && n == 1) ended = TRUE;
         else { good = FALSE; break; }
@@ -498,6 +586,8 @@ static int write_registry(FILE *fp, void *context)
         if (r->members[i].name[0] && r->members[i].exiled) version = 2;
     for (int i = 0; i < MEMBER_LIMIT; ++i)
         if (r->members[i].name[0] && r->members[i].recruit_recipe) version = 3;
+    for (int i = 0; i < CONTRACT_LIMIT; ++i)
+        if (r->contracts[i].name[0]) version = 4;   /* only when contracts exist */
     fprintf(fp, "AnathemaClans %d %ld\n", version, r->next_id);
     for (int i = 0; i < CLAN_LIMIT; ++i) if (r->clans[i].id) {
         const struct clan_entry *c = &r->clans[i];
@@ -511,9 +601,11 @@ static int write_registry(FILE *fp, void *context)
         const struct clan_member *m = &r->members[i];
         fprintf(fp, "M %ld %ld %ld %s", m->id, m->class_id, m->role, m->name);
         if (version >= 2) fprintf(fp, " %ld", m->exiled);
-        if (version == 3) fprintf(fp, " %ld", m->recruit_recipe);
+        if (version >= 3) fprintf(fp, " %ld", m->recruit_recipe);
         fputc('\n', fp);
     }
+    for (int i = 0; i < CONTRACT_LIMIT; ++i) if (r->contracts[i].name[0])
+        fprintf(fp, "H %ld %s\n", r->contracts[i].id, r->contracts[i].name);
     return fprintf(fp, "End\n") < 0 || ferror(fp) ? -1 : 0;
 }
 
@@ -568,6 +660,10 @@ bool clan_block_class_change(CHAR_DATA *ch)
         stc("Leave the managed clan first; leaders must transfer or disband it.\n\r", ch);
         return TRUE;
     }
+    if (contract_index(&registry, ch->name) >= 0) {
+        stc("Resign your mercenary contract first ('clan resign').\n\r", ch);
+        return TRUE;
+    }
     return FALSE;
 }
 
@@ -577,7 +673,8 @@ bool clan_identity_reserved(const char *name)
     if (!loaded) clan_load_registry();
     if (!healthy || uncertain) return TRUE;
     m = member_index(&registry, name);
-    return m >= 0 && (registry.members[m].id != 0 || registry.members[m].recruit_recipe);
+    return (m >= 0 && (registry.members[m].id != 0 || registry.members[m].recruit_recipe)) ||
+        contract_index(&registry, name) >= 0;
 }
 
 bool clan_block_name_change(CHAR_DATA *ch, const char *label)
@@ -686,6 +783,15 @@ static long sponsor_recipe(CHAR_DATA *sponsor, int m)
             player.dragcol != sponsor->pcdata->dragcol) continue;
         if (sponsor->class == CLASS_NINJA &&
             IS_NIGHTSTALKER(&preview) != IS_NIGHTSTALKER(sponsor)) continue;
+        /* Tribes, courts and native clans pass to the recruit. */
+        if (sponsor->class == CLASS_WEREWOLF &&
+            player.tgift[2] != sponsor->pcdata->tgift[2]) continue;
+        if (sponsor->class == CLASS_FAE &&
+            player.powers[FAE_CLAN] != fae_clan(sponsor)) continue;
+        if ((sponsor->class == CLASS_DROW || sponsor->class == CLASS_NINJA ||
+             sponsor->class == CLASS_MONK || sponsor->class == CLASS_SORCERER ||
+             sponsor->class == CLASS_ELEM) &&
+            native_clan_of(&preview) != native_clan_of(sponsor)) continue;
         return (long)i + 1;
     }
     return 0;
@@ -872,6 +978,9 @@ static void accept_offer(CHAR_DATA *ch, const char *from)
              str_cmp(ch->clan, registry.clans[c].label))) {
             stc("Leave your current clan before accepting.\n\r", ch); return;
         }
+        if (contract_index(&registry, ch->name) >= 0) {
+            stc("Resign your mercenary contract first ('clan resign').\n\r", ch); return;
+        }
         if (t < 0) for (int i = 0; i < MEMBER_LIMIT; ++i)
             if (!next.members[i].name[0]) { t = i; break; }
         if (t < 0) { stc("Clan registry member capacity reached.\n\r", ch); return; }
@@ -894,6 +1003,134 @@ static void disband(struct clan_registry *next, long id)
         next->members[i].id = 0; next->members[i].role = 0;
         next->members[i].exiled = 0;
     }
+    for (int i = 0; i < CONTRACT_LIMIT; ++i) if (next->contracts[i].id == id)
+        memset(&next->contracts[i], 0, sizeof(next->contracts[i]));
+}
+
+/* ----------------------------------------------------------- mercenaries */
+
+/* Highlanders, Gargoyles and Nightstalkers sell their swords. */
+static bool mercenary_kind(const CHAR_DATA *ch)
+{
+    return ch != NULL && !IS_NPC(ch) && ch->pcdata != NULL &&
+        (ch->class == CLASS_HIGHLANDER || IS_GARGOYLE(ch) || IS_NIGHTSTALKER(ch));
+}
+
+static bool managed_member(const char *name)
+{
+    int t = member_index(&registry, name);
+    return t >= 0 && registry.members[t].id != 0;
+}
+
+/* The clan label a mercenary is under contract to, or NULL. */
+const char *clan_mercenary_employer(const CHAR_DATA *ch)
+{
+    int k, c;
+    if (!mercenary_kind(ch)) return NULL;
+    if (!loaded) clan_load_registry();
+    if (!healthy || (k = contract_index(&registry, ch->name)) < 0 ||
+        (c = clan_index(&registry, registry.contracts[k].id)) < 0) return NULL;
+    return registry.clans[c].label;
+}
+
+static void hire_mercenary(CHAR_DATA *ch, int m, const char *name)
+{
+    CHAR_DATA *target = get_char_room(ch, (char *)name);
+    int c = clan_index(&registry, registry.members[m].id), slot = -1;
+    char who[NAME_LIMIT + 1], from[NAME_LIMIT + 1], buf[MAX_STRING_LENGTH];
+    const long planes = AFF_ETHEREAL | AFF_DEEPUMBRA | AFF_SHADOWPLANE;
+
+    if (registry.members[m].role < OFFICER_ROLE) {
+        stc("Only clan leaders and officers can hire mercenaries.\n\r", ch); return;
+    }
+    if (c < 0) return;
+    if (target != NULL && target != ch && !IS_NPC(target) &&
+        target->class == registry.clans[c].class_id && mercenary_kind(target)) {
+        stc("Clans invite their own class as members instead.\n\r", ch); return;
+    }
+    if (target == NULL || target == ch || !session_ready(target) ||
+        !mercenary_kind(target) || target->pcdata->player_load_failed ||
+        target->in_room != ch->in_room ||
+        (target->affected_by & planes) != (ch->affected_by & planes) ||
+        !can_see(ch, target) || !can_see(target, ch) ||
+        !canonical_name(target->name, who) || !canonical_name(ch->name, from)) {
+        stc("You can only hire an available Highlander, Gargoyle or Nightstalker standing here.\n\r", ch); return;
+    }
+    if (managed_member(who)) {
+        stc("They already belong to a clan.\n\r", ch); return;
+    }
+    if (contract_index(&registry, who) >= 0) {
+        stc("That mercenary is already under contract.\n\r", ch); return;
+    }
+    for (int i = 0; i < MERC_OFFER_LIMIT; ++i) {
+        if (!str_cmp(merc_offers[i].to, who)) { slot = i; break; }
+        if (slot < 0 && (merc_offers[i].id == 0 || current_time < merc_offers[i].created ||
+            difftime(current_time, merc_offers[i].created) > 120)) slot = i;
+    }
+    if (slot < 0) { stc("Too many pending contracts; try later.\n\r", ch); return; }
+    memset(&merc_offers[slot], 0, sizeof(merc_offers[slot]));
+    merc_offers[slot].id = registry.members[m].id;
+    merc_offers[slot].created = current_time;
+    strcpy(merc_offers[slot].from, from); strcpy(merc_offers[slot].to, who);
+    snprintf(buf, sizeof(buf), "%s offers you a mercenary contract with %s. "
+             "Type 'clan sign %s' within 120 seconds.\n\r", from, registry.clans[c].label, from);
+    stc(buf, target);
+    stc("Contract offered; nothing changes until they sign.\n\r", ch);
+}
+
+static void sign_contract(CHAR_DATA *ch, const char *from)
+{
+    struct clan_registry next = registry;
+    struct merc_offer *p = NULL;
+    CHAR_DATA *hirer = NULL;
+    int m, c = -1, k = -1;
+    char who[NAME_LIMIT + 1], buf[MAX_STRING_LENGTH];
+
+    for (int i = 0; i < MERC_OFFER_LIMIT; ++i)
+        if (merc_offers[i].id && !str_cmp(merc_offers[i].to, ch->name) &&
+            !str_cmp(merc_offers[i].from, from)) { p = &merc_offers[i]; break; }
+    if (p == NULL || !mercenary_kind(ch) || current_time < p->created ||
+        difftime(current_time, p->created) > 120 ||
+        (c = clan_index(&registry, p->id)) < 0 ||
+        registry.clans[c].class_id == ch->class || managed_member(ch->name) ||
+        (m = member_index(&registry, p->from)) < 0 ||
+        registry.members[m].id != p->id || registry.members[m].role < OFFICER_ROLE ||
+        (hirer = get_char_room(ch, p->from)) == NULL || hirer == ch ||
+        !canonical_name(ch->name, who)) {
+        stc("No valid contract from that player. Ask for a new one.\n\r", ch); return;
+    }
+    if (contract_index(&registry, who) >= 0) {
+        stc("You are already under contract; resign it first.\n\r", ch); return;
+    }
+    for (int i = 0; i < CONTRACT_LIMIT; ++i)
+        if (!next.contracts[i].name[0]) { k = i; break; }
+    if (k < 0) { stc("The clan registry has no room for more contracts.\n\r", ch); return; }
+    next.contracts[k].id = p->id;
+    strcpy(next.contracts[k].name, who);
+    if (commit_registry(ch, &next)) {
+        p->id = 0;
+        snprintf(buf, sizeof(buf), "You are now a mercenary of %s.\n\r", registry.clans[c].label);
+        stc(buf, ch);
+        act("$n signs your mercenary contract.", ch, NULL, hirer, TO_VICT);
+    }
+}
+
+static void end_contract(CHAR_DATA *ch, int m, const char *name)
+{
+    struct clan_registry next = registry;
+    int k;
+    if (m >= 0) {   /* a leader or officer dismisses, online or not */
+        if (registry.members[m].role < OFFICER_ROLE ||
+            (k = contract_index(&registry, name)) < 0 ||
+            registry.contracts[k].id != registry.members[m].id) {
+            stc("No mercenary of yours by that name.\n\r", ch); return;
+        }
+    } else if ((k = contract_index(&registry, ch->name)) < 0) {
+        stc("You are not under contract.\n\r", ch); return;
+    }
+    memset(&next.contracts[k], 0, sizeof(next.contracts[k]));
+    if (commit_registry(ch, &next))
+        stc(m >= 0 ? "Contract ended.\n\r" : "You resign your mercenary contract.\n\r", ch);
 }
 
 void do_clan(CHAR_DATA *ch, char *argument)
@@ -949,12 +1186,29 @@ void do_clan(CHAR_DATA *ch, char *argument)
                 }
             }
         }
+        if (m >= 0) {
+            size_t used = 0;
+            buf[0] = '\0';
+            for (int i = 0; i < CONTRACT_LIMIT; ++i)
+                if (registry.contracts[i].name[0] &&
+                    registry.contracts[i].id == registry.members[m].id &&
+                    used + NAME_LIMIT + 20 < sizeof(buf))
+                    used += (size_t)snprintf(buf + used, sizeof(buf) - used, "%s %s",
+                        used ? "" : "Mercenaries:", registry.contracts[i].name);
+            if (used) { snprintf(buf + used, sizeof(buf) - used, ".\n\r"); stc(buf, ch); }
+        }
+        if (clan_mercenary_employer(ch) != NULL) {
+            snprintf(buf, sizeof(buf), "Mercenary contract: %s.\n\r", clan_mercenary_employer(ch));
+            stc(buf, ch);
+        }
         int record = member_index(&registry, ch->name);
         if (record >= 0 && registry.members[record].recruit_recipe)
             stc("Class enrollment recovery is pending: use 'clan settle'; staff retry if frozen.\n\r", ch);
         stc("Clan: info, roster [page], invite <player>, accept <inviter>, decline,\n\r"
             "recruit <unclassed player>, settle, promote/demote/kick <member>,\n\r"
-            "transfer <member>, leave, disband confirm.\n\r", ch);
+            "transfer <member>, leave, disband confirm.\n\r"
+            "Mercenaries: hire <player>, dismiss <player> (leaders and officers);\n\r"
+            "Highlanders, Gargoyles and Nightstalkers: sign <hirer>, resign.\n\r", ch);
         return;
     }
     if (!session_ready(ch) || (!supported(ch->class) && ch->class != CLASS_NONE) ||
@@ -967,10 +1221,16 @@ void do_clan(CHAR_DATA *ch, char *argument)
     if (!str_cmp(action, "decline") && !target[0]) {
         for (int i = 0; i < INVITE_LIMIT; ++i)
             if (!str_cmp(invites[i].to, ch->name)) invites[i].id = 0;
+        for (int i = 0; i < MERC_OFFER_LIMIT; ++i)
+            if (!str_cmp(merc_offers[i].to, ch->name)) merc_offers[i].id = 0;
         stc("Pending clan offer declined.\n\r", ch); return;
     }
     if (!str_cmp(action, "accept") && target[0]) { accept_offer(ch, target); return; }
+    if (!str_cmp(action, "sign") && target[0]) { sign_contract(ch, target); return; }
+    if (!str_cmp(action, "resign") && !target[0]) { end_contract(ch, -1, NULL); return; }
     if (m < 0) { stc("You are not a registered clan member.\n\r", ch); return; }
+    if (!str_cmp(action, "hire") && target[0]) { hire_mercenary(ch, m, target); return; }
+    if (!str_cmp(action, "dismiss") && target[0]) { end_contract(ch, m, target); return; }
     if ((!str_cmp(action, "recruit") ||
          (!str_cmp(action, "embrace") && ch->class == CLASS_VAMPIRE) ||
          (!str_cmp(action, "teach") && ch->class == CLASS_MAGE)) && target[0]) {

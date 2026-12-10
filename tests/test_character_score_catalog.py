@@ -3,10 +3,11 @@ import hashlib
 import unittest
 from test_class_layout import ROOT,SRC,make_values
 from character_score_source import without_character_score_stage
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 class CharacterScoreCatalog(unittest.TestCase):
     def test_other_commands_and_getters_unchanged(self):
-        data=without_character_score_stage((SRC/"act_info.c").read_text()).encode()
+        data=without_character_score_stage(sweep_text(SRC/"act_info.c")).encode()
         self.assertEqual(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
                          "1038824065d1d92b11b39c3c2b6a3151f54a51a5")
 

@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "../hybrid/access.h"
 #include "advancement.h"
 #include "classes/hybrid/player.h"
 
@@ -116,7 +117,7 @@ void do_wwpowers( CHAR_DATA *ch, char *argument )
     bool any_powers = FALSE;
 
     if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL) return;
-    if (!IS_WEREWOLF(ch))
+    if (!hybrid_power_parent(ch, CLASS_WEREWOLF))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -285,7 +286,7 @@ if (get_tribe(ch, TRIBE_SILENT_STRIDERS) >= 5) strcat(buf, " Reach");
 	strcpy(buf, "Silver Fangs:");
 if (get_tribe(ch, TRIBE_SILVER_FANGS) >= 3) strcat(buf, " Wrath");
 	if (get_tribe(ch, TRIBE_SILVER_FANGS) >= 4) strcat(buf, " Shield");
-if (get_tribe(ch, TRIBE_SILVER_FANGS) >= 5) strcat(buf, " Mastery[unavailable]");
+if (get_tribe(ch, TRIBE_SILVER_FANGS) >= 5) strcat(buf, " Mastery");
 	strcat(buf, ".\n\r");
 	stc(buf, ch);
     }
@@ -613,8 +614,9 @@ void do_tribegifts( CHAR_DATA *ch, char *argument )
 	    if (ch->pcdata->tgift[2] != -1) stc("You already have a tribe gift.\n\r", ch);
 	    else
 	    {
-		ch->pcdata->tgift[2] = improve;
-		stc("Ok.\n\r", ch);
+		werewolf_join_tribe(ch, improve);
+		sprintf(buf, "Ok.  The %s are now your tribe and clan.\n\r", gift_tribe_name(improve));
+		stc(buf, ch);
 	    }
 	    break;
     }
@@ -649,6 +651,47 @@ char *gift_auspice_name( int gift_no )
 	case AUSPICE_AHROUN: strcpy(disc, "Ahroun"); break;
     }
     return &disc[0];
+}
+
+/*
+ * Tribe clans: a Werewolf's chosen tribe gift is their clan.  Accepts the
+ * tribe's name with or without spaces ("silver fangs", "silverfangs",
+ * "fenris" is not enough: a prefix of the joined name is).
+ */
+long werewolf_tribe_lookup(const char *name)
+{
+    char want[64];
+    size_t n = 0;
+
+    if (name == NULL) return -1;
+    for (; *name && n + 1 < sizeof want; name++)
+	if (*name != ' ') want[n++] = LOWER(*name);
+    want[n] = '\0';
+    if (n < 3) return -1;
+    for (long tribe = 0; tribe <= TRIBE_MAX; tribe++)
+    {
+	char have[64];
+	const char *full = gift_tribe_name((int)tribe);
+	size_t k = 0;
+	for (; *full && k + 1 < sizeof have; full++)
+	    if (*full != ' ') have[k++] = LOWER(*full);
+	have[k] = '\0';
+	if (!strncmp(want, have, n)) return tribe;
+    }
+    return -1;
+}
+
+/* Make tribe the Werewolf's tribe gift and, unless they already have a clan,
+ * their clan. */
+void werewolf_join_tribe(CHAR_DATA *ch, long tribe)
+{
+    if (ch == NULL || IS_NPC(ch) || ch->pcdata == NULL || tribe < 0 || tribe > TRIBE_MAX) return;
+    ch->pcdata->tgift[2] = tribe;
+    if (ch->clan == NULL || ch->clan[0] == '\0')
+    {
+	free_string(ch->clan);
+	ch->clan = str_dup(gift_tribe_name((int)tribe));
+    }
 }
 
 char *gift_tribe_name( int gift_no )

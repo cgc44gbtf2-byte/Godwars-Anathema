@@ -149,8 +149,8 @@ static void room_mapping(void)
     assert(strstr(d.outbuf,
         "Room.Info {\"num\":100,\"name\":\"Test Room\",\"area\":\"Test Area\","
         "\"zone\":\"Test Area\",\"environment\":\"city\",\"terrain\":\"city\","
-        "\"exits\":{\"n\":101}}"));
-    assert(!strstr(d.outbuf, "\"s\":102")); /* Closed exits are not mapped. */
+        "\"exits\":{\"n\":101,\"s\":102},\"flags\":[]}"));
+    /* A closed door keeps its real number so the map pairs both sides. */
     clear_output();
 
     --ch.hit; /* Vitals may change without resending the room map record. */
@@ -173,8 +173,11 @@ static void room_mapping(void)
     clear_output();
     test_room.exit[DIR_SOUTH] = &south_exit;
     south_exit.exit_info = 0;
+    test_room.room_flags |= ROOM_SAFE;
     ch.in_room = &test_room;
     assert(gmcp_update(&d) && strstr(d.outbuf, "\"s\":102"));
+    assert(strstr(d.outbuf, "\"flags\":[\"safe\"]"));
+    test_room.room_flags &= ~ROOM_SAFE;
     clear_output();
     ch.position = POS_SLEEPING;
     assert(gmcp_update(&d) && !strstr(d.outbuf, "Room.Info"));
@@ -206,7 +209,7 @@ static void privacy(void)
     assert(gmcp_update(&d) && strstr(d.outbuf, "\"available\":false"));
     assert(strstr(d.outbuf, "\"hp\":0,\"maxhp\":0"));
     assert(strstr(d.outbuf, "\"mp\":0,\"maxmp\":0,\"mana\":0,\"maxmana\":0"));
-    assert(strstr(d.outbuf, "Char.Base {\"name\":\"\",\"level\":0,\"class\":\"none\"}"));
+    assert(strstr(d.outbuf, "Char.Base {\"name\":\"\",\"level\":0,\"class\":\"none\",\"race\":\"\"}"));
     assert(!strstr(d.outbuf, "Room.Info"));
     assert(d.gmcp_room_cache[0] == '\0');
     clear_output(); assert(gmcp_update(&d) && d.outtop == 0);
@@ -411,6 +414,84 @@ static void identity_wire(void)
     finish();
 }
 
+
+static void client_message(const char *text)
+{
+    unsigned char frame[1024];
+    size_t n = strlen(text);
+    assert(n + 5 < sizeof frame);
+    frame[0] = 255; frame[1] = 250; frame[2] = 201;
+    memcpy(frame + 3, text, n);
+    frame[n + 3] = 255; frame[n + 4] = 240;
+    /* One byte per read: subnegotiation state must survive split reads. */
+    for (size_t i = 0; i < n + 5; ++i) bytes(frame + i, 1);
+}
+
+/* MudForge.Map: opt-in, clamped, answered every time, own room only. */
+static void mudforge_map(void)
+{
+    begin(); ack(TRUE);
+    ch.fighting = NULL;
+    test_room.people = &ch; ch.next_in_room = &enemy;
+    enemy.in_room = &test_room; enemy.act = ACT_IS_NPC | ACT_AGGRESSIVE;
+    enemy.short_descr = "a #Rred#n goblin"; enemy.level = 30;
+    enemy.position = POS_STANDING;
+    south_exit.exit_info = EX_ISDOOR | EX_CLOSED;
+    assert(gmcp_update(&d) && !strstr(d.outbuf, "MudForge.Map"));   /* Not subscribed. */
+    clear_output();
+
+    client_message("Core.Hello {\"client\":\"MudForge\",\"version\":\"2\"}");
+    client_message("Core.Supports.Set [\"Char 1\",\"Room 1\"]");
+    client_message("MudForge.Map.Range {\"x\":\"a\",\"y\":3}");      /* Malformed. */
+    client_message("MudForge.Map.RangeX {\"x\":5,\"y\":5}");         /* Other name. */
+    assert(d.map_range_x == 0 && gmcp_update(&d) && !strstr(d.outbuf, "MudForge.Map"));
+    clear_output();
+
+    client_message("MudForge.Map.Range {\"x\":40,\"y\":3}");
+    assert(d.map_range_x == 12 && d.map_range_y == 3);               /* Clamped. */
+    assert(gmcp_update(&d));
+    assert(strstr(d.outbuf, "MudForge.Map.Env {\"hour\":"));
+    assert(strstr(d.outbuf, "\"sky\":") && strstr(d.outbuf, "\"wind\":"));
+    assert(strstr(d.outbuf, "MudForge.Map.View {\"range\":[12,3],\"ents\":[["));
+    assert(strstr(d.outbuf, ",100,5,30,\"a red goblin\"]"));         /* Creature+aggressive, colour stripped. */
+    assert(!strstr(d.outbuf, "Self"));                                 /* Never the player. */
+    assert(strstr(d.outbuf, "\"doors\":[[100,32]]"));                 /* South closed. */
+    clear_output();
+    assert(gmcp_update(&d) && d.outtop == 0);                          /* Unchanged: quiet. */
+
+    client_message("MudForge.Map.Range {\"x\":12,\"y\":3}");          /* Same range: answered anyway. */
+    assert(gmcp_update(&d) && strstr(d.outbuf, "MudForge.Map.Env") && strstr(d.outbuf, "MudForge.Map.View"));
+    clear_output();
+
+    SET_BIT(south_exit.exit_info, EX_LOCKED);
+    assert(gmcp_update(&d) && strstr(d.outbuf, "\"doors\":[[100,48]]"));
+    clear_output();
+
+    /* Cannot see the room: nobody listed, no doors. */
+    ch.affected_by |= AFF_BLIND; ch.level = 2;
+    assert(gmcp_update(&d) && strstr(d.outbuf, "\"ents\":[]}"));
+    ch.affected_by &= ~AFF_BLIND; ch.level = LEV_IMP;
+    clear_output();
+
+    /* An oversized subnegotiation is dropped whole. */
+    {
+        char big[700];
+        memset(big, 'x', sizeof big - 1); big[sizeof big - 1] = '\0';
+        static const char head[] = "MudForge.Map.Range {\"x\":0,\"y\":0} ";
+        memcpy(big, head, sizeof head - 1);   /* No NUL: the message stays long. */
+        client_message(big);
+        assert(d.map_range_x == 12);
+    }
+
+    client_message("MudForge.Map.Range {\"x\":0,\"y\":0}");          /* Stop. */
+    assert(d.map_range_x == 0);
+    assert(gmcp_update(&d));
+    clear_output(); enemy.level = 31;
+    assert(gmcp_update(&d) && !strstr(d.outbuf, "MudForge.Map"));
+    finish();
+    test_room.people = NULL;
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 2 && !strcmp(argv[1],"--identity-wire")) {
@@ -419,7 +500,7 @@ int main(int argc, char **argv)
     identity();
     mudforge_fields();
     negotiation(); classes(); room_mapping(); privacy(); updates_and_wire();
-    payloads_and_recovery(); limits(); snoop_privacy();
-    puts("GMCP identity/255 name bytes, ten-class private snapshots, Room.Info mapping, 588 MudForge alias cases, snoop isolation, cache, wire, recovery and bounds passed");
+    payloads_and_recovery(); limits(); snoop_privacy(); mudforge_map();
+    puts("GMCP identity/255 name bytes, ten-class private snapshots, Room.Info mapping, 588 MudForge alias cases, snoop isolation, cache, wire, recovery, bounds and MudForge.Map feed passed");
     return 0;
 }

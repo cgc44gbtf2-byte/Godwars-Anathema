@@ -3,6 +3,7 @@ import hashlib
 import re
 import unittest
 from test_class_layout import ROOT, SRC, make_values
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 
 class HybridMasteryCatalog(unittest.TestCase):
@@ -13,7 +14,7 @@ class HybridMasteryCatalog(unittest.TestCase):
         for symbol in ("do_discipline", "do_gifts", "do_advance", "do_spheres",
                        "do_arete", "do_principles", "do_monklearn", "do_increase",
                        "do_colors", "do_element", "do_prayer", "do_dragonskill",
-                       "hybrid_build_count()==25", "LONG_MIN", "LONG_MAX",
+                       "hybrid_build_count()==32", "LONG_MIN", "LONG_MAX",
                        "memcmp", "number_range", "player_load_failed"):
             self.assertIn(symbol, text)
         self.assertNotRegex(text, r"\b(?:void|long|int|bool)\s+(?:do_\w+|get_\w+)\s*\(")
@@ -45,7 +46,7 @@ class HybridMasteryCatalog(unittest.TestCase):
             "classes/hybrid/specialization.c": "0a657acaaa18ded6364851fcd7bdf51655f8b839",
         }
         for path, expected in hashes.items():
-            data = (SRC / path).read_bytes()
+            data = sweep_bytes(SRC / path)
             from werewolf_source import without_werewolf_stage
             data = without_werewolf_stage(data.decode()).encode()
             if path == "classes/monk/monk.c":
@@ -124,7 +125,7 @@ class HybridMasteryCatalog(unittest.TestCase):
         self.assertNotIn("DRAG_WINGSOUT", skills)
 
     def test_class_menu_not_a_converter(self):
-        source = (SRC / "classes/hybrid/selfbrid.c").read_text()
+        source = sweep_text(SRC / "classes/hybrid/selfbrid.c")
         self.assertEqual(source.count("hybrid_mastery_show(ch)"), 1)
         self.assertLess(source.index("if (!hybrid || !hybrid_has_parent(hybrid, ch->class))"),
                         source.index("hybrid_mastery_show(ch)"))
@@ -143,7 +144,7 @@ class HybridMasteryCatalog(unittest.TestCase):
                                      b"\0" + data).hexdigest(),
                          "682477bd07a8b05ee45e176350a5a632c956a3af")
         # The old numeric report changes only its now-stale status sentence.
-        before = (SRC / "classes/hybrid/readiness.c").read_text().replace(
+        before = sweep_text(SRC / "classes/hybrid/readiness.c").replace(
             "Class/build power mastery is reported separately; safe conversion is still pending.",
             "Class/build power mastery and safe conversion are still pending.", 1)
         data = before.encode()

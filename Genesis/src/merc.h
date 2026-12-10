@@ -256,11 +256,19 @@ struct	descriptor_data
     long		connected;
     bool		fcommand;
     bool                password_save_pending;
+    time_t              login_activity; /* Last input; expires idle login prompts. */
     unsigned char       telnet_state;
     unsigned char       telnet_verb;
     unsigned char       gmcp_state;
     char                gmcp_cache[2048]; /* Matches GMCP_CACHE_SIZE; transient. */
     char                gmcp_room_cache[2048]; /* Independent room-map cache. */
+    unsigned char       gmcp_in[512];   /* One client subnegotiation being read. */
+    long                gmcp_in_len;
+    bool                gmcp_in_skip;   /* Oversized: dropped whole, never parsed. */
+    long                map_range_x;    /* MudForge.Map subscription; 0 = none. */
+    long                map_range_y;
+    char                map_env_cache[128];
+    char                map_view_cache[4096];
     unsigned char       telnet_output_state;
     bool                snoop_text_started;
     char		inbuf		[4 * MAX_INPUT_LENGTH];
@@ -679,6 +687,7 @@ extern CHAR_DATA Score_ch;      /* Score_ch */
 #define POLY_SPIRIT		    512
 #define POLY_MASK		   1024 /* Vicissitude 3 */
 #define POLY_TRUE		   2048 /* Chimerstry 6 */
+#define POLY_FAE		   4096 /* Fae trueform */
 
 #define POLY_DRAGONFORM		  65536
 #define POLY_PHOENIXFORM	 131072
@@ -858,6 +867,11 @@ extern CHAR_DATA Score_ch;      /* Score_ch */
 
 /* Existing relic.are templates; no new serialized object fields. */
 #define OBJ_VNUM_DROW_CROSSBOW 29658
+#define OBJ_VNUM_FAE_CROWN     29663
+#define OBJ_VNUM_FAE_CAPE      29664
+#define OBJ_VNUM_FAE_TALISMAN  29665
+#define OBJ_VNUM_FAE_PENDANT   29666
+#define OBJ_VNUM_FAE_RAPIER    29667
 #define OBJ_VNUM_SHADOW_WEAPON 29639
 #define OBJ_VNUM_DROW_BOLT     29659
 
@@ -1270,6 +1284,7 @@ extern CHAR_DATA Score_ch;      /* Score_ch */
 
 #define PLR_NO_TELL		 262144
 #define PLR_LOG			 524288
+#define PLR_AUTOMAP		1048576 /* Map beside the room on look */
 
 #define PLR_FREEZE		2097152
 #define PLR_WOLFMAN		4194304
@@ -1416,6 +1431,7 @@ extern CHAR_DATA Score_ch;      /* Score_ch */
 #define	CHANNEL_INFO		4096
 #define	CHANNEL_NEWBIE		8192
 #define	CHANNEL_TELL		16384
+#define CHANNEL_WINDWHISPER	32768 /* Fae */
 
 #define CHANNEL_MIKTALK		65536
 #define CHANNEL_ELEM		131072
@@ -1477,6 +1493,7 @@ unsigned long		affected_by;
 struct	char_data
 {
     CHAR_DATA *		next;
+    long		map_id;		/* MudForge map id: lazily set, never reused. */
     CHAR_DATA *		next_in_room;
     CHAR_DATA *		next_fight;
     CHAR_DATA *		prev_fight;
@@ -2029,9 +2046,14 @@ extern  long    gsn_brittle_bones;
 #define CAN_PK(ch)		(IS_NPC(ch) || IS_FLAG((ch),FLAG_PK))
 
 /* Disc flight is derived, never written over spell/equipment-owned raw flight. */
+/* A secondary Drow's disc bit is set only through the validated skipdisc
+ * adapter, so this hot path reads the record field without revalidating. */
 #define DROW_DISC_ACTIVE(ch) \
     ((ch) != NULL && !IS_NPC(ch) && (ch)->pcdata != NULL && \
-     (ch)->class == CLASS_DROW && IS_SET((ch)->pcdata->drow[DROW_POWERS], DROW_DISC))
+     (((ch)->class == CLASS_DROW && IS_SET((ch)->pcdata->drow[DROW_POWERS], DROW_DISC)) || \
+      ((ch)->pcdata->hybrid_present && \
+       (ch)->pcdata->hybrid.secondary_class == CLASS_DROW && \
+       IS_SET((ch)->pcdata->hybrid.secondary_progression.drow[DROW_POWERS], DROW_DISC))))
 #define IS_AFFECTED(ch, sn) \
     (IS_SET((ch)->affected_by | (DROW_DISC_ACTIVE(ch) ? AFF_FLYING : 0), (sn)))
 #define IS_ITEMAFF(ch, sn)	(IS_SET((ch)->itemaffect, (sn)))
@@ -2113,6 +2135,19 @@ void do_stoneform(CHAR_DATA *ch, char *argument);
 #define IS_MAGE(ch)		((ch)->class == CLASS_MAGE && !IS_NPC(ch))
 #define IS_MONK(ch)             ((ch)->class == CLASS_MONK && !IS_NPC(ch))
 #define IS_ELEM(ch)             ((ch)->class == CLASS_ELEM && !IS_NPC(ch))
+#define IS_FAE(ch)              ((ch)->class == CLASS_FAE && !IS_NPC(ch))
+
+/* Fae ranks and toggles, kept in pcdata->powers[]. */
+#define FAE_ATTACK		0
+#define FAE_DEFENCE		1
+#define FAE_FLAGS		2
+#define FAE_CLAN		3	/* Court, by main faestorm */
+#define FAE_EARTHSHIELD		1
+#define FAE_MAX_RANK		10
+#define FAE_CLAN_NONE		0
+#define FAE_CLAN_FIRE		1
+#define FAE_CLAN_ICE		2
+#define FAE_CLAN_LIGHTNING	3
 
 #define IN_CLAN( ch )           (IS_NPC(ch)?0:ch->clan)
 #define IS_PLAYING( d )         (d->connected==CON_PLAYING)
@@ -2339,6 +2374,19 @@ DECLARE_DO_FUN(	do_at		);
 DECLARE_DO_FUN( do_atoningwinds );
 DECLARE_DO_FUN( do_aurashot     );
 DECLARE_DO_FUN(	do_autoexit	);
+DECLARE_DO_FUN(	do_automap	);
+DECLARE_DO_FUN(	do_mastery	);
+DECLARE_DO_FUN(	do_faepower	);
+DECLARE_DO_FUN(	do_trueform	);
+DECLARE_DO_FUN(	do_wingslice	);
+DECLARE_DO_FUN(	do_faestorm	);
+DECLARE_DO_FUN(	do_soar		);
+DECLARE_DO_FUN(	do_wail		);
+DECLARE_DO_FUN(	do_earthshield	);
+DECLARE_DO_FUN(	do_faeequipment	);
+DECLARE_DO_FUN(	do_bloodpact	);
+DECLARE_DO_FUN(	do_windwhisper	);
+DECLARE_DO_FUN(	do_map		);
 DECLARE_DO_FUN( do_autofollow   );
 DECLARE_DO_FUN(	do_autosearch	);
 DECLARE_DO_FUN(	do_autosave	);
@@ -2464,7 +2512,6 @@ DECLARE_DO_FUN(	do_expmod	);
 DECLARE_DO_FUN(	do_faerielight	);
 DECLARE_DO_FUN( do_failure      );
 DECLARE_DO_FUN(	do_falling	);
-DECLARE_DO_FUN(	do_familiar	);
 DECLARE_DO_FUN(	do_fangs	);
 DECLARE_DO_FUN( do_farsight     );
 DECLARE_DO_FUN(	do_fatality	);
@@ -2900,7 +2947,6 @@ DECLARE_DO_FUN(	do_vision	);
 DECLARE_DO_FUN(	do_write	);
 
 
-DECLARE_DO_FUN(	do_blah		);
 /*
  * Online creation commands  OLC
  */
@@ -3179,6 +3225,11 @@ int	stat_max	args( ( CHAR_DATA *ch, int stat ) );
 long	stat_cost	args( ( CHAR_DATA *ch, int stat ) );
 long	get_celerity	args( ( CHAR_DATA *ch ) );
 long	get_disc	args( ( CHAR_DATA *ch, long disc ) );
+/* A staff command may change a player only of lower trust (or itself);
+ * mobiles always. Says "You failed." and returns FALSE otherwise. */
+bool	staff_outranks	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
+bool	vamp_form_blocked	args( ( CHAR_DATA *ch ) );
+bool	vamp_form_active	args( ( CHAR_DATA *ch ) );
 long	get_truedisc	args( ( CHAR_DATA *ch, long disc ) );
 long	get_breed	args( ( CHAR_DATA *ch, long gift ) );
 long	get_auspice	args( ( CHAR_DATA *ch, long gift ) );
@@ -3213,6 +3264,7 @@ bool	objects_in_hand	args( ( CHAR_DATA *ch ) );
 void	mortal_vamp	args( ( CHAR_DATA *ch ) );
 
 /* act_wiz.c */
+bool	pload_target_in_use	args( ( const char *name ) );
 void	bind_char	args( ( CHAR_DATA *ch ) );
 void	logchan		args( ( char *argument ) );
 void	sysmes		args( ( char *argument ) );
@@ -3300,7 +3352,13 @@ void	reset_area      args( ( AREA_DATA * pArea ) );	/* OLC */
 
 extern LEADER_BOARD leader_board;
 
+/* monk.c */
+bool	monk_chimera_revert	args( ( CHAR_DATA *ch ) );
+bool	elem_phoenix_revert	args( ( CHAR_DATA *ch ) );
+bool	dragon_form_revert	args( ( CHAR_DATA *ch ) );
+
 /* fight.c */
+long	class_weapon_damage	args( ( CHAR_DATA *ch, long dam ) );
 void    combat_status_update args( ( void ) );
 bool    combat_target_live args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 bool    combat_pair_in_room args( ( ROOM_INDEX_DATA *room, CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -3517,11 +3575,15 @@ void	tspell		args( ( CHAR_DATA *ch, TRAP_DATA *trap ) );
 void	tmove		args( ( CHAR_DATA *ch, TRAP_DATA *trap ) );
 void	tsummon		args( ( CHAR_DATA *ch, TRAP_DATA *trap ) );
 
+void    interpret_as    args( ( CHAR_DATA *commander, CHAR_DATA *victim, char *argument ) );
+void    fill_template   args( ( char *out, size_t size, const char *template, const char *text, long number ) );
+
 /* olc.c */
 void    aedit           args( ( CHAR_DATA *ch, char *argument ) );	/* OLC */
 void    redit           args( ( CHAR_DATA *ch, char *argument ) );	/* OLC */
 void    medit           args( ( CHAR_DATA *ch, char *argument ) );	/* OLC */
 void    oedit           args( ( CHAR_DATA *ch, char *argument ) );	/* OLC */
+bool    olc_is_builder  args( ( CHAR_DATA *ch, AREA_DATA *pArea ) );	/* OLC */
 /*void	add_reset	args( ( AREA_DATA *area, RESET_DATA *pReset, long index ) );	
 OLC */
 
@@ -3551,6 +3613,50 @@ char *	get_type_liquid		args( ( long arg ) );		/* OLC */
 
 /* Effective read-only sight. Providers still toggle their own raw flags. */
 int effective_holylight(const CHAR_DATA *ch);
+/* clan.c: vampire clans, one per main discipline */
+typedef struct vampire_clan_info
+{
+    const char *key;        /* autoclass word */
+    const char *name;       /* clan name      */
+    const char *main_key;   /* main discipline, also accepted by autoclass */
+    long main;
+    long disc[3];           /* clan disciplines (cland[]) */
+} VAMPIRE_CLAN_INFO;
+const VAMPIRE_CLAN_INFO *vampire_clan_lookup(const char *name);
+const VAMPIRE_CLAN_INFO *vampire_clan_by_name(const char *clan);
+/* clan.c: native clans for the classes without another main choice */
+typedef struct native_clan_info
+{
+    long class_id;
+    long id;                /* kept in cland[1] */
+    const char *key;        /* autoclass word */
+    const char *name;       /* clan name */
+} NATIVE_CLAN_INFO;
+const NATIVE_CLAN_INFO *native_clan_lookup(long class_id, const char *key);
+const NATIVE_CLAN_INFO *native_clan_of(const CHAR_DATA *ch);
+/* clans.c: Highlander mercenary contracts */
+const char *clan_mercenary_employer(const CHAR_DATA *ch);
+/* classes/werewolf/werewolf.c: tribe clans */
+long werewolf_tribe_lookup(const char *name);
+void werewolf_join_tribe(CHAR_DATA *ch, long tribe);
+char *gift_tribe_name(int gift_no);
+/* auto_map.c */
+void automap_render(CHAR_DATA *ch, ROOM_INDEX_DATA *room, const char *desc, bool exits, bool legend, char *buf, size_t size);
+void automap_render_large(CHAR_DATA *ch, ROOM_INDEX_DATA *room, char *buf, size_t size);
+bool automap_wanted(CHAR_DATA *ch);
+/* classes/fae/fae.c */
+long fae_rank(const CHAR_DATA *ch, int which);
+long fae_resistance(const CHAR_DATA *ch);
+long fae_resist(CHAR_DATA *victim, long dam);
+bool fae_form_revert(CHAR_DATA *ch);
+bool fae_requirements(CHAR_DATA *ch);
+void fae_initialize(CHAR_DATA *ch, long court);
+long fae_clan(const CHAR_DATA *ch);
+long fae_clan_lookup(const char *name);
+const char *fae_clan_name(long court);
+long fae_storm_rank(const CHAR_DATA *ch, long storm);
+void talk_channel(CHAR_DATA *ch, char *argument, long channel, const char *verb);
+void automap_show(CHAR_DATA *ch);
 int effective_shadowsight(const CHAR_DATA *ch);
 int effective_nightsight(const CHAR_DATA *ch);
 void sorcerer_vision_toggle(CHAR_DATA *ch);

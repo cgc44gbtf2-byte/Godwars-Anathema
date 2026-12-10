@@ -27,6 +27,7 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 
 void set_fighting( CHAR_DATA *ch, CHAR_DATA *victim )
 {
@@ -68,8 +69,8 @@ void set_fighting( CHAR_DATA *ch, CHAR_DATA *victim )
     }
     last_fight = ch;
 
-    if (IS_MAGE(victim) && str_cmp(victim->contingency, "")) do_contingency(victim, "");
-    if (IS_MAGE(ch) && str_cmp(ch->contingency, "")) do_contingency(ch, "");
+    if (hybrid_power_parent(victim, CLASS_MAGE) && str_cmp(victim->contingency, "")) do_contingency(victim, "");
+    if (hybrid_power_parent(ch, CLASS_MAGE) && str_cmp(ch->contingency, "")) do_contingency(ch, "");
 
     return;
 }

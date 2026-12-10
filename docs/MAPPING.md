@@ -1,5 +1,20 @@
 # Maps in MudForge and Mudlet
 
+## In-game automap
+
+Players without a client mapper can type `map` for an ASCII map of the
+nearby rooms, with a key (`map large` covers six rooms east and west and
+three north and south), or turn on `automap` (also `config +automap`) to
+draw it beside the room text on every `look`. The map covers two rooms in
+each compass direction. Each room appears once, at its shortest route from
+the player. Closed doors are drawn as `#` and the rooms behind them are still
+shown. A `u`, `d` or `B` just north-east of a room marks an exit up, down or
+both. Dark rooms show as `?` unless the player can see in the dark. `brief`
+switches the map off together with descriptions. The code is in
+`Genesis/src/auto_map.c` and `tests/test_automap.c` covers it.
+
+## Client mapping
+
 Anathema sends authenticated GMCP `Room.Info` packets. Your client builds and
 stores an explored map; the server does not supply coordinates or a complete
 world atlas. For connection setup, see [CLIENTS.md](CLIENTS.md). For the packet
@@ -19,8 +34,28 @@ Configuration** should detect:
 | Exits | `exits` |
 
 Leave automatic detection unchanged when the displayed values are correct.
-Walk between rooms to populate the map. Closed exits are not advertised;
-irregular geometry and non-compass travel may need manual corrections.
+Walk between rooms to populate the map. Every exit carries its real room
+number, closed doors included, so both sides of a door pair up; safe rooms are
+flagged `safe` (MudForge then hides Attack there). Our terrain names
+(`inside`, `city`, `field`, `forest`, `hills`, `mountain`, `swim`, `noswim`,
+`underwater`, `air`, `desert`) are MudForge built-ins. Irregular geometry and
+non-compass travel may need manual corrections (`mapper relayout`).
+
+### Graphical RPG map
+
+Turn on **Graphical RPG mode** under map settings → RPG tab (WebGL2 needed).
+MudForge then subscribes with `MudForge.Map.Range` and the server answers with:
+
+- `MudForge.Map.Env`: the game hour, and sky/wind from the game weather
+  (clear, cloudy, rain, storm).
+- `MudForge.Map.View`: who you can see **in your own room** (as `look` shows
+  them), with door states. Neighbouring rooms are never listed, so the map
+  cannot reveal hidden players or scout ahead; while you are blind, asleep or
+  in darkness the list is empty. Creatures are marked aggressive, fighting,
+  shopkeeper or in your group where that applies; players show no level.
+
+Range is capped at 12. To inspect the traffic, type `#gmcpdebug 2` in
+MudForge (`#gmcpdebug 0` turns it off).
 
 ### Optional clean 2D appearance
 

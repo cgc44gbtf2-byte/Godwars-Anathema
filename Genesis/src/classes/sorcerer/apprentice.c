@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 #include "classes/sorcerer/components.h"
 
 #define LESSONS_TO_GRADUATE 5
@@ -26,6 +27,13 @@ static long color_total(const CHAR_DATA *ch)
 {
     long total = 0;
     int i;
+    if (!IS_SORCERER(ch))       /* a secondary Sorcerer's colors are its own */
+    {
+        for (i = 0; i < 6; i++)
+            total += hybrid_power_rank((CHAR_DATA *)ch, CLASS_SORCERER,
+                                       HYBRID_TRAIN_COLOR, i);
+        return total;
+    }
     for (i = 0; i < 6; i++) total += ch->pcdata->colors[i];
     return total;
 }

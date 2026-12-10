@@ -120,6 +120,36 @@ int hybrid_secondary_resource_gain(CHAR_DATA *ch,long parent,
     return apply(ch,parent,resource,amount,1);
 }
 
+int hybrid_secondary_second_update(CHAR_DATA *ch)
+{
+    long timer=hybrid_speed_timer(ch,CLASS_HIGHLANDER);
+    if (timer<=0) return 0;
+    if (!hybrid_speed_timer_set(ch,CLASS_HIGHLANDER,timer-1)) return 0;
+    return timer==1;
+}
+
+int hybrid_secondary_celerity_second(CHAR_DATA *ch)
+{
+    long timer=hybrid_speed_timer(ch,CLASS_VAMPIRE);
+    if (timer<=0) return 0;
+    long left=timer-1;
+    if (left<=0) {
+        const int renew=IS_WILLPOWER(ch,RES_CELERITY) && ch->position==POS_FIGHTING;
+        long *blood=hybrid_vamp_blood(ch);
+        if (renew && blood[BLOOD_CURRENT]>=10) {
+            blood[BLOOD_CURRENT]-=10;
+            left+=60;
+            send_to_char("You burn blood to continue using your Celerity.\n\r",ch);
+        } else {
+            if (renew) send_to_char("Not enough blood to renew Celerity.\n\r",ch);
+            send_to_char("Your movements slow down.\n\r",ch);
+            act("$n is no longer moving with supernatural speed.",ch,NULL,NULL,TO_ROOM);
+        }
+    }
+    if (!hybrid_speed_timer_set(ch,CLASS_VAMPIRE,left>0?left:0)) return 0;
+    return left<=0;
+}
+
 void hybrid_secondary_mobile_update(CHAR_DATA *ch)
 {
     if(!ch || !ch->in_room || !ch->desc || !IS_PLAYING(ch->desc))return;
@@ -128,9 +158,9 @@ void hybrid_secondary_mobile_update(CHAR_DATA *ch)
     HYBRID_STATE candidate;
     memcpy(&candidate,s,sizeof(candidate));
     HYBRID_PROGRESSION *p=&candidate.secondary_progression;
-    /* Conservatively suspend regeneration under ambiguous Kakusu; do not
-     * clear an original-parent flag, even when fighting. Its owning secondary
-     * activation/flag lifecycle is not implemented yet. */
+    /* Only Ninja sets Kakusu, so with Ninja as the second parent the flag is
+     * the secondary's own: combat ends it and it pauses Ki, as natively. */
+    if(ch->position==POS_FIGHTING)REMOVE_BIT(ch->affected_by,AFF_KAKUSU);
     if(p->ninja[NINJA_KI]<300 && !IS_AFFECTED(ch,AFF_KAKUSU)) {
         long gain=ch->position==POS_MEDITATING?5:2;
         if(gain>300-p->ninja[NINJA_KI])gain=300-p->ninja[NINJA_KI];

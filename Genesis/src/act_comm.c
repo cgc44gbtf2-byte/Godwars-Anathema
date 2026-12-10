@@ -33,6 +33,7 @@
 #include <string.h>
 #include <time.h>
 #include "merc.h"
+#include "classes/hybrid/access.h"
 /*
  * Local functions.
  */
@@ -145,6 +146,14 @@ void talk_channel( CHAR_DATA *ch, char *argument, long channel, const char *verb
 	ch->position = position;
 	break;
 
+    case CHANNEL_WINDWHISPER:
+	sprintf(buf, "#g~#G*#g~#n%s#g~#G*#g~ #n'#G$t#n'.", ch->name);
+	position = ch->position;
+	ch->position = POS_STANDING;
+	act(buf, ch, mess, NULL, TO_CHAR);
+	ch->position = position;
+	break;
+
     case CHANNEL_MONK:
 	sprintf(buf, "#7[[#0%s#7]] #n'#7$t#n'.", ch->name);
 	position = ch->position;
@@ -212,8 +221,8 @@ void talk_channel( CHAR_DATA *ch, char *argument, long channel, const char *verb
 	    {
 		if (channel == CHANNEL_IMMTALK) continue;
 		if (channel == CHANNEL_HONOR && !IS_SET(och->act, PLR_HONOR) && !IS_BUI(och)) continue;
-		if (channel == CHANNEL_VAMPTALK && !IS_VAMPIRE(och)) continue;
-		if (channel == CHANNEL_HOWL && !IS_WEREWOLF(och))
+		if (channel == CHANNEL_VAMPTALK && !VAMP_PARENT(och)) continue;
+		if (channel == CHANNEL_HOWL && !hybrid_power_parent(och, CLASS_WEREWOLF))
 		{
 		    if (och->in_room == ch->in_room)
 			act("$n throws back $s head and howls loudly.", ch, NULL, och, TO_VICT);
@@ -223,14 +232,15 @@ void talk_channel( CHAR_DATA *ch, char *argument, long channel, const char *verb
 			act("You hear a loud howl in the distance.", ch, NULL, och, TO_VICT);
 		    continue;
 		}
-		if (channel == CHANNEL_TELEPATHY && !IS_DRAGON(och)) continue;
-		if (channel == CHANNEL_SORCTALK && !IS_SORCERER(och)) continue;
-		if (channel == CHANNEL_MIKTALK && !IS_NINJA(och))continue;
-		if (channel == CHANNEL_HIGHTALK && !IS_HIGHLANDER(och))continue;
-		if (channel == CHANNEL_MAGETALK && !IS_MAGE(och)) continue;
-		if (channel == CHANNEL_ELEM && !IS_ELEM(och)) continue;
-		if (channel == CHANNEL_DROW && !IS_DROW(och)) continue;
-                if (channel == CHANNEL_MONK && !IS_MONK(och)) continue;
+		if (channel == CHANNEL_TELEPATHY && !hybrid_power_parent(och, CLASS_DRAGON)) continue;
+		if (channel == CHANNEL_SORCTALK && !hybrid_power_parent(och, CLASS_SORCERER)) continue;
+		if (channel == CHANNEL_MIKTALK && !hybrid_power_parent(och, CLASS_NINJA))continue;
+		if (channel == CHANNEL_HIGHTALK && !hybrid_power_parent(och, CLASS_HIGHLANDER))continue;
+		if (channel == CHANNEL_MAGETALK && !hybrid_power_parent(och, CLASS_MAGE)) continue;
+		if (channel == CHANNEL_ELEM && !hybrid_power_parent(och, CLASS_ELEM)) continue;
+		if (channel == CHANNEL_DROW && !hybrid_power_parent(och, CLASS_DROW)) continue;
+                if (channel == CHANNEL_MONK && !hybrid_power_parent(och, CLASS_MONK)) continue;
+		if (channel == CHANNEL_WINDWHISPER && !IS_FAE(och)) continue;
 	    }
 	    if (channel == CHANNEL_YELL && vch->in_room->area != ch->in_room->area) continue;
 
@@ -312,7 +322,7 @@ void do_ooc( CHAR_DATA *ch, char *argument )
 
 void do_miktalk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_NINJA(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MIKTALK))
+    if ((!hybrid_power_parent(ch, CLASS_NINJA) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MIKTALK))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -323,7 +333,7 @@ void do_miktalk( CHAR_DATA *ch, char *argument )
 
 void do_hightalk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_HIGHLANDER(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_HIGHTALK))
+    if ((!hybrid_power_parent(ch, CLASS_HIGHLANDER) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_HIGHTALK))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -334,7 +344,7 @@ void do_hightalk( CHAR_DATA *ch, char *argument )
 
 void do_sorctalk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_SORCERER(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_SORCTALK))
+    if ((!hybrid_power_parent(ch, CLASS_SORCERER) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_SORCTALK))
     {
         stc("You aren't on that channel!\n\r", ch);
         return;
@@ -346,7 +356,7 @@ void do_sorctalk( CHAR_DATA *ch, char *argument )
 
 void do_spiritspeak( CHAR_DATA *ch, char *argument)
 {
-    if ((!IS_ELEM(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_ELEM))
+    if ((!hybrid_power_parent(ch, CLASS_ELEM) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_ELEM))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -374,7 +384,7 @@ void do_honor( CHAR_DATA *ch, char *argument )
 
 void do_vamptalk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_VAMPIRE(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_VAMPTALK))
+    if ((!VAMP_PARENT(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_VAMPTALK))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -385,7 +395,7 @@ void do_vamptalk( CHAR_DATA *ch, char *argument )
 
 void do_howl( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_WEREWOLF(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_HOWL))
+    if ((!hybrid_power_parent(ch, CLASS_WEREWOLF) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_HOWL))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -396,7 +406,7 @@ void do_howl( CHAR_DATA *ch, char *argument )
 
 void do_telepathy( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_DRAGON(ch)  && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_TELEPATHY))
+    if ((!hybrid_power_parent(ch, CLASS_DRAGON)  && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_TELEPATHY))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -407,7 +417,7 @@ void do_telepathy( CHAR_DATA *ch, char *argument )
 
 void do_magetalk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_MAGE(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MAGETALK))
+    if ((!hybrid_power_parent(ch, CLASS_MAGE) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MAGETALK))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -418,7 +428,7 @@ void do_magetalk( CHAR_DATA *ch, char *argument )
 
 void do_sign( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_DROW(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_DROW))
+    if ((!hybrid_power_parent(ch, CLASS_DROW) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_DROW))
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -429,7 +439,7 @@ void do_sign( CHAR_DATA *ch, char *argument )
 
 void do_monk( CHAR_DATA *ch, char *argument )
 {
-    if ((!IS_MONK(ch) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MONK) )
+    if ((!hybrid_power_parent(ch, CLASS_MONK) && !IS_IMM(ch)) || IS_SET(ch->deaf, CHANNEL_MONK) )
     {
 	stc("You aren't on that channel!\n\r", ch);
 	return;
@@ -484,7 +494,7 @@ void do_say( CHAR_DATA *ch, char *argument )
     else sprintf(mess, "#R%s", argument);
     strcat(mess, "#n");
 
-    if (!IS_NPC(ch) && (IS_SET(ch->act,PLR_WOLFMAN) || IS_POLYAFF(ch, POLY_WOLF) || (IS_VAMPIRE(ch) && ch->pcdata->wolf > 0)))
+    if (!IS_NPC(ch) && (IS_SET(ch->act,PLR_WOLFMAN) || IS_POLYAFF(ch, POLY_WOLF) || (VAMP_PARENT(ch) && VAMP_RAGE(ch) > 0)))
     {
 	if (number_percent() > 50) sprintf(speak,"growl");
 	else sprintf(speak,"snarl");
@@ -605,9 +615,11 @@ void room_text( CHAR_DATA *ch, char *argument)
 		    hop = TRUE;
 		    break;
 		case RT_ACTION:
-		    sprintf(arg,argument);
-		    argument = one_argument( arg, arg1 );
-		    argument = one_argument( arg, arg2 );
+		    /* Player speech is data, never a format string. Keep
+		     * 'argument' intact so later roomtexts still match the
+		     * full sentence; the target mob is the second word. */
+		    snprintf(arg, sizeof(arg), "%s", argument);
+		    one_argument( one_argument( arg, arg1 ), arg2 );
 		    if ( (mob = get_char_room(ch, arg2) ) == NULL ) continue;
 		    if (IS_NPC(mob)) SET_BIT(mob->act, ACT_COMMANDED);
 		    interpret( mob, rt->output );
@@ -1216,12 +1228,12 @@ void do_order( CHAR_DATA *ch, char *argument )
 	 || (IS_VAMPIRE(ch) && IS_VAMPIRE(och) && ch->vampgen < och->vampgen && !str_cmp(ch->clan,och->clan))
 	 || (!IS_NPC(ch) && !IS_NPC(och) && strlen(och->pcdata->love) > 1 &&!str_cmp(och->pcdata->love,ch->name))
 	 || (is_animal && IS_MORE(ch, MORE_ANIMAL_MASTER))
-	 || (IS_SPIRIT(och) && IS_WEREWOLF(ch) && get_auspice(ch, AUSPICE_THEURGE) > 3)))
+	 || (IS_SPIRIT(och) && hybrid_power_parent(ch, CLASS_WEREWOLF) && get_auspice(ch, AUSPICE_THEURGE) > 3)))
 	{
 	    found = TRUE;
 	    act("$n orders you to '$t'.", ch, argument, och, TO_VICT);
 	    if (IS_NPC(och)) SET_BIT(och->act, ACT_COMMANDED);
-	    interpret(och, argument);
+	    interpret_as(ch, och, argument);
 	    if (IS_NPC(och)) REMOVE_BIT(och->act, ACT_COMMANDED);
 	    WAIT_STATE(ch,12);
 	}
@@ -1240,10 +1252,11 @@ void do_command( CHAR_DATA *ch, char *argument )
     CHAR_DATA *victim;
     CHAR_DATA *vch_next;
     long level;
+    bool obedience;
 
     argument = one_argument(argument, arg);
 
-    if (!IS_VAMPIRE(ch))
+    if (!VAMP_PARENT(ch))
     {
 	stc("Huh?\n\r", ch);
 	return;
@@ -1271,11 +1284,18 @@ void do_command( CHAR_DATA *ch, char *argument )
     }
 
     level = get_disc(ch, DISC_DOMINATE) * 125;
+    /* Dominate 5, Obedience: the command needs no spoken suggestion. */
+    obedience = get_disc(ch, DISC_DOMINATE) >= 5;
 
     if (!str_cmp(arg, "all") && get_disc(ch, DISC_DOMINATE) >= 6)
     {
-	sprintf(buf, "I think everyone wants to %s", action);
-	do_say(ch, buf);
+	if (obedience)
+	    act("You silently bend everyone's will to '$t'.", ch, action, NULL, TO_CHAR);
+	else
+	{
+	    sprintf(buf, "I think everyone wants to %s", action);
+	    do_say(ch, buf);
+	}
 	WAIT_STATE(ch, 15);
 	for (victim = ch->in_room->people; victim != NULL; victim = vch_next)
 	{
@@ -1285,7 +1305,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 	    if (IS_BUI(victim)) continue;
 	    if (is_safe(ch, victim)) continue;
 
-	    if ((IS_VAMPIRE(victim) && victim->vampgen < ch->vampgen)
+	    if ((IS_VAMPIRE(victim) && victim->vampgen < VAMP_GEN(ch))
 	     || (IS_NPC(victim) && victim->level > level))
 	    {
 		act("You shake off $N's suggestion.", victim, NULL, ch, TO_CHAR);
@@ -1295,7 +1315,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 		continue;
 	    }
 
-	    if (IS_NPC(victim) || (IS_VAMPIRE(victim) && victim->vampgen > ch->vampgen)
+	    if (IS_NPC(victim) || (IS_VAMPIRE(victim) && victim->vampgen > VAMP_GEN(ch))
 	     || (strlen(victim->pcdata->conding) > 2 && !str_cmp(victim->pcdata->conding, ch->name)))
 	    {
 		act("You blink in confusion.", victim, NULL, NULL, TO_CHAR);
@@ -1303,7 +1323,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 		strcpy(buf, "Yes, you're right, I do...");
 		do_say(victim, buf);
 		if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-		interpret(victim, action);
+		interpret_as(ch, victim, action);
 		if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
 		WAIT_STATE(victim, 15);
 		continue;
@@ -1324,7 +1344,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 	    strcpy(buf, "Yes, you're right, I do...");
 	    do_say(victim, buf);
 	    if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-	    interpret(victim, action);
+	    interpret_as(ch, victim, action);
 	    if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
 	    WAIT_STATE(victim, 15);
 	}
@@ -1351,13 +1371,18 @@ void do_command( CHAR_DATA *ch, char *argument )
 
     if (is_safe(ch, victim)) return;
 
-    if (IS_NPC(victim)) sprintf(buf, "I think %s wants to %s", victim->short_descr, action);
-    else if (IS_AFFECTED(victim, AFF_POLYMORPH)) sprintf(buf, "I think %s wants to %s", victim->morph, action);
-    else sprintf(buf, "I think %s wants to %s", victim->name, action);
-    do_say(ch, buf);
+    if (obedience)
+	act("You silently bend $N's will to '$t'.", ch, action, victim, TO_CHAR);
+    else
+    {
+	if (IS_NPC(victim)) sprintf(buf, "I think %s wants to %s", victim->short_descr, action);
+	else if (IS_AFFECTED(victim, AFF_POLYMORPH)) sprintf(buf, "I think %s wants to %s", victim->morph, action);
+	else sprintf(buf, "I think %s wants to %s", victim->name, action);
+	do_say(ch, buf);
+    }
     WAIT_STATE(ch, 12);
 
-    if ((IS_VAMPIRE(victim) && victim->vampgen < ch->vampgen)
+    if ((IS_VAMPIRE(victim) && victim->vampgen < VAMP_GEN(ch))
      || (IS_NPC(victim) && victim->level > level))
     {
 	act("You shake off $N's suggestion.", victim, NULL, ch, TO_CHAR);
@@ -1367,7 +1392,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (IS_NPC(victim) || (IS_VAMPIRE(victim) && victim->vampgen > ch->vampgen)
+    if (IS_NPC(victim) || (IS_VAMPIRE(victim) && victim->vampgen > VAMP_GEN(ch))
      || (strlen(victim->pcdata->conding) > 2 && !str_cmp(victim->pcdata->conding, ch->name)))
     {
 	act("You blink in confusion.", victim, NULL, NULL, TO_CHAR);
@@ -1375,7 +1400,7 @@ void do_command( CHAR_DATA *ch, char *argument )
 	strcpy(buf, "Yes, you're right, I do...");
 	do_say(victim, buf);
 	if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-	interpret(victim, action);
+	interpret_as(ch, victim, action);
 	if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
 	WAIT_STATE(victim, 15);
 	return;
@@ -1396,7 +1421,7 @@ void do_command( CHAR_DATA *ch, char *argument )
     strcpy(buf, "Yes, you're right, I do...");
     do_say(victim, buf);
     if (IS_NPC(victim)) SET_BIT(victim->act, ACT_COMMANDED);
-    interpret(victim, action);
+    interpret_as(ch, victim, action);
     if (IS_NPC(victim)) REMOVE_BIT(victim->act, ACT_COMMANDED);
     WAIT_STATE(victim, 15);
     return;

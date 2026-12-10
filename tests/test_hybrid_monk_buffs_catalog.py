@@ -5,6 +5,7 @@ import unittest
 from test_class_layout import ROOT, SRC, make_values
 from test_favour_expiry_catalog import without_favour_metadata_monk,without_favour_metadata_merc
 from gargoyle_death_source import without_gargoyle_death
+from bugfix_sweep_source import sweep_text, sweep_bytes
 
 BASE_MONK="6b39e0bfa7c961f53a82ce8061044152c2d26809"
 BASE_DEATH="c4dd62ddf5117d3d7f01e788f526b497ee58cf08"
@@ -87,13 +88,13 @@ def without_favour_dawn_stage(text):
 
 class MonkBuffCatalog(unittest.TestCase):
     def test_only_two_monk_handlers_and_their_owned_helpers(self):
-        text=(SRC/"classes/monk/monk.c").read_text()
+        text=sweep_text(SRC/"classes/monk/monk.c")
         self.assertEqual(blob(without_monk_buff_stage(text)),BASE_MONK)
 
     def test_death_dawn_and_declarations_restore_exact_originals(self):
-        self.assertEqual(blob(without_cloak_death_stage((SRC/"combat_death.c").read_text())),BASE_DEATH)
-        self.assertEqual(blob(without_favour_dawn_stage((SRC/"update.c").read_text())),BASE_UPDATE)
-        text=without_favour_metadata_merc((SRC/"merc.h").read_text())
+        self.assertEqual(blob(without_cloak_death_stage(sweep_text(SRC/"combat_death.c"))),BASE_DEATH)
+        self.assertEqual(blob(without_favour_dawn_stage(sweep_text(SRC/"update.c"))),BASE_UPDATE)
+        text=without_favour_metadata_merc(sweep_text(SRC/"merc.h"))
         self.assertEqual(blob(replace_once(text,
             "void monk_favour_sunrise(void);\nbool monk_cloak_can_save(CHAR_DATA *victim);\n","")),
             BASE_MERC)

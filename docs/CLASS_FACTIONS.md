@@ -42,12 +42,54 @@ enroll their targets. No active character is automatically migrated.
 - Marauder: an alternative **Mage** progression, not Sorcerer.
 - Gargoyle: an alternative Vampire progression.
 - Nightstalker: an alternative Ninja progression; see [its native implementation](NIGHTSTALKER.md).
-- Ninja factions: Bishamon, Hotei, Jurojin, Mudevi and Kotaro.
+- Ninja factions: Bishamon, Hotei, Jurojin, Mudevi and Kotaro (implemented as
+  Ninja clans; see below).
 
 Variants replace the relevant parent progression rather than stacking every
 parent power on top. Existing characters require explicit conversion consent;
 EM's destructive rank-reset code must not be copied unmodified.
-Selfbrid development remains paused.
+Gargoyle and Nightstalker are implemented variants, and Fae is implemented as
+the eleventh base class (see [FAE.md](FAE.md)); the Ninja factions are Ninja
+clans. Marauder remains a request. Both variants work as hybrid originals (see `GARGOYLE.md`,
+`NIGHTSTALKER.md`); Fae has no hybrid design.
+
+## Class clans
+
+Where a class has a main choice, that choice names its clan:
+
+- **Vampire:** sixteen clans, one per discipline, each known for its main
+  discipline. `autoclass vampire <clan|main discipline>`; see help clandisc.
+  The seven added clans (Ahrimanes, Malkavian, Toreador, Salubri, Giovanni,
+  Daughters of Cacophony and Tremere) are also hybrid Vampire builds 10-16.
+- **Werewolf:** thirteen tribe clans. The tribe chosen as the tribe gift
+  (`tribegifts <tribe>` or `autoclass werewolf <tribe>`) becomes the clan,
+  unless the Werewolf already has one.
+- **Fae:** Fire, Ice and Lightning Courts, by main faestorm.
+- **Mage:** traditions, by focus sphere. **Dragon:** colours.
+- **Drow:** houses DeVir, Arabani, Azuviir, Baenrae, Oblodra and Xorlarrin.
+- **Ninja:** clans Bishamon, Hotei, Jurojin, Mudevi and Kotaro.
+- **Monk:** orders Shar, Marduk and Heaven.
+- **Sorcerer:** an order for each main colour (Purple ... Black Order).
+- **Elementalist:** a circle for each element (Circle of Fire ... Infinity).
+
+Drow, Ninja, Monk, Sorcerer and Elementalist clans are optional words to
+`autoclass` and are kept in `cland[1]` (ids 3001-3408), so a managed clan
+label never erases them. Recruitment recipes exist for every one of these
+clans, and a sponsor recruits into their own tribe, court, house or order.
+
+## Highlander mercenaries
+
+Highlanders, Gargoyles and Nightstalkers have no clans of their own. A leader
+or officer of any managed clan of another class can `clan hire <player>`; the
+mercenary accepts with `clan sign <hirer>` within 120 seconds.
+`clan dismiss <player>` (leaders and officers) or `clan resign` (the
+mercenary) ends it, and disbanding the clan ends its contracts. A clan of the
+mercenary's own class (Highlander, Vampire or Ninja) invites them as members
+instead; clan members cannot be hired, and a mercenary must resign before
+joining a clan. A mercenary serves one clan at a time. A contract is
+not membership: it grants no role or authority, and it blocks class and name
+changes until it ends. Contracts are `H <clan id> <name>` records in the clan
+registry, which is written as format version 4 only while a contract exists.
 
 ## Commands and recovery
 
@@ -100,7 +142,7 @@ applies when the backup might in fact support the newer format.
 ## Implementation status
 
 The existing registry governs membership, officers, transfers, offline members
-and named invitations for the ten current native classes. `clan` now reports
+and named invitations for the eleven current native classes. `clan` now reports
 its authoritative faction/clan leader, and consumers can query the same role
 without interpreting power ranks or legacy `clan`/`lord` strings.
 
@@ -112,7 +154,7 @@ accepted enrollment. Existing combat embrace and class equipment are unchanged.
 Faction-specific eligibility binding beyond the native recruitment build,
 legacy migration and the remaining EM class/variant additions above are **not implemented
 by this stage**. No existing character is automatically converted. Do not
-advertise Fae or the remaining variants as playable yet. Nightstalker is the
+advertise Marauder as playable yet. Nightstalker is the
 first native variant; its explicit selection and consent recruitment are
 described in [NIGHTSTALKER.md](NIGHTSTALKER.md).
 Gargoyle is the native Vampire variant with replacement Visceratika progression;
